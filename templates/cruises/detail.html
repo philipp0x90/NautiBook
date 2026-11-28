@@ -74,9 +74,19 @@
        restent près des noms, et l'espace libre va aux boutons, à droite. */
     .equipage-rappel { background: #e0f2fe; color: #075985; border-radius: 8px; padding: 8px 12px;
                        font-size: 14px; margin-bottom: 10px; }
-    .equipage-tete-ligne { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
-    .equipage-tete-ligne .equipage-titre { margin: 0; }
-    .equipage-tete-ligne .equipage-choix { width: auto; min-width: 220px; max-width: 320px; }
+    /* « Équipage » en titre, centré ; dessous, le choix de la personne puis
+       « Embarquer ». */
+    .equipage-tete-ligne { margin: 0 0 10px; }
+    .equipage-tete-ligne .equipage-titre { margin: 0 0 10px; text-align: center; font-size: 18px; font-weight: 700;
+                                           color: inherit; text-transform: none; letter-spacing: 0; }
+    .equipage-embarquer { display: flex; align-items: center; gap: 10px; }
+    /* Menu et bouton de même hauteur (40 px, 48 au téléphone) : l'apparence
+       native du menu est retirée, Safari n'en réglant pas la hauteur. */
+    .equipage-embarquer .equipage-choix { flex: 1; min-width: 0; max-width: 360px;
+        height: 40px; box-sizing: border-box; padding: 0 32px 0 10px; margin: 0;
+        -webkit-appearance: none; appearance: none;
+        background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23556' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center / 12px 8px; }
+    .equipage-embarquer .embarquer { height: 40px; padding: 0 18px; white-space: nowrap; font-size: 15px; }
     .equipage-titre { margin: 0 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
     .equipage-titre span { font-weight: 400; letter-spacing: 0; }
     /* Colonnes : équipier (prend l'espace libre ; le badge Skipper à côté du
@@ -196,7 +206,8 @@
        « Skipper » / « Nommer skipper » se resserrent (100 px) et les dates,
        sans marge inutile, se partagent le reste. */
     @media (max-width: 600px) {
-        .equipage-tete-ligne .equipage-choix { flex: 1; min-width: 0; max-width: none; }
+        .equipage-embarquer .equipage-choix { max-width: none; }
+        .equipage-embarquer .equipage-choix, .equipage-embarquer .embarquer { height: 48px; }
         .equipage-ligne.equipage-grille { grid-template-columns: 100px minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; }
         .equipage-ligne .equipage-role .badge-skipper, .equipage-ligne .equipage-role .btn-nommer { width: 100px; font-size: 11.5px; padding: 2px 4px; }
         .equipage-ligne .date-edit { padding-left: 2px !important; padding-right: 2px !important; }
@@ -489,14 +500,14 @@ function buildCruiseMap() {
 {# Équipage — cruise_crew. Le rôle est stocké en anglais ('skipper' / 'crew'),
    comme le DEFAULT de la colonne, et traduit seulement à l'affichage. #}
 <div class="card equipage" id="equipage" style="margin-bottom:16px;padding:14px">
-    {# Sur la ligne du titre, à droite : « Embarquer » (bleu foncé, une
-       confirmation du choix) puis le choix de la personne, qui commence vide (« Équipier·ère ») — il faut la choisir.
+    {# Sous le titre : le choix de la personne puis « Embarquer » (bleu foncé, une
+       confirmation du choix)  ; le choix commence vide (« Équipier·ère ») — il faut la choisir.
        Les deux appartiennent au formulaire caché « embarquer » (attribut
        form=). Seulement s'il reste quelqu'un à embarquer et que le rang le permet. #}
     <div class="equipage-tete-ligne">
         <h4 class="equipage-titre">Équipage</h4>
         {% if available_crew and peut(request, 'croisieres.modifier') %}
-        <button type="submit" form="embarquer" class="btn btn-primary embarquer" style="margin-left:auto">Embarquer</button>
+        <div class="equipage-embarquer">
         {# Le message du navigateur, quand rien n'est choisi, remplacé par le nôtre. #}
         <select name="crew_member_id" form="embarquer" required aria-label="Personne à embarquer"
                 class="equipage-choix" {{ 'autofocus' if nouvelle else '' }}
@@ -507,6 +518,8 @@ function buildCruiseMap() {
             <option value="{{ m.id }}">{{ m.first_name or '' }} {{ (m.last_name or '') | upper }}</option>
             {% endfor %}
         </select>
+        <button type="submit" form="embarquer" class="btn btn-primary embarquer">Embarquer</button>
+        </div>
         {% endif %}
     </div>
     {# Juste après la création (?nouvelle=1) : un rappel, et le choix d'un
@@ -618,9 +631,13 @@ function buildCruiseMap() {
                 {% if s.type %}
                 <span class="type type-{{ s.type }}" style="font-size:11px;padding:1px 7px;margin-left:4px">{{ s.type }}</span>
                 {% endif %}
-                <span class="meta" style="margin-left:8px">{{ s.arrival_date | datefr if s.arrival_date else '' }}{% if s.arrival_date and s.departure_date %} → {{ s.departure_date | datefr }}{% endif %}</span>
+                {# Jour abrégé et date sans l'année (« mar. 14/07 ») : l'année est celle de
+                   la croisière — sauf un séjour à cheval sur deux années, en dates complètes. #}
+                {% set deux_ans = s.arrival_date and s.departure_date and s.arrival_date[:4] != s.departure_date[:4] %}
+                <span class="meta" style="margin-left:8px">{% for d in [s.arrival_date, s.departure_date] if d %}{{ ' → ' if not loop.first }}{{ d | datefr if deux_ans else d | jourmois }}{% endfor %}</span>
             </div>
-            {% if s.cost and s.cost > 0 %}<span style="font-weight:600">{{ s.cost | euros }}</span>{% endif %}
+            {% if s.cost and s.cost > 0 %}<span style="font-weight:600">{{ s.cost | euros }}</span>
+            {% elif s.type == 'Mouillage' %}<span style="font-weight:600">{{ 0 | euros }}</span>{% endif %}
         </div>
         {% endfor %}
     </div>

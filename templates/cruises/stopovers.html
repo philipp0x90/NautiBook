@@ -118,7 +118,7 @@
                     {% endif %}
                 </td>
                 <td class="num">{{ s.cost_per_night | euros if s.cost_per_night else '—' }}</td>
-                <td class="num">{{ s.cost | euros if s.cost else '—' }}</td>
+                <td class="num">{{ s.cost | euros if s.cost else (0 | euros if s.type == 'Mouillage' else '—') }}</td>
                 <td>
                     <form method="POST" action="/stopovers/{{ s.id }}/delete" style="display:inline"
                           onsubmit="return confirm('Supprimer cette escale ?')">
