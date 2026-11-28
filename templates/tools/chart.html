@@ -69,7 +69,7 @@ fetch('/api/all-cruises/map-data')
             allCoords.push(...trackCoords, ...cruise.logbook_points.map(p => [p.lat, p.lon]));
 
             if (trackCoords.length > 0 || cruise.logbook_points.length > 0) {
-                legendItems.push({color: cruise.color, name: cruise.name});
+                legendItems.push({color: cruise.color, name: cruise.name, url: '/cruises/' + cruise.id});
             }
         });
 
@@ -81,20 +81,7 @@ fetch('/api/all-cruises/map-data')
             map.setView([43.3, 5.4], 6);
         }
 
-        if (legendItems.length > 0) {
-            const legend = L.control({position: 'bottomright'});
-            legend.onAdd = () => {
-                const div = L.DomUtil.create('div', 'map-legend');
-                div.innerHTML = legendItems.map(item =>
-                    `<div class="map-legend-row">
-                        <div class="map-legend-swatch" style="background:${item.color}"></div>
-                        <span>${item.name}</span>
-                    </div>`
-                ).join('');
-                return div;
-            };
-            legend.addTo(map);
-        }
+        legendeCarte(map, legendItems, 'Croisières');
     });
 </script>
 

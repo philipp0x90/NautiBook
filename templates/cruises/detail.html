@@ -25,6 +25,11 @@
         background: #5bc8e0; color: #fff; border-radius: 8px;
         padding: 8px 12px; margin: 14px 0 20px;
     }
+    /* Téléphone : le nom de la croisière en 22 px (28/11/2026). !important :
+       c'est une case de saisie, et base.html force toutes les cases à 16 px
+       sur un écran tactile étroit (contre le zoom de Safari, qui ne joue que
+       sous 16 px) — sur un vrai iPhone, le nom retombait à 16. */
+    @media (max-width: 600px) { .cruise-header .cruise-name { font-size: 22px !important; } }
     .cruise-num { justify-self: end; }
     .cruise-mention { justify-self: start; }
     /* « Croisière en cours » et « Croisière : », même typographie. */
@@ -75,11 +80,11 @@
     .equipage-titre { margin: 0 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
     .equipage-titre span { font-weight: 400; letter-spacing: 0; }
     /* Colonnes : équipier (prend l'espace libre ; le badge Skipper à côté du
-       nom), « Nommer skipper », embarquement, débarquement, nuits, ✕. Le nom
-       absorbe la largeur en trop : plus de vide entre les nuits et le ✕. */
-    .equipage-grille { display: grid; grid-template-columns: minmax(0, 1fr) 128px 130px 130px 76px 28px;
+       nom), « Skipper » ou « Nommer skipper », embarquement, débarquement,
+       nuits, « Débarquer ». Le nom absorbe la largeur en trop. */
+    .equipage-grille { display: grid; grid-template-columns: minmax(0, 1fr) 128px 130px 130px 76px 136px;
                        gap: 10px; align-items: center; }
-    .equipage-role { display: flex; justify-content: center; }
+    .equipage-role { display: flex; justify-content: flex-start; }
     .equipage-grille .actions { display: flex; gap: 6px; justify-content: flex-end; }
     .equipage-tete { font-size: 11px; font-weight: 700; color: var(--muted); padding: 0 0 4px;
                      border-bottom: 1px solid #edf2f7; }
@@ -140,9 +145,18 @@
     .btn-nommer { background: #fff; color: var(--accent); border: 1px solid var(--accent); border-radius: 12px;
                   padding: 2px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
     .btn-nommer:hover { background: var(--accent); color: #fff; }
-    .btn-retirer { width: 24px; height: 24px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+    /* « Débarquer » (28/11/2026, à la place du ✕) : au trait rouge, de la
+       forme de « Nommer skipper ». */
+    .btn-debarquer { background: #fff; color: #991b1b; border: 1px solid #f0a8a8; border-radius: 12px;
+                     padding: 2px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+    .btn-debarquer:hover { background: #fee2e2; }
+    .btn-retirer { width: 24px; height: 24px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; flex: none;
                    background: #fee2e2; color: #991b1b; font-size: 12px; }
     .btn-retirer:hover { background: #fca5a5; }
+    /* « Skipper » et « Nommer skipper » : même largeur, alignés à gauche. */
+    .equipage-role .badge-skipper, .equipage-role .btn-nommer { display: inline-block; width: 118px; box-sizing: border-box;
+                                                                text-align: center; padding: 2px 6px; font-size: 12px; line-height: 18px; }
+    .equipage-role .badge-skipper { border: 1px solid var(--accent); }
     /* Formulaire d'ajout : un encadré à part, pour ne pas passer pour une ligne. */
     /* L'encadré déborde de sa marge intérieure (12 px + le trait) de chaque
        côté : sa grille démarre ainsi au même bord que celle des lignes, et ses
@@ -176,20 +190,76 @@
         .equipage-ajout .equipage-grille .actions { grid-column: 1 / -1; grid-row: auto; justify-content: flex-start; }
         .equipage-tete, .equipage-nuits, .equipage-grille > div:empty { display: none; }
     }
+    /* Téléphone (28/11/2026, vu sur un iPhone) : le menu « Équipier·ère »
+       dépassait de la carte, et Safari, qui écrit le mois en lettres
+       (« 20 mai 2023 »), coupait les dates. Le menu prend la place qui reste ;
+       « Skipper » / « Nommer skipper » se resserrent (100 px) et les dates,
+       sans marge inutile, se partagent le reste. */
+    @media (max-width: 600px) {
+        .equipage-tete-ligne .equipage-choix { flex: 1; min-width: 0; max-width: none; }
+        .equipage-ligne.equipage-grille { grid-template-columns: 100px minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; }
+        .equipage-ligne .equipage-role .badge-skipper, .equipage-ligne .equipage-role .btn-nommer { width: 100px; font-size: 11.5px; padding: 2px 4px; }
+        .equipage-ligne .date-edit { padding-left: 2px !important; padding-right: 2px !important; }
+        .equipage-ligne .date-cellule .date-edit { padding-right: 20px !important; }
+    }
 </style>
 {% endblock %}
 
 {% block content %}
 
 {% if not cruise %}
-<div class="stub">
-    <div style="font-size:36px;margin-bottom:12px"><svg class="icon-boat"><use href="#icon-boat"></use></svg></div>
+{# Aucune croisière en cours : les boutons au dessin des autres pages, dans
+   l'ordre voulu par l'utilisateur (26/11/2026) — le message, la liste en
+   large bouton, puis le grand bouton bleu de création. #}
+<div class="stub" style="padding:28px 0 28px">
+    {# Le voilier amarré au ponton, en trait continu (dessin fourni par
+       l'utilisateur, 28/11/2026) : aucune croisière, le bateau est au port. #}
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -42 320 152" class="voilier-amarre" role="img" aria-label="Voilier amarré au ponton" fill="none" stroke="#8a8a8a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Ponton + pieu -->
+      <path d="M0 60.5 Q24 60 46 60.3 Q49.5 60.5 49.5 63.5 L49.8 84 Q49.5 87 47.2 84.5 L47 66 Q47.2 63.6 44 63.8 Q22 64.3 0 64"/>
+      <!-- Amarre vers l'arrière du bateau -->
+      <path stroke-width="1.2" d="M49 61.5 Q60 68 74 57.5"/>
+    
+      <!-- Coque : arrière, fond, étrave en élancement, puis ligne de pont -->
+      <path d="M72.5 55.5 Q74.5 62.5 79 68.5 Q128 76.5 176 66.5 Q186 59.5 193 49.5 Q132 57.8 72.5 55.5"/>
+      <!-- Liston -->
+      <path stroke-width="1" d="M77 60.4 Q130 63.6 187 55.6"/>
+    
+      <!-- Rouf avec hublots -->
+      <path d="M101 55.9 Q102.5 51 105 47.4 Q126 45.6 148 47.2 Q151.5 51 153 55.6"/>
+      <ellipse cx="114" cy="51.2" rx="2.4" ry="1.5" stroke-width="1.1"/>
+      <ellipse cx="127" cy="50.8" rx="2.4" ry="1.5" stroke-width="1.1"/>
+      <ellipse cx="140" cy="51.2" rx="2.4" ry="1.5" stroke-width="1.1"/>
+    
+      <!-- Mât -->
+      <path d="M127.6 46.2 Q127 -4 126.6 -38"/>
+      <!-- Bôme -->
+      <path d="M127.2 41.5 Q107 41.8 86 42.6"/>
+      <!-- Pavillon en tête de mât -->
+      <path stroke-width="1.2" d="M126.6 -38 Q131.2 -37.4 134.8 -35.6 Q130.8 -34.6 126.7 -33.8"/>
+    
+      <!-- Balcons avant et arrière -->
+      <path stroke-width="1.1" d="M181.5 52.6 L181 46.8 Q186 46.2 189.6 46.6 L190 50.6"/>
+      <path stroke-width="1.1" d="M75 55.6 L75.6 50.4 Q80 50 84 50.6 L84.4 56"/>
+    
+      <!-- L'eau -->
+      <path d="M176 66.5 Q196 71.5 216 66 Q240 60 264 64.5 Q290 69 320 61.5"/>
+      <path d="M28 70.5 Q40 69.6 50 70.2 M54 70.4 Q64 70.8 78 68.6"/>
+    
+      <!-- Reflet -->
+      <path stroke-width="1.2" d="M88 80 Q130 78.8 172 80 Q178 82 171 83.6 Q131 84.6 94 83.8 Q88 85.8 95 87.4 Q129 88.2 160 87.4 Q165.5 89.2 159 90.8 Q131 91.6 104 90.8 Q99 92.6 105 94 Q128 94.6 146 94 Q150 95.6 145 96.8 Q132 97.3 117 96.8"/>
+      <path stroke-width="1.1" d="M45.5 91 Q48.5 90.6 51.5 91 M46.5 95 Q48.5 94.7 50.5 95"/>
+    </svg>
     <div>Aucune croisière en cours.</div>
-    <div style="margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-        <a href="/cruises/new" class="btn btn-yellow">+ Nouvelle croisière</a>
-        <a href="/cruises/list" class="btn btn-blue">Liste des croisières</a>
-    </div>
 </div>
+<style>.voilier-amarre { display: block; width: 100%; max-width: 320px; height: auto; margin: 0 auto 14px; }</style>
+<a href="/cruises/list" class="btn btn-blue btn-ligne">Liste des croisières</a>
+{% if voit(request, '/cruises/new') %}
+<a href="/cruises/new" class="btn-geant btn-geant-bleu btn-geant-liste" style="margin:14px 0 0">
+    <svg aria-hidden="true"><use href="#icone-plus"></use></svg>
+    <span class="btn-geant-texte"><span class="btn-geant-nom">Nouvelle croisière</span></span>
+</a>
+{% endif %}
 {% else %}
 
 {# En-tête en grille plutôt qu'en rangée souple : la mention « en cours » occupe
@@ -201,7 +271,9 @@
    qui s'envoie au changement. #}
 {# Ni suppression ni création de croisière sur cette page : elles se font
    depuis la liste des croisières. #}
-<div class="cruise-header">
+{# Collé en haut quand on fait défiler (section-bar-collee, base.html),
+   comme les barres de titre des autres pages — 28/11/2026. #}
+<div class="cruise-header section-bar-collee">
     {# ‹ › : croisières précédente et suivante, de part et d'autre du nom. #}
     <div class="fiche-nav" style="grid-area:nom;min-width:0">
         {% if prev_cruise_id %}<a href="/cruises/{{ prev_cruise_id }}" title="Croisière précédente">‹</a>{% else %}<span class="eteint">‹</span>{% endif %}
@@ -397,7 +469,7 @@ function buildCruiseMap() {
                 allCoords.push(...trackCoords, ...route.logbook_points.map(p => [p.lat, p.lon]));
 
                 if (trackCoords.length > 0 || route.logbook_points.length > 0) {
-                    legendItems.push({color: route.color, name: route.name});
+                    legendItems.push({color: route.color, name: route.name, url: '/routes/' + route.id});
                 }
             });
 
@@ -409,20 +481,7 @@ function buildCruiseMap() {
                 map.setView([43.3, 5.4], 6);
             }
 
-            if (legendItems.length > 0) {
-                const legend = L.control({position: 'bottomright'});
-                legend.onAdd = () => {
-                    const div = L.DomUtil.create('div', 'map-legend');
-                    div.innerHTML = legendItems.map(item =>
-                        `<div class="map-legend-row">
-                            <div class="map-legend-swatch" style="background:${item.color}"></div>
-                            <span>${item.name}</span>
-                        </div>`
-                    ).join('');
-                    return div;
-                };
-                legend.addTo(map);
-            }
+            legendeCarte(map, legendItems, 'Routes');
         });
 }
 </script>
@@ -474,12 +533,12 @@ function buildCruiseMap() {
             <a href="/crew/{{ m.member_id }}" class="equipage-nom">
                 {{ m.first_name or '' }} <strong>{{ m.last_name or '' }}</strong>
             </a>
-            {% if m.role == 'skipper' %}<span class="badge-skipper">Skipper</span>{% endif %}
         </div>
-        {# « Nommer skipper », dans sa colonne juste avant les dates ; le badge
-           du skipper est à côté de son nom. #}
+        {# Le badge « Skipper », ou « Nommer skipper » pour les autres, dans la
+           même colonne (sous le nom sur téléphone) — 28/11/2026. #}
         <div class="equipage-role">
-            {% if m.role != 'skipper' %}
+            {% if m.role == 'skipper' %}<span class="badge-skipper">Skipper</span>
+            {% else %}
             <form method="POST" action="/cruises/{{ cruise.id }}/crew/{{ m.id }}/skipper">
                 <button type="submit" class="btn-nommer"
                         title="Désigner {{ m.gender | equipier('cet') }} comme skipper">Nommer skipper</button>
@@ -507,11 +566,23 @@ function buildCruiseMap() {
         <div class="equipage-nuits">{% if m.nights is not none %}{{ m.nights }} nuit{{ 's' if m.nights > 1 else '' }}{% else %}—{% endif %}</div>
 
         <div class="actions">
-            {# Débarquer ne touche pas la fiche de la personne, seulement son
-               embarquement sur cette croisière. #}
+            {# « Débarquer » (28/11/2026) : inscrit la date du jour comme date de
+               débarquement — à bord, débarquer, c'est quitter le bateau. Le
+               même formulaire que la case date ; la date se corrige ensuite
+               dans la case. Seulement pour qui n'est pas encore débarqué. #}
+            {% if not m.disembark_date %}
+            <form method="POST" action="/cruises/{{ cruise.id }}/crew/{{ m.id }}/date/disembark_date"
+                  onsubmit='const d = new Date(); this.elements.value.value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); return confirm({{ ("Débarquer " ~ ((m.first_name or "") ~ " " ~ (m.last_name or "")).strip() ~ " aujourd’hui ? La date du jour devient sa date de débarquement.") | tojson }})'>
+                <input type="hidden" name="value">
+                <button type="submit" class="btn-debarquer" title="Inscrire la date du jour comme date de débarquement">Débarquement</button>
+            </form>
+            {% endif %}
+            {# ✕ : retirer de la croisière (une personne ajoutée par erreur) —
+               l'embarquement est supprimé, la fiche reste. L'avertissement
+               renvoie au départ normal, « Débarquement ». #}
             <form method="POST" action="/cruises/{{ cruise.id }}/crew/{{ m.id }}/delete"
-                  onsubmit="return confirm('Retirer {{ m.gender | equipier('cet') }} de la croisière ?')">
-                <button type="submit" class="btn-retirer" title="Retirer de la croisière">✕</button>
+                  onsubmit='return confirm({{ ("Retirer " ~ ((m.first_name or "") ~ " " ~ (m.last_name or "")).strip() ~ " de la croisière ?\n\nSon embarquement sera supprimé, comme s’il n’avait jamais eu lieu ; sa fiche reste. Pour un départ du bord, utilisez plutôt « Débarquement ».") | tojson }})'>
+                <button type="submit" class="btn-retirer" title="Retirer de la croisière (erreur de saisie)">✕</button>
             </form>
         </div>
     </div>
@@ -610,6 +681,15 @@ function buildCruiseMap() {
         {{ carte_reservoir(recap.tank, 'en fin de croisière') }}
     </div>
 </div>
+
+{# Supprimer la croisière : en bas, en large bouton (28/11/2026) — la croix
+   de la liste est cachée sur téléphone. Seulement pour qui a le droit (le
+   script des droits masque ce formulaire …/delete aux autres). La
+   confirmation dit tout ce que la cascade emporte. #}
+<form method="POST" action="/cruises/{{ cruise.id }}/delete" style="margin:16px 0 0"
+      onsubmit='return confirm({{ ("Supprimer la croisière « " ~ (cruise.name or "sans nom") ~ " » ?\n\nSes routes, leurs lignes de journal et leurs escales (avec les dépenses d’escale), l’équipage embarqué et les entrées du carnet de voyage de cette croisière seront supprimés aussi.") | tojson }})'>
+    <button type="submit" class="btn btn-orange btn-ligne">Supprimer cette croisière</button>
+</form>
 
 {% endif %}
 {% endblock %}

@@ -149,6 +149,15 @@
                         line-height: 18px; text-align: center; box-shadow: 0 0 0 2px #fff; }
 
 
+        /* Légende repliable des cartes (legendeCarte, plus bas). */
+        .legende-repliable { max-height: 55vh; overflow-y: auto; }
+        .legende-bouton { display: block; margin-left: auto; padding: 2px 0 4px; border: 0; background: none;
+                          font: inherit; font-size: 13px; font-weight: 700; color: #0f3a4a; cursor: pointer; }
+        .legende-liste[hidden] { display: none; }
+        a.map-legend-row { color: inherit; text-decoration: none; border-radius: 4px; padding: 0 4px; margin: 0 -4px; }
+        a.map-legend-row:hover { background: #e8f4f9; color: var(--accent-dark); }
+        @media (max-width: 600px) { a.map-legend-row { min-height: 34px; } }
+
         /* Dropdown */
         .dropdown-menu {
             position: absolute;
@@ -410,6 +419,11 @@
         .btn-geant-gris { background: #e5e9ee; color: #4b5563; min-height: 72px; }
         .btn-geant-gris .btn-geant-nom { font-size: 19px; font-weight: 800; }
         .btn-geant:hover { filter: brightness(1.05); }
+        /* Large bouton secondaire (« Liste des croisières »…) : toute la
+           largeur, 32 points sur Mac et iPad, 52 sur téléphone. */
+        .btn-ligne { display: flex; align-items: center; justify-content: center; width: 100%; height: 32px;
+                     box-sizing: border-box; border-radius: 10px; font-size: 14px; }
+        @media (max-width: 600px) { .btn-ligne { height: 52px; border-radius: 14px; font-size: 17px; } }
         /* Grand bouton d'une liste (Nouvelle tâche, Nouveau plein, Nouvelle
            dépense) : 64 points de haut pour le doigt sur le téléphone, mais
            moins haut au-delà — sur le Mac et l'iPad, il prenait trop de place
@@ -1545,6 +1559,40 @@ document.querySelectorAll('form[data-avertir]').forEach(function (form) {
         if (modifie && !quitte) { e.preventDefault(); e.returnValue = ''; }
     });
 });
+
+// Légende d'une carte Leaflet (routes d'une croisière, croisières de la carte
+// générale) : repliable (28/11/2026) — sur une carte étroite (téléphone),
+// ouverte d'emblée, elle en masquait la moitié. Repliée au départ sous 700 px
+// de carte, ouverte au-delà ; le bouton « titre ▾ » la déplie et la replie.
+// Chaque nom est un lien (item.url) : la route, ou la croisière.
+function legendeCarte(map, items, titre) {
+    if (!items.length) return;
+    const legende = L.control({ position: 'bottomright' });
+    legende.onAdd = function () {
+        const div = L.DomUtil.create('div', 'map-legend legende-repliable');
+        const bouton = L.DomUtil.create('button', 'legende-bouton', div);
+        bouton.type = 'button';
+        const liste = L.DomUtil.create('div', 'legende-liste', div);
+        items.forEach(function (item) {
+            const ligne = L.DomUtil.create(item.url ? 'a' : 'div', 'map-legend-row', liste);
+            if (item.url) { ligne.href = item.url; ligne.title = 'Ouvrir ' + item.name; }
+            const trait = L.DomUtil.create('div', 'map-legend-swatch', ligne);
+            trait.style.background = item.color;
+            L.DomUtil.create('span', '', ligne).textContent = item.name;
+        });
+        const regler = function (ouverte) {
+            liste.hidden = !ouverte;
+            bouton.textContent = titre + (ouverte ? ' ▴' : ' ▾');
+            bouton.setAttribute('aria-expanded', String(ouverte));
+        };
+        regler(map.getSize().x >= 700);
+        bouton.addEventListener('click', function () { regler(liste.hidden); });
+        L.DomEvent.disableClickPropagation(div);
+        L.DomEvent.disableScrollPropagation(div);
+        return div;
+    };
+    legende.addTo(map);
+}
 
 // Menu du téléphone (☰) : un panneau qui glisse depuis la droite, construit
 // ici à partir des onglets et de leurs menus déroulants — déjà filtrés selon

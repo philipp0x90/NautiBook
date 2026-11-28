@@ -155,7 +155,9 @@
         .bottom-grid { grid-template-columns: 1fr; }
     }
     /* Lien vers la croisière, à gauche du nom de la route. */
-    .route-croisiere { font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none;
+    /* 18 px : en 14, le nom de la croisière se perdait sous celui de la
+       route (28/11/2026). */
+    .route-croisiere { font-size: 18px; font-weight: 700; display: inline-block; padding: 4px 0; color: var(--accent); text-decoration: none;
                        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
     .route-croisiere:hover { text-decoration: underline; }
 </style>
