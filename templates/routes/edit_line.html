@@ -86,15 +86,27 @@
        dans chaque groupe (une case de vent n'a pas besoin de toute la largeur) ;
        la date de la ligne sous le titre ; Enregistrer en bas, sur toute la
        largeur, à la place du bouton d'en-tête. */
-    .enregistrer-bas, .annuler-bas { display: none; }
+    .enregistrer-bas { display: none; }
+    /* « Annuler » en bas à gauche (plus dans l'en-tête) et « Supprimer la
+       ligne » à droite : rectangles aux coins à peine arrondis, comme les
+       champs, plutôt qu'en pilules (29/11/2026). */
+    .ligne-entete .annuler { visibility: hidden; }
+    .bas-actions .btn-orange, .bas-actions .annuler-bas { border-radius: 8px; height: 40px; padding: 0 18px;
+                               box-sizing: border-box; display: inline-flex; align-items: center; }
     @media (max-width: 560px) {
         .field-groups { grid-template-columns: 1fr; }
         .field-group { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
         .field-group-title { grid-column: 1 / -1; }
         .ligne-date { display: block; }
         .ligne-entete button, .ligne-entete .annuler { display: none; }
-        .annuler-bas { display: inline-block; font-size: 14px; padding: 7px 16px; }
         .enregistrer-bas { display: block; width: 100%; min-height: 52px; font-size: 17px; border-radius: 12px; }
+        /* Annuler et Supprimer la ligne : deux larges boutons à demi-largeur,
+           de la forme d'Enregistrer (29/11/2026). */
+        .bas-actions { display: grid !important; grid-template-columns: 1fr 1fr; gap: 12px !important; }
+        .bas-actions > div { display: none; }
+        .annuler-bas, .bas-actions .btn-orange { display: flex; align-items: center; justify-content: center;
+                                                 width: 100%; min-height: 52px; margin: 0; box-sizing: border-box;
+                                                 font-size: 17px; border-radius: 12px; padding: 0 8px; }
     }
 </style>
 {% endblock %}
@@ -288,7 +300,7 @@
 
     <button type="submit" class="primary enregistrer-bas">Enregistrer</button>
 
-    <div style="display:flex;gap:10px;align-items:center">
+    <div class="bas-actions" style="display:flex;gap:10px;align-items:center">
         {# Enregistrer et Annuler sont en tête de page ; sur téléphone, en bas :
            Enregistrer au-dessus, Annuler ici à gauche. La suppression reste à
            l'écart, à droite. #}

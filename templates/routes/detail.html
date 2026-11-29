@@ -16,6 +16,16 @@
                       background: linear-gradient(rgba(240,248,252,.97), rgba(240,248,252,.75) 45%, rgba(240,248,252,0)); }
     .log-fondu-bas { bottom: 1px; align-items: flex-end; padding-bottom: 3px; border-radius: 0 0 6px 6px;
                      background: linear-gradient(rgba(240,248,252,0), rgba(240,248,252,.75) 55%, rgba(240,248,252,.97)); }
+    /* Colonnes cachées à gauche ou à droite (29/11/2026) : un bord estompé et
+       une flèche, sur toute la hauteur ; un toucher défile d'une largeur. */
+    .log-cote { position: absolute; top: 1px; bottom: 1px; width: 34px; border: 0; padding: 0; z-index: 3;
+                cursor: pointer; font: inherit; font-size: 26px; font-weight: 700; color: var(--accent);
+                display: flex; align-items: center; }
+    .log-cote[hidden] { display: none; }
+    .log-cote-gauche { left: 1px; justify-content: flex-start; padding-left: 4px; border-radius: 6px 0 0 6px;
+                       background: linear-gradient(90deg, rgba(240,248,252,.97), rgba(240,248,252,.8) 45%, rgba(240,248,252,0)); }
+    .log-cote-droite { right: 1px; justify-content: flex-end; padding-right: 4px; border-radius: 0 6px 6px 0;
+                       background: linear-gradient(270deg, rgba(240,248,252,.97), rgba(240,248,252,.8) 45%, rgba(240,248,252,0)); }
     /* Boutons de la page (navigation, sous le tableau) : plus petits que la
        taille commune des boutons de l'app. */
     /* minmax(0, 1fr), pas 1fr : sinon la colonne prend la largeur du tableau
@@ -81,6 +91,10 @@
        lit en entier en cliquant dessus. */
     .log-table .inline-edit { min-width: 0; width: 100%; }
     .log-table .col-visu { width: 12%; }
+    /* Téléphone : le tableau défile de toute façon en largeur ; la position
+       visuelle prend la largeur de son texte (size, posé par le gabarit),
+       plutôt que d'être tronquée (« Chiogg »). */
+    @media (max-width: 600px) { .log-table .inline-edit { width: auto; } }
     /* Notes are multi-line: sized to their content, roomier while editing */
     textarea.inline-edit {
         font-size: 12px; line-height: 1.5; color: #333;
@@ -297,7 +311,7 @@
                         </td>
                         <td rowspan="2">
                             <form method="POST" action="/logbook/{{ ln.id }}/field/visual_pos">
-                                <input type="text" name="value" class="inline-edit" size="6"
+                                <input type="text" name="value" class="inline-edit" size="{{ [[(ln.visual_pos or '') | length + 1, 6] | max, 24] | min }}"
                                        value="{{ ln.visual_pos or '' }}" placeholder="—"
                                        title="Modifier la position visuelle (Entrée pour enregistrer)"
                                        onchange="this.form.submit()">
@@ -329,6 +343,8 @@
         </div>
         <button type="button" class="log-fondu log-fondu-haut" hidden></button>
         <button type="button" class="log-fondu log-fondu-bas" hidden></button>
+        <button type="button" class="log-cote log-cote-gauche" hidden aria-label="Colonnes à gauche">‹</button>
+        <button type="button" class="log-cote log-cote-droite" hidden aria-label="Autres colonnes à droite">›</button>
         </div>
 
         {# Nouvelle ligne + Arrivée ── below table. « Nouvelle ligne », le geste
@@ -363,11 +379,13 @@
                 </span>
             </button>
             {% else %}
-            <a href="/routes/{{ route.id }}/new-line" class="btn-geant btn-geant-jaune"
+            {# Centré (29/11/2026) : le « + » sur la ligne du nom, le rappel
+               centré dessous — à côté d'un rappel long, l'ensemble paraissait
+               calé à gauche. #}
+            <a href="/routes/{{ route.id }}/new-line" class="btn-geant btn-geant-jaune btn-geant-centre"
                onclick="event.preventDefault();ouvrirNouvelleLigne()">
-                <svg aria-hidden="true"><use href="#icone-plus"></use></svg>
                 <span class="btn-geant-texte">
-                    <span class="btn-geant-nom">Nouvelle ligne</span>
+                    <span class="btn-geant-nom"><svg aria-hidden="true"><use href="#icone-plus"></use></svg>Nouvelle ligne</span>
                     <span class="btn-geant-rappel">capteurs lus à l'enregistrement
                     {%- if last_line_min is not none %} · dernière il y a
                         {% if last_line_min < 60 %}{{ last_line_min }} min
@@ -591,6 +609,20 @@ function buildMap() {
     defile.addEventListener('scroll', compter, { passive: true });
     addEventListener('resize', compter);
     haut.addEventListener('click', () => defile.scrollTo({ top: 0, behavior: 'smooth' }));
+    // Colonnes cachées sur les côtés : flèches ‹ / ›.
+    const gauche = document.querySelector('.log-cote-gauche'), droite = document.querySelector('.log-cote-droite');
+    function cotes() {
+        const reste = defile.scrollWidth - defile.clientWidth - defile.scrollLeft;
+        gauche.hidden = defile.scrollLeft <= 2;
+        droite.hidden = reste <= 2;
+    }
+    cotes();
+    defile.addEventListener('scroll', cotes, { passive: true });
+    addEventListener('resize', cotes);
+    addEventListener('load', cotes);
+    const pas = () => Math.max(120, defile.clientWidth - 80);
+    gauche.addEventListener('click', () => defile.scrollBy({ left: -pas(), behavior: 'smooth' }));
+    droite.addEventListener('click', () => defile.scrollBy({ left: pas(), behavior: 'smooth' }));
     bas.addEventListener('click', () => defile.scrollTo({ top: defile.scrollHeight, behavior: 'smooth' }));
 })();
 
