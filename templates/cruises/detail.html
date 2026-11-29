@@ -363,13 +363,17 @@
    proposé en gris (placeholder) — voir CRUISE_FROM / CRUISE_TO dans main.py.
    Le ✕ efface une date : une case date ne se vide pas commodément à la main. #}
 {% from "_bornes.html" import champ_date, champ_lieu %}
+{% if request.query_params.get('erreur') == 'dates' %}
+<div style="background:#fee2e2;color:#991b1b;border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:10px">
+    Date non enregistrée : l'arrivée ne peut pas précéder le départ.</div>
+{% endif %}
 <div class="bornes bornes-centre bornes-compact">
     <div class="bornes-cote">
-        {{ champ_date('/cruises/' ~ cruise.id ~ '/field/start_time', 'Départ le', cruise.start_time, false, false, true) }}
+        {{ champ_date('/cruises/' ~ cruise.id ~ '/field/start_time', 'Départ le', cruise.start_time, false, false, true, borne_max=cruise.end_time) }}
         {{ champ_lieu('/cruises/' ~ cruise.id ~ '/field/departure', 'de', cruise.departure, cruise.from_location, phrase=true) }}
     </div>
     <div class="bornes-cote bornes-arrivee">
-        {{ champ_date('/cruises/' ~ cruise.id ~ '/field/end_time', 'Arrivée le', cruise.end_time, false, false, true) }}
+        {{ champ_date('/cruises/' ~ cruise.id ~ '/field/end_time', 'Arrivée le', cruise.end_time, false, false, true, borne_min=cruise.start_time) }}
         {{ champ_lieu('/cruises/' ~ cruise.id ~ '/field/destination', 'à', cruise.destination, cruise.to_location, phrase=true) }}
     </div>
 </div>

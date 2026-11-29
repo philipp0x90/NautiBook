@@ -12,7 +12,10 @@
    la date n'est alors pas précédée de « Départ : ». #}
 {# phrase : le libellé se lit avec la valeur, sans deux-points (« Départ le
    samedi 17/10/2026 de Testy »). #}
-{% macro champ_date(action, label, valeur, avec_heure=false, titre=false, phrase=false) %}
+{# borne_min / borne_max : l'autre date (le départ pour l'arrivée, l'arrivée
+   pour le départ) — le sélecteur n'offre pas une arrivée avant le départ ;
+   le serveur le refuse de toute façon (_dates_a_l_envers). #}
+{% macro champ_date(action, label, valeur, avec_heure=false, titre=false, phrase=false, borne_min=none, borne_max=none) %}
 <span class="bornes-groupe">
 {% if not titre %}<span class="bornes-label">{{ label }}{{ '' if phrase else ' :' }}</span>{% endif %}
 {% if valeur %}<span class="bornes-jour">{{ valeur | jourfr }}</span>{% endif %}
@@ -20,10 +23,14 @@
     {% if avec_heure %}
     <input type="datetime-local" name="value" class="bornes-edit bornes-date avec-heure"
            value="{{ (valeur[:16] | replace(' ', 'T')) if valeur else '' }}"
+           {% if borne_min %}min="{{ borne_min[:16] | replace(' ', 'T') }}"{% endif %}
+           {% if borne_max %}max="{{ borne_max[:16] | replace(' ', 'T') }}"{% endif %}
            title="{{ label }} — date et heure" onchange="this.form.submit()"
            onclick="if (this.showPicker) try { this.showPicker(); } catch (e) {}">
     {% else %}
     <input type="date" name="value" class="bornes-edit bornes-date" value="{{ valeur[:10] if valeur else '' }}"
+           {% if borne_min %}min="{{ borne_min[:10] }}"{% endif %}
+           {% if borne_max %}max="{{ borne_max[:10] }}"{% endif %}
            title="{{ label }} — date" onchange="this.form.submit()"
            onclick="if (this.showPicker) try { this.showPicker(); } catch (e) {}">
     {% endif %}

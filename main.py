@@ -6208,6 +6208,17 @@ async def cruise_arrival(cruise_id: int):
     return RedirectResponse(url=f"/cruises/{cruise_id}", status_code=303)
 
 
+def _dates_a_l_envers(debut, fin) -> bool:
+    """Vrai quand une fin (arrivée, débarquement) précède son début. Dates ISO,
+    avec ou sans heure, « T » ou espace : comparées sur ce qu'elles ont en
+    commun (le jour seul si l'une n'a pas d'heure)."""
+    if not debut or not fin:
+        return False
+    a, b = str(debut).replace(" ", "T")[:16], str(fin).replace(" ", "T")[:16]
+    n = min(len(a), len(b))
+    return b[:n] < a[:n]
+
+
 # Champs de l'en-tête d'une croisière modifiables sur place, avec leur type.
 # Le nom du champ est interpolé dans l'UPDATE : cette liste est ce qui tient
 # l'adresse hors du SQL, comme EDITABLE_LINE_FIELDS.
@@ -6224,6 +6235,12 @@ async def cruise_set_field(cruise_id: int, field: str, value: Optional[str] = Fo
     if value and CRUISE_FIELDS[field] == "date" and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
         raise HTTPException(status_code=400, detail="Date invalide")
     async with connect() as db:
+        # L'arrivée ne précède jamais le départ (?erreur=dates : la page le dit).
+        if CRUISE_FIELDS[field] == "date" and value:
+            cursor = await db.execute("SELECT start_time, end_time FROM cruises WHERE id = ?", (cruise_id,))
+            row = await cursor.fetchone()
+            if row and _dates_a_l_envers(*((value, row[1]) if field == "start_time" else (row[0], value))):
+                return RedirectResponse(url=f"/cruises/{cruise_id}?erreur=dates", status_code=303)
         await db.execute(f"UPDATE cruises SET {field} = ? WHERE id = ?", (value, cruise_id))
         await db.commit()
     return RedirectResponse(url=f"/cruises/{cruise_id}", status_code=303)
@@ -6678,6 +6695,11 @@ async def route_arrivee(
         if (route and motor_hours_end is not None and route["motor_hours_start"] is not None
                 and motor_hours_end < route["motor_hours_start"]):
             return RedirectResponse(url=f"/routes/{route_id}", status_code=303)
+        # Arriver maintenant d'une route au départ encore à venir : refusé.
+        cursor = await db.execute("SELECT start_time FROM routes WHERE id = ?", (route_id,))
+        depart = (await cursor.fetchone())["start_time"]
+        if _dates_a_l_envers(depart, now):
+            return RedirectResponse(url=f"/routes/{route_id}?erreur=dates", status_code=303)
         dest = destination_location or None
         if route and route["destination_location"]:
             dest = route["destination_location"]
@@ -6747,6 +6769,12 @@ async def route_set_field(route_id: int, field: str, value: Optional[str] = Form
     if value and ROUTE_FIELDS[field] == "datetime" and not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?", value):
         raise HTTPException(status_code=400, detail="Date invalide")
     async with connect() as db:
+        # L'arrivée ne précède jamais le départ (?erreur=dates : la page le dit).
+        if ROUTE_FIELDS[field] == "datetime" and value:
+            cursor = await db.execute("SELECT start_time, end_time FROM routes WHERE id = ?", (route_id,))
+            row = await cursor.fetchone()
+            if row and _dates_a_l_envers(*((value, row[1]) if field == "start_time" else (row[0], value))):
+                return RedirectResponse(url=f"/routes/{route_id}?erreur=dates", status_code=303)
         await db.execute(f"UPDATE routes SET {field} = ? WHERE id = ?", (value, route_id))
         if field == "end_time":
             # Effacer l'arrivée rouvre la route, la saisir la termine.
@@ -6767,6 +6795,30 @@ async def delete_route(route_id: int):
     if cruise_id:
         return RedirectResponse(url=f"/cruises/{cruise_id}", status_code=303)
     return RedirectResponse(url="/cruises/current", status_code=303)
+
+
+# « Annuler » de la fenêtre « Route créée » : défaire une création, donc
+# croisieres.modifier comme créer (…/cancel, pas …/delete, qui demanderait
+# croisieres.supprimer). Seulement une route encore vide — sans ligne de
+# journal, escale ni trace — sinon on la laisse et on revient sur elle.
+@app.post("/routes/{route_id}/cancel")
+async def cancel_route(route_id: int):
+    async with connect() as db:
+        cursor = await db.execute("SELECT cruise_id FROM routes WHERE id = ?", (route_id,))
+        row = await cursor.fetchone()
+        if row is None:
+            return RedirectResponse(url="/cruises/current", status_code=303)
+        cursor = await db.execute(
+            """SELECT EXISTS(SELECT 1 FROM logbook_lines WHERE route_id = ?)
+                   OR EXISTS(SELECT 1 FROM stopovers WHERE route_id = ?)
+                   OR EXISTS(SELECT 1 FROM track_points WHERE route_id = ?)""",
+            (route_id, route_id, route_id),
+        )
+        if (await cursor.fetchone())[0]:
+            return RedirectResponse(url=f"/routes/{route_id}", status_code=303)
+        await db.execute("DELETE FROM routes WHERE id = ?", (route_id,))
+        await db.commit()
+    return RedirectResponse(url=f"/cruises/{row[0]}" if row[0] else "/cruises/current", status_code=303)
 
 
 # …/remove et non …/delete : effacer une trace relève de croisieres.modifier,

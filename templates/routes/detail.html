@@ -220,13 +220,17 @@
 
 {# ── Départ / Arrivée ── modifiables sur place, comme sur la page croisière. #}
 {% from "_bornes.html" import champ_date, champ_lieu %}
+{% if request.query_params.get('erreur') == 'dates' %}
+<div style="background:#fee2e2;color:#991b1b;border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:10px">
+    Date non enregistrée : l'arrivée ne peut pas précéder le départ.</div>
+{% endif %}
 <div class="bornes bornes-centre bornes-compact" style="margin-bottom:12px">
     <div class="bornes-cote">
-        {{ champ_date('/routes/' ~ route.id ~ '/field/start_time', 'Départ le', route.start_time, true, false, true) }}
+        {{ champ_date('/routes/' ~ route.id ~ '/field/start_time', 'Départ le', route.start_time, true, false, true, borne_max=route.end_time) }}
         {{ champ_lieu('/routes/' ~ route.id ~ '/field/departure_location', 'de', route.departure_location, phrase=true) }}
     </div>
     <div class="bornes-cote bornes-arrivee">
-        {{ champ_date('/routes/' ~ route.id ~ '/field/end_time', 'Arrivée le', route.end_time, true, false, true) }}
+        {{ champ_date('/routes/' ~ route.id ~ '/field/end_time', 'Arrivée le', route.end_time, true, false, true, borne_min=route.start_time) }}
         {{ champ_lieu('/routes/' ~ route.id ~ '/field/destination_location', 'à', route.destination_location, phrase=true) }}
     </div>
 </div>
@@ -937,11 +941,34 @@ function ouvrirNouvelleLigne() {
     <div class="modal-box">
         <h3 style="margin:0;font-size:17px">Route créée</h3>
         <div>Ajouter tout de suite une première ligne au journal de bord ?</div>
-        <div style="display:flex;gap:10px">
-            <a href="/routes/{{ route.id }}/new-line" class="btn btn-blue"
-               onclick="event.preventDefault();document.getElementById('premiere-ligne-modal').classList.remove('open');ouvrirNouvelleLigne()">+ Nouvelle ligne</a>
-            <button type="button" class="btn" style="background:#eee;color:#333"
-                    onclick="document.getElementById('premiere-ligne-modal').classList.remove('open')">Plus tard</button>
+        {# Grands boutons (29/11/2026), comme les gestes principaux des listes
+           (.btn-geant-liste) : « Nouvelle ligne » sur toute la largeur ;
+           dessous, à parts égales, « Plus tard » et « Annuler » (défait la
+           création : la route, encore vide, est supprimée). #}
+        <style>
+            .premiere-ligne-choix { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+            .premiere-ligne-choix > :first-child { grid-column: 1 / -1; }
+            .premiere-ligne-choix .btn-geant { width: 100%; min-height: 64px; }
+            .premiere-ligne-choix form { margin: 0; }
+            .premiere-ligne-choix .btn-geant-annuler { background: #fee2e2; color: #991b1b; }
+            @media (min-width: 601px) { .premiere-ligne-choix .btn-geant { min-height: 46px; } }
+        </style>
+        <div class="premiere-ligne-choix">
+            <a href="/routes/{{ route.id }}/new-line" class="btn-geant btn-geant-bleu btn-geant-liste"
+               onclick="event.preventDefault();document.getElementById('premiere-ligne-modal').classList.remove('open');ouvrirNouvelleLigne()">
+                <svg aria-hidden="true"><use href="#icone-plus"></use></svg>
+                <span class="btn-geant-texte"><span class="btn-geant-nom">Nouvelle ligne</span></span>
+            </a>
+            <button type="button" class="btn-geant btn-geant-gris btn-geant-liste"
+                    onclick="document.getElementById('premiere-ligne-modal').classList.remove('open')">
+                <span class="btn-geant-texte"><span class="btn-geant-nom">Plus tard</span></span>
+            </button>
+            <form method="POST" action="/routes/{{ route.id }}/cancel"
+                  onsubmit="return confirm('Annuler la création de cette route ? Elle sera supprimée.')">
+                <button type="submit" class="btn-geant btn-geant-annuler btn-geant-liste">
+                    <span class="btn-geant-texte"><span class="btn-geant-nom">Annuler</span></span>
+                </button>
+            </form>
         </div>
     </div>
 </div>
