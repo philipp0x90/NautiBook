@@ -798,6 +798,12 @@
         .bornes-effacer { flex: 0 0 auto; width: 32px; height: 32px; margin-left: 4px; border: 0; border-radius: 6px;
                           padding: 0; cursor: pointer; background: #fee2e2; color: #991b1b; font-size: 20px; line-height: 32px; }
         .bornes-effacer:hover { background: #fca5a5; }
+        /* Seulement pendant qu'on modifie la date (29/11/2026) : la case
+           touchée reçoit .edition (script « Croix des dates »), ôtée au premier
+           appui ailleurs. Pas :focus-within : sur iPhone, le sélecteur ôte le
+           focus à la case, et la croix disparaîtrait avant d'être atteinte. */
+        .bornes-form .bornes-effacer { display: none; }
+        .bornes-form.edition .bornes-effacer { display: inline-block; }
         @media (max-width: 760px) {
             .bornes { grid-template-columns: 1fr; }
             .bornes-cote + .bornes-cote { border-left: 0; border-top: 1px solid #dde5ee; }
@@ -1462,6 +1468,19 @@ document.querySelectorAll('[data-recadrage]').forEach(function (cadre) {
     document.addEventListener('mouseup', function (e) {
         if (garder && e.target === garder) { e.preventDefault(); garder = null; }
     }, true);
+})();
+
+// Croix des dates (départ / arrivée, _bornes.html) : affichée dès qu'on
+// touche la case, retirée au premier appui hors de son formulaire.
+(function () {
+    function marquer(e) {
+        const form = e.target.closest && e.target.closest('.bornes-form');
+        if (e.type === 'pointerdown')
+            document.querySelectorAll('.bornes-form.edition').forEach(f => { if (f !== form) f.classList.remove('edition'); });
+        if (form) form.classList.add('edition');
+    }
+    document.addEventListener('pointerdown', marquer);
+    document.addEventListener('focusin', marquer);
 })();
 
 // Retour à une liste : on retrouve la ligne de la dernière fiche consultée.
