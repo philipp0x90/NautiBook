@@ -9,22 +9,44 @@
     .itins td.nom { font-weight: 700; }
     .itins .projet { font-size: 11px; font-weight: 700; color: #7d8fa3; text-transform: uppercase; letter-spacing: 1px; }
     .itins a { color: var(--accent); text-decoration: none; }
+    .itins td.resume { display: none; }
+    /* Le bouton du geste principal, sous la barre, centré (pas de largeur pleine
+       au-delà du téléphone, comme les autres listes). */
+    .itins-geant { margin: 0 0 14px; }
+    /* Téléphone (29/11/2026) : une fiche par itinéraire — nom et croisière
+       (ou « Projet ») ; la date ; étapes · distance · nuits, et ✕. */
+    @media (max-width: 600px) {
+        .itins, .itins tbody { display: block; width: 100%; }
+        .itins thead { display: none; }
+        .itins tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto;
+                          grid-template-areas: "nom croisiere" "date date" "resume x";
+                          column-gap: 10px; row-gap: 4px; padding: 12px 4px; border-bottom: 1px solid #e3ebf2; }
+        .itins tbody td { display: block; padding: 0 !important; border: 0 !important; background: none !important;
+                          text-align: left !important; white-space: normal; }
+        .itins td:nth-child(1) { grid-area: nom; font-size: 16px; }
+        .itins td:nth-child(2) { grid-area: date; font-size: 14px; }
+        .itins td:nth-child(3) { grid-area: croisiere; justify-self: end; align-self: center; }
+        .itins td:nth-child(4), .itins td:nth-child(5), .itins td:nth-child(6) { display: none; }
+        .itins td.resume { display: block; grid-area: resume; font-size: 14px; color: var(--muted); align-self: center; }
+        .itins td:nth-child(8) { grid-area: x; width: auto !important; }
+    }
 </style>
 {% endblock %}
 {% block content %}
 
-{# « + Nouvel itinéraire » à droite ; son double invisible garde le titre centré. #}
+{# « Nouvel itinéraire » en grand bouton sous la barre (29/11/2026), comme
+   « Nouvelle tâche » ou « Nouvelle dépense », plutôt qu'un « + » dans la barre. #}
 <div class="section-bar section-bar-collee">
-    <span class="btn" style="min-width:160px;visibility:hidden;margin:-10px 0" aria-hidden="true">+ <span class="btn-lib">Nouvel itinéraire</span></span>
     <div class="section-bar-title">Liste des itinéraires</div>
-    {% if peut(request, 'croisieres.modifier') %}
-    <form method="POST" action="/cruises/itinerary/new" style="margin:-10px 0">
-        <button type="submit" class="btn btn-yellow" style="min-width:160px">+ <span class="btn-lib">Nouvel itinéraire</span></button>
-    </form>
-    {% else %}
-    <span class="btn" style="min-width:160px;visibility:hidden;margin:-10px 0" aria-hidden="true">+ <span class="btn-lib">Nouvel itinéraire</span></span>
-    {% endif %}
 </div>
+{% if peut(request, 'croisieres.modifier') %}
+<form method="POST" action="/cruises/itinerary/new" class="itins-geant">
+    <button type="submit" class="btn-geant btn-geant-bleu btn-geant-liste" style="width:100%">
+        <svg aria-hidden="true"><use href="#icone-plus"></use></svg>
+        <span class="btn-geant-texte"><span class="btn-geant-nom">Nouvel itinéraire</span></span>
+    </button>
+</form>
+{% endif %}
 
 {% if itineraries %}
 <div class="tableau-colle">
@@ -52,6 +74,9 @@
                 <td>{{ i.stages }}</td>
                 <td>{{ (i.distance | dec(0, 1)) ~ ' NM' if i.distance else '—' }}</td>
                 <td>{{ i.nights or '—' }}</td>
+                <td class="resume">{{ i.stages }} étape{{ 's' if i.stages != 1 }}
+                    {%- if i.distance %} · {{ i.distance | dec(0, 1) }} NM{% endif %}
+                    {%- if i.nights %} · {{ i.nights }} nuit{{ 's' if i.nights > 1 }}{% endif %}</td>
                 <td style="width:1%">
                     <form method="POST" action="/cruises/itinerary/{{ i.id }}/remove" style="display:inline"
                           onsubmit="return confirm('Supprimer l\'itinéraire « {{ (i.name or 'sans nom') | replace("'", "\\'") }} » et toutes ses étapes ?{{ ' La croisière reste.' if i.cruise_id }}')">
@@ -65,7 +90,7 @@
 </div>
 {% else %}
 <div class="stub">Aucun itinéraire pour ce navire.
-    {% if peut(request, 'croisieres.modifier') %}<br>Préparez-en un avec « + Nouvel itinéraire ».{% endif %}</div>
+    {% if peut(request, 'croisieres.modifier') %}<br>Préparez-en un avec « Nouvel itinéraire ».{% endif %}</div>
 {% endif %}
 
 {% endblock %}
