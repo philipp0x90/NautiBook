@@ -29,6 +29,15 @@
                 "date montant" "objet objet" "categorie categorie" "fournisseur fournisseur"
                 "paye solde" "mode mode" "description description" "actions actions";
         }
+        /* « Comptes » et « Détail fournisseur » : deux rectangles de la
+           largeur des colonnes (Date / Montant, Payé / Solde), à la hauteur
+           des champs (29/11/2026) ; l'état de l'enregistrement passe dessous. */
+        .expense-form .actions { flex-wrap: wrap; column-gap: 16px; }
+        .expense-form .actions #depense-etat { order: 1; flex-basis: 100%; }
+        .expense-form .actions #depense-etat:empty { display: none; }
+        .expense-form .detail-fournisseur, .expense-form .retour-comptes { width: calc(50% - 8px); height: 44px; box-sizing: border-box;
+                                            display: inline-flex; align-items: center; justify-content: center;
+                                            border-radius: 8px; padding: 0 8px; }
     }
     /* La description remplit sa case jusqu'en bas. */
     .expense-form [style*="grid-area:description"] { display: flex; flex-direction: column; }
@@ -69,6 +78,11 @@
     /* Le formulaire, puis ses documents dessous. */
     .expense-page { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
     .expense-docs { max-width: 980px; }
+    /* Centrée sur un grand écran (29/11/2026) : la barre, le bandeau de
+       l'escale, la fiche et les documents forment une colonne de 1014 px
+       (980 + marges + traits), au milieu de la page plutôt qu'à gauche. */
+    .expense-page { max-width: 1014px; }
+    .expense-page, .expense-docs, .expense-colonne { margin-left: auto; margin-right: auto; }
     /* Le style en ligne l'emportait sur hidden : le texte restait affiché. */
     #aide-escale[hidden] { display: none !important; }
 </style>
@@ -78,8 +92,10 @@
 {% block content %}
 
 {# Le double invisible du bouton « ← Comptes », à droite, garde le titre
-   centré dans la barre et non dans l'espace laissé à droite du badge. #}
-<div class="section-bar">
+   centré dans la barre et non dans l'espace laissé à droite du badge.
+   Pas plus large que la fiche dessous (980 px + 2 × 16 de marge + 2 × 1 de
+   trait = 1014) : sur un grand écran, la barre dépassait seule à droite. #}
+<div class="section-bar expense-colonne" style="max-width:1014px;box-sizing:border-box">
     <a href="/ship/expenses" class="btn" style="min-width:160px;text-align:center;margin:-10px 0;background:#5bc8e0;color:#fff;box-shadow:0 0 0 1px #fff">← <span class="btn-lib">Comptes</span></a>
     <div class="section-bar-title">{{ titre }}</div>
     <span class="btn" style="min-width:160px;margin:-10px 0;visibility:hidden" aria-hidden="true">← <span class="btn-lib">Comptes</span></span>
@@ -89,7 +105,7 @@
    référence. La fiche se lit ici, champs figés, et se modifie là-bas. #}
 {% set verrou = edition and entry.stopover_id %}
 {% if verrou %}
-<div class="card" style="max-width:980px;margin-bottom:14px;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#f0f6fc">
+<div class="card expense-colonne" style="max-width:980px;margin-bottom:14px;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#f0f6fc">
     <img src="/icons/escale.png" alt="" style="width:28px;height:28px">
     {# L'explication en infobulle : au survol sur le Mac, au toucher sur
        l'iPad et l'iPhone (qui n'ont pas de survol), où le bouton ⓘ l'affiche. #}
@@ -211,7 +227,7 @@
         {% if edition %}
         {# Modification : chaque champ quitté s'enregistre (script plus bas),
            sans bouton ; l'état s'affiche ici. #}
-        <a href="/ship/expenses" class="btn" style="background:#eee;color:#333">Comptes</a>
+        <a href="/ship/expenses" class="btn retour-comptes" style="background:#eee;color:#333">Comptes</a>
         <span class="meta" id="depense-etat" style="align-self:center"></span>
         {% else %}
         <button type="submit" class="btn btn-primary">Enregistrer</button>
@@ -230,7 +246,7 @@
                        or contacts | selectattr('contact_name', 'eq', nom) | list %}
         {% endif %}
         {% if fiche %}
-        <a href="/ship/contacts/{{ fiche[0].id }}" class="btn btn-blue" style="margin-left:auto"
+        <a href="/ship/contacts/{{ fiche[0].id }}" class="btn btn-blue detail-fournisseur" style="margin-left:auto" data-en-haut
            title="Ouvrir la fiche de {{ nom }}">Détail fournisseur</a>
         {% endif %}
     </div>

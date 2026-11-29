@@ -1470,8 +1470,20 @@ document.querySelectorAll('[data-recadrage]').forEach(function (cadre) {
     const CLE = 'nb-page-quittee';
     let quittee = null;
     try { quittee = sessionStorage.getItem(CLE); } catch (e) {}
+    // Un lien marqué data-en-haut ouvre sa page en haut : il ne s'agit pas
+    // d'un retour à une liste, même si cette page en contient une qui mène
+    // ici (« Détail fournisseur » d'une dépense : la fiche du contact liste
+    // ses dépenses, et centrait celle qu'on venait de quitter).
+    let enHaut = false;
+    document.addEventListener('click', function (e) {
+        if (e.target.closest && e.target.closest('a[data-en-haut]')) enHaut = true;
+    });
     addEventListener('pagehide', function () {
-        try { sessionStorage.setItem(CLE, location.pathname); } catch (e) {}
+        try {
+            if (enHaut) sessionStorage.removeItem(CLE);
+            else sessionStorage.setItem(CLE, location.pathname);
+        } catch (e) {}
+        enHaut = false;
     });
     // Un lien peut aussi désigner la ligne à retrouver : ?ligne=/ship/expenses/12
     // (le bouton « Comptes » d'une fiche contact, vers sa dernière dépense).
