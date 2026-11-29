@@ -132,6 +132,12 @@
                 display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
                 box-shadow: 0 1px 3px rgba(0,0,0,.35); }
     .itin-num.manuel { background: var(--accent); }
+    /* Téléphone (29/11/2026) : le tableau défile déjà en largeur ; les lieux
+       prennent la largeur de leur texte (size) au lieu d'être tronqués
+       (« Marina Frapa »). */
+    @media (max-width: 600px) {
+        .itin td.lieu input { width: auto; min-width: 0; }
+    }
     /* Téléphone (29/11/2026) : de grands boutons — « + Étape » sur toute
        la largeur, dessous « Dupliquer » et « Créer la croisière » à
        demi-largeur. */
@@ -265,12 +271,14 @@
     {% elif field == 'nights' %}
     <input type="number" min="0" step="1" name="value" class="nuits" value="{{ stage.nights }}" onchange="this.form.submit()">
     {% else %}
-    <input type="text" name="value" class="{{ classe }}" value="{{ stage[field] or '' }}" placeholder="—" onchange="this.form.submit()">
+    {# size : la largeur du texte, dont le téléphone se sert (voir plus haut). #}
+    <input type="text" name="value" class="{{ classe }}" value="{{ stage[field] or '' }}" placeholder="—" onchange="this.form.submit()"
+           size="{{ [((stage[field] or '') | length) + 1, 5] | max }}">
     {% endif %}
 </form>
 {% endmacro %}
 
-<div class="tableau-colle itin-page">
+<div class="tableau-colle itin-page" data-fleches>
     <table class="data-table titres-legers itin">
         <thead>
             <tr>

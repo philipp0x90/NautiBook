@@ -803,6 +803,19 @@
            appui ailleurs. Pas :focus-within : sur iPhone, le sélecteur ôte le
            focus à la case, et la croix disparaîtrait avant d'être atteinte. */
         .bornes-form .bornes-effacer { display: none; }
+        /* Flèches de défilement en largeur (data-fleches, script « Flèches des
+           tableaux larges ») : un bord estompé et ‹ / › là où des colonnes
+           sont cachées ; un toucher défile d'une largeur. Les flèches sont en
+           haut du tableau, visibles même s'il est long. */
+        .fleches-cadre { position: relative; }
+        .fleche-cote { position: absolute; top: 0; bottom: 0; width: 34px; border: 0; padding: 40px 0 0; z-index: 3;
+                       cursor: pointer; font: inherit; font-size: 26px; font-weight: 700; color: var(--accent);
+                       display: flex; align-items: flex-start; }
+        .fleche-cote[hidden] { display: none; }
+        .fleche-gauche { left: 0; justify-content: flex-start; padding-left: 4px;
+                         background: linear-gradient(90deg, rgba(240,244,248,.97), rgba(240,244,248,.8) 45%, rgba(240,244,248,0)); }
+        .fleche-droite { right: 0; justify-content: flex-end; padding-right: 4px;
+                         background: linear-gradient(270deg, rgba(240,244,248,.97), rgba(240,244,248,.8) 45%, rgba(240,244,248,0)); }
         .bornes-form.edition .bornes-effacer { display: inline-block; }
         @media (max-width: 760px) {
             .bornes { grid-template-columns: 1fr; }
@@ -1469,6 +1482,31 @@ document.querySelectorAll('[data-recadrage]').forEach(function (cadre) {
         if (garder && e.target === garder) { e.preventDefault(); garder = null; }
     }, true);
 })();
+
+// Flèches des tableaux larges : tout cadre [data-fleches] qui défile en
+// largeur reçoit ‹ / › sur les côtés où des colonnes sont cachées.
+document.querySelectorAll('[data-fleches]').forEach(function (defile) {
+    const cadre = document.createElement('div');
+    cadre.className = 'fleches-cadre';
+    defile.parentNode.insertBefore(cadre, defile);
+    cadre.appendChild(defile);
+    const g = document.createElement('button'), d = document.createElement('button');
+    g.type = d.type = 'button';
+    g.className = 'fleche-cote fleche-gauche'; g.textContent = '‹'; g.setAttribute('aria-label', 'Colonnes à gauche');
+    d.className = 'fleche-cote fleche-droite'; d.textContent = '›'; d.setAttribute('aria-label', 'Autres colonnes à droite');
+    cadre.append(g, d);
+    function cotes() {
+        g.hidden = defile.scrollLeft <= 2;
+        d.hidden = defile.scrollWidth - defile.clientWidth - defile.scrollLeft <= 2;
+    }
+    const pas = () => Math.max(120, defile.clientWidth - 80);
+    g.addEventListener('click', () => defile.scrollBy({ left: -pas(), behavior: 'smooth' }));
+    d.addEventListener('click', () => defile.scrollBy({ left: pas(), behavior: 'smooth' }));
+    defile.addEventListener('scroll', cotes, { passive: true });
+    addEventListener('resize', cotes);
+    addEventListener('load', cotes);
+    cotes();
+});
 
 // Croix des dates (départ / arrivée, _bornes.html) : affichée dès qu'on
 // touche la case, retirée au premier appui hors de son formulaire.
