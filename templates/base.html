@@ -273,7 +273,7 @@
         .section-bar-left {
             min-width: 140px;
             background: rgba(255,255,255,0.25);
-            border-radius: 20px;
+            border-radius: 8px;
             padding: 8px 18px;
             font-size: 14px;
             font-weight: 600;
@@ -288,7 +288,7 @@
         .section-bar-right {
             min-width: 80px;
             background: rgba(255,255,255,0.25);
-            border-radius: 20px;
+            border-radius: 8px;
             padding: 8px 18px;
             font-size: 14px;
             font-weight: 600;
@@ -381,7 +381,8 @@
         .trombone { display: inline-block; margin-left: 4px; line-height: 0; vertical-align: -4px; }
         .trombone svg { width: 19px; height: 19px; }
         .trombone:hover svg { filter: brightness(.9); }
-        .btn { display: inline-block; padding: 5px 12px; border-radius: 20px; border: 0; cursor: pointer; font-size: 12px; font-weight: 600; text-decoration: none; }
+        /* Arrondi 8 px, comme les champs (29/11/2026 : plus de pilules). */
+        .btn { display: inline-block; padding: 5px 12px; border-radius: 8px; border: 0; cursor: pointer; font-size: 12px; font-weight: 600; text-decoration: none; }
         .btn-blue { background: #3bbfe0; color: #fff; }
         .btn-orange { background: #f47c3c; color: #fff; }
         .btn-yellow { background: #f5c842; color: #333; }

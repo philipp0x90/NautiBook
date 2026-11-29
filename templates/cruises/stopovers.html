@@ -41,6 +41,51 @@
     .tri a { color: #c3ceda; text-decoration: none; font-size: 11px; padding: 1px 4px; }
     .tri a:hover { color: var(--accent); }
     .tri a.actif { color: var(--accent-dark); }
+    /* Téléphone (29/11/2026) : le tableau devient une suite de fiches. La
+       croisière : son nom et ses dates à gauche, son total à droite. Chaque
+       escale : lieu (et marina) | total, type sous le total, dates et nuits
+       dessous, ✕ à droite ; sans Route ni €/nuit, et les dates en
+       « 06/08 – 09/08 », sans le jour de la semaine. Seul le tri par dates
+       reste de l'en-tête. */
+    .date-court { display: none; }
+    @media (max-width: 600px) {
+        .escales, .escales thead, .escales tbody, .escales tfoot { display: block; width: 100%; }
+        .escales td, .escales th { white-space: normal; }
+        .escales thead tr { display: flex; justify-content: flex-end; }
+        .escales thead th { display: none; border: 0 !important; }
+        .escales thead th:nth-child(3) { display: block; }
+        .escales .col-route, .escales .col-nuit { display: none !important; }
+        .date-long { display: none; }
+        .date-court { display: inline; }
+        /* Escale */
+        .escales tbody tr:not(.croisiere) { display: grid; grid-template-columns: minmax(0, 1fr) auto 34px;
+            grid-template-areas: "lieu total x" "lieu type x" "dates dates x"; column-gap: 10px; row-gap: 4px;
+            padding: 10px 4px; border-bottom: 1px solid #e3ebf2; }
+        .escales tbody tr:not(.croisiere) td { display: block; padding: 0 !important; border: 0 !important;
+                                               background: none !important; text-align: left !important; }
+        .escales tbody tr:not(.croisiere) td:nth-child(1) { grid-area: lieu; }
+        .escales tbody tr:not(.croisiere) td:nth-child(2) { grid-area: type; justify-self: end; }
+        .escales tbody tr:not(.croisiere) td:nth-child(3) { grid-area: dates; font-size: 14px; }
+        .escales tbody tr:not(.croisiere) td:nth-child(6) { grid-area: total; justify-self: end; font-weight: 700; }
+        .escales tbody tr:not(.croisiere) td:nth-child(7) { grid-area: x; align-self: center; justify-self: end; }
+        .escales .lieu { font-size: 16px; }
+        .escales .marina { font-size: 13px; }
+        /* Croisière */
+        .escales .croisiere { display: flex; align-items: center; gap: 10px; padding: 10px 8px;
+                              background: #eaf6fb; border-top: 2px solid #5bc8e0; margin-top: 10px; }
+        .escales .croisiere td { display: block; padding: 0 !important; border: 0 !important; background: none !important; }
+        .escales .croisiere td:first-child { flex: 1; min-width: 0; }
+        .escales .croisiere td:empty { display: none; }
+        .escales .croisiere-titre { position: static; transform: none; text-align: left; }
+        .escales .croisiere-titre a { display: block; font-size: 15px; line-height: 1.25; }
+        .escales .croisiere .dates { display: block; margin: 2px 0 0; font-size: 13px; }
+        .escales .croisiere-ligne { display: none; }
+        .escales .croisiere td.num { white-space: nowrap; font-size: 15px; }
+        /* Total général */
+        .escales tfoot tr { display: flex; justify-content: space-between; padding: 12px 8px; font-weight: 700; }
+        .escales tfoot td { display: block; padding: 0 !important; border: 0 !important; }
+        .escales tfoot td:empty { display: none; }
+    }
 </style>
 {% endblock %}
 
@@ -74,8 +119,8 @@
                         </span>
                     </span>
                 </th>
-                <th>Route</th>
-                <th class="num">€/nuit</th>
+                <th class="col-route">Route</th>
+                <th class="num col-nuit">€/nuit</th>
                 <th class="num">Total</th>
                 <th></th>
             </tr>
@@ -108,16 +153,19 @@
                 <td>
                     {# Un séjour à cheval sur deux années : les deux dates avec l'année, sans le jour. #}
                     {% set fmt = 'datefr' if s.arrival_date and s.departure_date and s.arrival_date[:4] != s.departure_date[:4] else 'jourmois' %}
-                    {% if fmt == 'datefr' %}{{ s.arrival_date | datefr }} – {{ s.departure_date | datefr }}{% else %}{{ s.arrival_date | jourmois }}{% if s.departure_date %} – {{ s.departure_date | jourmois }}{% endif %}{% endif %}
+                    <span class="date-long">{% if fmt == 'datefr' %}{{ s.arrival_date | datefr }} – {{ s.departure_date | datefr }}{% else %}{{ s.arrival_date | jourmois }}{% if s.departure_date %} – {{ s.departure_date | jourmois }}{% endif %}{% endif %}</span>
+                    {#- Téléphone : « 06/08 – 09/08 », l'année seulement à cheval sur deux. #}
+                    {%- macro jm(d) %}{{ d[8:10] }}/{{ d[5:7] }}{% endmacro %}
+                    <span class="date-court">{% if fmt == 'datefr' %}{{ s.arrival_date | datefr }} – {{ s.departure_date | datefr }}{% elif s.arrival_date %}{{ jm(s.arrival_date) }}{% if s.departure_date %} – {{ jm(s.departure_date) }}{% endif %}{% else %}—{% endif %}</span>
                     {% set duree = 'Stationnement' if s.parking else sejour(s.arrival_date, s.departure_date) %}{% if duree %}<span class="nuits">{{ duree }}</span>{% endif %}
                 </td>
-                <td>
+                <td class="col-route">
                     {% if s.route_id %}
                     <a href="/routes/{{ s.route_id }}" class="route-lien"
                        title="{{ s.departure_location or '' }} → {{ s.destination_location or '' }}">{{ '%03d' | format(s.cruise_number) }}·{{ '%02d' | format(s.route_number) }}</a>
                     {% endif %}
                 </td>
-                <td class="num">{{ s.cost_per_night | euros if s.cost_per_night else '—' }}</td>
+                <td class="num col-nuit">{{ s.cost_per_night | euros if s.cost_per_night else '—' }}</td>
                 <td class="num">{{ s.cost | euros if s.cost else (0 | euros if s.type == 'Mouillage' else '—') }}</td>
                 <td>
                     <form method="POST" action="/stopovers/{{ s.id }}/delete" style="display:inline"
