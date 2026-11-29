@@ -128,17 +128,26 @@
         .groupes-equipier .meta { font-size: 13px; }
         .embarquements .data-table, .embarquements tbody { display: block; }
         .embarquements thead { display: none; }
-        .embarquements tbody tr { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; row-gap: 2px;
-                                  grid-template-areas: "nom role" "navire navire" "dates dates";
-                                  border-bottom: 1px solid #eef3f7; padding: 8px 2px; }
+        /* Une fiche par croisière (29/11/2026) : le nom, en casse normale, et
+           le badge Skipper s'il l'est (« Équipier », répété partout, ne disait
+           rien) ; dessous, en gris, navire · période · nuits (.resume, une
+           cellule vue seulement ici) ; un › à droite, la ligne étant un lien. */
+        .embarquements tbody tr { display: grid; grid-template-columns: 1fr auto auto; column-gap: 10px; row-gap: 3px;
+                                  grid-template-areas: "nom role chev" "resume resume chev";
+                                  border-bottom: 1px solid #eef3f7; padding: 10px 2px; }
+        .embarquements tbody tr:last-child { border-bottom: 0; }
+        .embarquements tbody tr::after { content: "›"; grid-area: chev; align-self: center;
+                                         color: var(--muted); font-size: 22px; line-height: 1; }
         .embarquements tbody td { display: block; padding: 0 !important; border: 0 !important; }
-        .embarquements tbody td:nth-child(1) { grid-area: nom; font-size: 15px; }
-        .embarquements tbody td:nth-child(2) { grid-area: navire; color: var(--muted); font-size: 13px; }
-        .embarquements tbody td:nth-child(3) { grid-area: dates; font-size: 14px; }
-        .embarquements tbody td:nth-child(4) { grid-area: dates; font-size: 14px; justify-self: end; }
-        .embarquements tbody td:nth-child(4)::before { content: "→ "; color: var(--muted); }
+        .embarquements tbody td:nth-child(1) { grid-area: nom; font-size: 16px; font-weight: 600 !important;
+                                               text-transform: none !important; }
+        .embarquements tbody td:nth-child(2), .embarquements tbody td:nth-child(3),
+        .embarquements tbody td:nth-child(4) { display: none; }
         .embarquements tbody td:nth-child(5) { grid-area: role; align-self: center; }
+        .embarquements tbody td:nth-child(5) .meta { display: none; }
+        .embarquements tbody td.resume { display: block; grid-area: resume; color: var(--muted); font-size: 14px; }
     }
+    .embarquements td.resume { display: none; }
     /* Tous les embarquements, sans cadre qui défile : la page défile. */
 </style>
 {% endblock %}
@@ -455,6 +464,10 @@
                     <span class="meta">{{ member.gender | equipier | capitalize }}</span>
                     {% endif %}
                 </td>
+                {% set debut = c.embark_date or c.start_time %}
+                {% set fin = c.disembark_date or c.end_time %}
+                {% set n = nuits(debut, fin) %}
+                <td class="resume">{{ c.ship_name or '—' }} · {{ periode(debut, fin) }}{% if n %} · {{ n }} nuit{{ 's' if n > 1 }}{% endif %}</td>
             </tr>
             {% endfor %}
         </tbody>

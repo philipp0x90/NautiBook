@@ -99,6 +99,49 @@ def _datelongue(value):
     return f"{JOURS_FR[d.weekday()]} {'1er' if d.day == 1 else d.day} {MOIS_FR[d.month - 1]} {d.year}"
 
 
+MOIS_COURTS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août",
+               "sept.", "oct.", "nov.", "déc."]
+
+
+def _periode(debut, fin):
+    """Deux dates ISO → « 5 → 12 sept. 2026 », « 28 août → 3 sept. 2026 » ou,
+    d'une année à l'autre, « 28 déc. 2025 → 3 janv. 2026 » : ce qui est commun
+    n'est écrit qu'une fois. Une seule date connue : elle seule. En dur, pour
+    la même raison que _jourfr."""
+    def lire(v):
+        try:
+            return date.fromisoformat(str(v)[:10]) if v else None
+        except ValueError:
+            return None
+    a, b = lire(debut), lire(fin)
+    def ecrire(d, mois=True, an=True):
+        txt = "1er" if d.day == 1 else str(d.day)
+        if mois:
+            txt += f" {MOIS_COURTS[d.month - 1]}"
+        if an:
+            txt += f" {d.year}"
+        return txt
+    if a and b:
+        if a.year != b.year:
+            return f"{ecrire(a)} → {ecrire(b)}"
+        if a.month != b.month:
+            return f"{ecrire(a, an=False)} → {ecrire(b)}"
+        if a.day != b.day:
+            return f"{ecrire(a, mois=False, an=False)} → {ecrire(b)}"
+        return ecrire(a)
+    return ecrire(a or b) if (a or b) else "—"
+
+
+def _nuits(debut, fin):
+    """Nombre de nuits entre deux dates ISO, ou None (date manquante, ou à
+    l'envers)."""
+    try:
+        n = (date.fromisoformat(str(fin)[:10]) - date.fromisoformat(str(debut)[:10])).days
+    except (ValueError, TypeError):
+        return None
+    return n if n > 0 else None
+
+
 def _age(value):
     """Birth date → age in whole years, as of today.
 
@@ -411,6 +454,8 @@ templates.env.filters["mise_en_forme"] = _mise_en_forme
 templates.env.filters["jourfr"] = _jourfr
 templates.env.filters["jourmois"] = _jourmois
 templates.env.filters["datelongue"] = _datelongue
+templates.env.globals["periode"] = _periode
+templates.env.globals["nuits"] = _nuits
 templates.env.filters["age"] = _age
 templates.env.filters["deg"] = _deg
 templates.env.filters["hpa"] = _hpa
@@ -4988,10 +5033,24 @@ async def set_cruise_crew_date(
     field: str,
     value: Optional[str] = Form(None),
 ):
-    """Inline edit of one embarkation date from the cruise page's crew panel."""
+    """Inline edit of one embarkation date from the cruise page's crew panel.
+    Refuse un débarquement antérieur à l'embarquement (dans un sens comme dans
+    l'autre : on peut aussi avancer l'embarquement au-delà du débarquement) ;
+    la page le dit au-dessus de l'équipage (?erreur=dates)."""
     if field not in EDITABLE_CREW_DATES:
         raise HTTPException(status_code=404, detail="Field not editable")
+    value = (value or "")[:10] or None
     async with connect() as db:
+        cursor = await db.execute(
+            "SELECT embark_date, disembark_date FROM cruise_crew WHERE id = ? AND cruise_id = ?",
+            (assignment_id, cruise_id),
+        )
+        row = await cursor.fetchone()
+        if row:
+            dates = {"embark_date": row[0], "disembark_date": row[1], field: value}
+            debut, fin = (dates["embark_date"] or "")[:10], (dates["disembark_date"] or "")[:10]
+            if debut and fin and fin < debut:
+                return RedirectResponse(url=f"/cruises/{cruise_id}?erreur=dates#equipage", status_code=303)
         await db.execute(
             f"UPDATE cruise_crew SET {field} = ? WHERE id = ? AND cruise_id = ?",
             (value or None, assignment_id, cruise_id),
@@ -6113,6 +6172,7 @@ async def cruise_detail(request: Request, cruise_id: int, nouvelle: int = 0):
             "is_current": is_current,
             "next_start": next_start,
             "nouvelle": bool(nouvelle),
+            "erreur": request.query_params.get("erreur"),
             "cruise": dict(cruise),
             "routes": [dict(r) for r in routes],
             "stopovers": [dict(s) for s in stopovers],
@@ -6137,8 +6197,10 @@ async def cruise_arrival(cruise_id: int):
         )
         # L'arrivée débarque aussi, à sa date, ceux qui n'ont pas encore de
         # date de débarquement : une croisière terminée n'a plus personne à bord.
+        # Jamais avant l'embarquement : qui embarquerait plus tard (date mal
+        # saisie) débarque le jour même de son embarquement.
         await db.execute(
-            "UPDATE cruise_crew SET disembark_date = ? "
+            "UPDATE cruise_crew SET disembark_date = MAX(?, COALESCE(substr(embark_date, 1, 10), '')) "
             "WHERE cruise_id = ? AND COALESCE(disembark_date, '') = ''",
             (now[:10], cruise_id),
         )
@@ -6218,7 +6280,10 @@ async def create_cruise(
         if user and user.get("crew_member_id"):
             await db.execute(
                 "INSERT INTO cruise_crew (cruise_id, crew_member_id, role, embark_date) VALUES (?, ?, 'skipper', ?)",
-                (cruise_id, user["crew_member_id"], (start_time or "")[:10] or None),
+                # Sans date de départ, la date du jour, comme add_cruise_crew :
+                # sans elle, le skipper restait seul sans date d'embarquement.
+                (cruise_id, user["crew_member_id"],
+                 (start_time or "")[:10] or date.today().isoformat()),
             )
         # Créée depuis un itinéraire : elle s'y rattache, s'il est encore libre.
         if itinerary_id is not None:

@@ -74,6 +74,7 @@
        restent près des noms, et l'espace libre va aux boutons, à droite. */
     .equipage-rappel { background: #e0f2fe; color: #075985; border-radius: 8px; padding: 8px 12px;
                        font-size: 14px; margin-bottom: 10px; }
+    .equipage-rappel.erreur { background: #fee2e2; color: #991b1b; }
     /* « Équipage » en titre, centré ; dessous, le choix de la personne puis
        « Embarquer ». */
     .equipage-tete-ligne { margin: 0 0 10px; }
@@ -91,11 +92,15 @@
     .equipage-titre span { font-weight: 400; letter-spacing: 0; }
     /* Colonnes : équipier (prend l'espace libre ; le badge Skipper à côté du
        nom), « Skipper » ou « Nommer skipper », embarquement, débarquement,
-       nuits, « Débarquer ». Le nom absorbe la largeur en trop. */
-    .equipage-grille { display: grid; grid-template-columns: minmax(0, 1fr) 128px 130px 130px 76px 136px;
+       nuits, ✕. « Débarquement » occupe la case du débarquement tant qu'il
+       n'a pas eu lieu (29/11/2026). Le nom absorbe la largeur en trop. */
+    .equipage-grille { display: grid; grid-template-columns: 30px minmax(0, 1fr) 128px 130px 130px 76px;
                        gap: 10px; align-items: center; }
     .equipage-role { display: flex; justify-content: flex-start; }
-    .equipage-grille .actions { display: flex; gap: 6px; justify-content: flex-end; }
+    .equipage-grille .actions { display: flex; gap: 6px; justify-content: flex-start; }
+    /* Le ✕ à gauche de la photo (29/11/2026) : dernier dans le HTML, premier à
+       l'écran — l'en-tête suit, sa dernière case vide passant en tête. */
+    .equipage-ligne .actions, .equipage-tete > span:last-child { order: -1; }
     .equipage-tete { font-size: 11px; font-weight: 700; color: var(--muted); padding: 0 0 4px;
                      border-bottom: 1px solid #edf2f7; }
     .equipage-tete > span:nth-child(3), .equipage-tete > span:nth-child(4) { padding-left: 11px; }
@@ -140,17 +145,22 @@
     .equipage-grille .date-edit::-webkit-calendar-picker-indicator { opacity: 0; }
     .equipage-grille .date-edit:hover::-webkit-calendar-picker-indicator,
     .equipage-grille .date-edit:focus::-webkit-calendar-picker-indicator { opacity: .6; }
-    /* ✕ d'effacement de la date de débarquement, dans la case, à droite ;
-       discret jusqu'au survol de la ligne. */
-    .date-cellule { position: relative; }
-    .effacer-date { position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
-                    width: 20px; height: 20px; border: 0; border-radius: 50%; padding: 0; cursor: pointer;
-                    background: transparent; color: #b8c4d0; font-size: 11px; }
-    .equipage-ligne:hover .effacer-date { color: #991b1b; }
+    /* « Effacer » la date de débarquement (29/11/2026, à la place d'un ✕
+       permanent) : visible seulement une fois la date touchée (classe
+       .edition, posée par le script en bas de page, ôtée au premier appui
+       ailleurs) ; il se place à côté d'elle, qui rétrécit. Pas :focus-within :
+       sur iPhone, le sélecteur de date ôte le focus à la case, et le bouton
+       disparaissait avant d'être atteint. */
+    .date-cellule { display: flex; align-items: center; gap: 6px; }
+    .date-cellule .date-edit { flex: 1; min-width: 0; }
+    /* Une case date à la largeur d'une date (140 px au plus) : étirée sur
+       sa colonne (écran moyen, téléphone), elle laissait un grand vide à
+       droite du texte, et « Effacer » loin de lui. */
+    .equipage-ligne .date-edit { max-width: 140px; }
+    .effacer-date { display: none; flex: none; height: 26px; padding: 0 10px; border-radius: 13px; cursor: pointer;
+                    background: #fff; color: #991b1b; border: 1px solid #f0a8a8; font-size: 12px; }
     .effacer-date:hover { background: #fee2e2; }
-    /* L'icône calendrier de Chrome tomberait sous le ✕ : retirée là où il y en
-       a un. La date reste modifiable en cliquant dessus. */
-    .date-cellule:has(.effacer-date) .date-edit::-webkit-calendar-picker-indicator { display: none; }
+    .date-cellule.edition .effacer-date { display: inline-block; }
     /* « Nommer skipper » au trait : il ne doit pas se confondre avec le badge. */
     .btn-nommer { background: #fff; color: var(--accent); border: 1px solid var(--accent); border-radius: 12px;
                   padding: 2px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
@@ -160,12 +170,21 @@
     .btn-debarquer { background: #fff; color: #991b1b; border: 1px solid #f0a8a8; border-radius: 12px;
                      padding: 2px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
     .btn-debarquer:hover { background: #fee2e2; }
+
+    /* « du » / « au » devant les dates : sur téléphone seulement, où les
+       en-têtes de colonnes sont masqués. */
+    .du-au { display: none; }
     .btn-retirer { width: 24px; height: 24px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; flex: none;
                    background: #fee2e2; color: #991b1b; font-size: 12px; }
     .btn-retirer:hover { background: #fca5a5; }
-    /* « Skipper » et « Nommer skipper » : même largeur, alignés à gauche. */
-    .equipage-role .badge-skipper, .equipage-role .btn-nommer { display: inline-block; width: 118px; box-sizing: border-box;
-                                                                text-align: center; padding: 2px 6px; font-size: 12px; line-height: 18px; }
+    /* « Skipper », « Nommer skipper » et « Débarquement » : une seule forme
+       (29/11/2026) — 30 px de haut, même largeur fixe, même texte, en
+       pilule ; seules les couleurs (et le gras de « Skipper », un état et non
+       une action) les distinguent. */
+    .equipage-role .badge-skipper, .equipage-role .btn-nommer, .date-deb .btn-debarquer {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 118px; height: 30px; box-sizing: border-box; border-radius: 15px;
+        padding: 0 6px; font-size: 12px; line-height: 1; vertical-align: middle; }
     .equipage-role .badge-skipper { border: 1px solid var(--accent); }
     /* Formulaire d'ajout : un encadré à part, pour ne pas passer pour une ligne. */
     /* L'encadré déborde de sa marge intérieure (12 px + le trait) de chaque
@@ -194,8 +213,14 @@
     /* Petit écran : le nom et les boutons sur une ligne, les deux dates dessous. */
     @media (max-width: 760px) {
         .equipage-grille { grid-template-columns: 1fr 1fr 130px; row-gap: 4px; }  /* 130 px fixes : les dates restent alignées, bouton ou pas */
-        .equipage-grille > :first-child { grid-column: 1 / 3; }
-        .equipage-grille .actions { grid-column: 3; grid-row: 1; }
+        /* ✕, photo et nom sur la première ligne ; rôle et dates dessous. */
+        .equipage-ligne.equipage-grille { grid-template-columns: 30px 1fr 1fr 130px;
+                                          grid-template-areas: "x qui qui qui" ". role emb deb"; }
+        .equipage-ligne.equipage-grille > .equipage-qui { grid-area: qui; }
+        .equipage-ligne.equipage-grille > .equipage-role { grid-area: role; }
+        .equipage-ligne.equipage-grille > .actions { grid-area: x; }
+        .equipage-ligne.equipage-grille > .date-emb { grid-area: emb; }
+        .equipage-ligne.equipage-grille > .date-deb { grid-area: deb; }
         .equipage-ajout .equipage-grille > :first-child { grid-column: 1 / -1; }
         .equipage-ajout .equipage-grille .actions { grid-column: 1 / -1; grid-row: auto; justify-content: flex-start; }
         .equipage-tete, .equipage-nuits, .equipage-grille > div:empty { display: none; }
@@ -209,9 +234,36 @@
         .equipage-embarquer .equipage-choix { max-width: none; }
         .equipage-embarquer .equipage-choix, .equipage-embarquer .embarquer { height: 48px; }
         .equipage-ligne.equipage-grille { grid-template-columns: 100px minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; }
-        .equipage-ligne .equipage-role .badge-skipper, .equipage-ligne .equipage-role .btn-nommer { width: 100px; font-size: 11.5px; padding: 2px 4px; }
+        .equipage-ligne .equipage-role .badge-skipper, .equipage-ligne .equipage-role .btn-nommer,
+        .equipage-ligne .date-deb .btn-debarquer { width: 100px; font-size: 11.5px; padding: 0 4px; }
         .equipage-ligne .date-edit { padding-left: 2px !important; padding-right: 2px !important; }
-        .equipage-ligne .date-cellule .date-edit { padding-right: 20px !important; }
+
+        /* 29/11/2026 : ✕, photo et nom, puis « Skipper » / « Nommer skipper »
+           sur la première ligne ; l'embarquement et le débarquement (sa date,
+           ou le bouton « Débarquement ») sur la seconde. */
+        .equipage-ligne.equipage-grille { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+                                          grid-template-areas: "x qui qui role" "emb emb deb deb"; }
+        /* La case date : hauteur de ligne = hauteur intérieure (28 px).
+           « Débarquement » est poussé à droite, sous « Skipper », « au … »
+           restant à gauche. */
+        /* Les deux cases à la même hauteur (30 px, celle de la date et du
+           bouton) et au même aplomb : centrées chacune pour soi par la
+           grille, elles tombaient à des hauteurs différentes. */
+        /* « au » se calait sur le texte du bouton (12 px, centré), plus haut
+           que la date : le bouton est centré à part, hors de la ligne de base,
+           et la grille aligne les deux cases sur la leur — le texte de la
+           date d'un côté, « au » de l'autre. */
+        .date-emb, .date-deb { display: flex; align-items: baseline; gap: 4px; height: 30px; align-self: baseline; }
+        .date-deb > form:not(.date-cellule) { align-self: center; }
+        /* Ligne de base plutôt que centrage : Safari sur Mac place le texte
+           d'une case date plus bas que sur iPhone ; la ligne de base est la
+           même partout. Et 16 px aussi hors écran tactile (une fenêtre de Mac
+           étroite), comme « du » / « au ». */
+        .equipage-ligne .date-edit { font-size: 16px; }
+        .equipage-ligne .date-edit { line-height: 28px; }
+        .date-deb > form:not(.date-cellule) { margin-left: auto; }
+        .date-emb > input, .date-deb > form.date-cellule { flex: 1; min-width: 0; }
+        .du-au { display: inline; font-size: 16px; color: var(--muted); }  /* la taille des dates (16 px imposés par Safari) */
     }
 </style>
 {% endblock %}
@@ -530,6 +582,9 @@ function buildCruiseMap() {
         Ajoutez maintenant les autres équipiers.
     </div>
     {% endif %}
+    {% if erreur == 'dates' %}
+    <div class="equipage-rappel erreur">Date non enregistrée : le débarquement ne peut pas précéder l'embarquement.</div>
+    {% endif %}
 
     {% if aboard %}
     <div class="equipage-grille equipage-tete">
@@ -562,34 +617,43 @@ function buildCruiseMap() {
         {# Dates modifiables sur place : un formulaire par champ, jamais un
            partagé, sinon deux modifications concurrentes s'écrasent. Vider
            la case efface la date. #}
-        <form method="POST" action="/cruises/{{ cruise.id }}/crew/{{ m.id }}/date/embark_date">
+        <form method="POST" action="/cruises/{{ cruise.id }}/crew/{{ m.id }}/date/embark_date" class="date-emb">
+            <span class="du-au">du</span>
+            {# min / max : le sélecteur n'offre pas un débarquement avant
+               l'embarquement (le serveur le refuse de toute façon). #}
             <input type="date" name="value" class="date-edit" value="{{ m.embark_date[:10] if m.embark_date else '' }}"
+                   {% if m.disembark_date %}max="{{ m.disembark_date[:10] }}"{% endif %}
                    title="Embarquement" onchange="this.form.submit()">
         </form>
-        {# ✕ : remet la date de débarquement à vide — une case date ne se vide
-           pas commodément à la main, surtout dans Safari. #}
+        {# Débarquement : la date une fois débarqué, sinon le bouton à sa place
+           (29/11/2026) — il inscrit la date du jour, corrigeable ensuite. #}
+        <div class="date-deb">
+        <span class="du-au">au{% if not m.disembark_date %} …{% endif %}</span>
+        {% if m.disembark_date %}
+        {# « Effacer » : remet la date de débarquement à vide — une case date
+           ne se vide pas commodément à la main, surtout dans Safari. #}
         <form method="POST" action="/cruises/{{ cruise.id }}/crew/{{ m.id }}/date/disembark_date" class="date-cellule">
             <input type="date" name="value" class="date-edit" value="{{ m.disembark_date[:10] if m.disembark_date else '' }}"
+                   {% if m.embark_date %}min="{{ m.embark_date[:10] }}"{% endif %}
                    title="Débarquement" onchange="this.form.submit()">
-            {% if m.disembark_date %}
             <button type="button" class="effacer-date" title="Effacer la date de débarquement"
-                    onclick="this.form.elements.value.value = ''; this.form.submit()">✕</button>
-            {% endif %}
+                    onclick="this.form.elements.value.value = ''; this.form.submit()">Effacer</button>
         </form>
-        <div class="equipage-nuits">{% if m.nights is not none %}{{ m.nights }} nuit{{ 's' if m.nights > 1 else '' }}{% else %}—{% endif %}</div>
-
-        <div class="actions">
+        {% else %}
             {# « Débarquer » (28/11/2026) : inscrit la date du jour comme date de
                débarquement — à bord, débarquer, c'est quitter le bateau. Le
                même formulaire que la case date ; la date se corrige ensuite
                dans la case. Seulement pour qui n'est pas encore débarqué. #}
-            {% if not m.disembark_date %}
             <form method="POST" action="/cruises/{{ cruise.id }}/crew/{{ m.id }}/date/disembark_date"
-                  onsubmit='const d = new Date(); this.elements.value.value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); return confirm({{ ("Débarquer " ~ ((m.first_name or "") ~ " " ~ (m.last_name or "")).strip() ~ " aujourd’hui ? La date du jour devient sa date de débarquement.") | tojson }})'>
+                  onsubmit='const d = new Date(); this.elements.value.value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); if (this.elements.value.value < {{ ((m.embark_date or "")[:10]) | tojson }}) { alert("Embarquement prévu le " + {{ (m.embark_date | datefr if m.embark_date else "") | tojson }} + " : le débarquement ne peut pas avoir lieu avant."); return false; } return confirm({{ ("Débarquer " ~ ((m.first_name or "") ~ " " ~ (m.last_name or "")).strip() ~ " aujourd’hui ? La date du jour devient sa date de débarquement.") | tojson }})'>
                 <input type="hidden" name="value">
                 <button type="submit" class="btn-debarquer" title="Inscrire la date du jour comme date de débarquement">Débarquement</button>
             </form>
-            {% endif %}
+        {% endif %}
+        </div>
+        <div class="equipage-nuits">{% if m.nights is not none %}{{ m.nights }} nuit{{ 's' if m.nights > 1 else '' }}{% else %}—{% endif %}</div>
+
+        <div class="actions">
             {# ✕ : retirer de la croisière (une personne ajoutée par erreur) —
                l'embarquement est supprimé, la fiche reste. L'avertissement
                renvoie au départ normal, « Débarquement ». #}
@@ -709,4 +773,17 @@ function buildCruiseMap() {
 </form>
 
 {% endif %}
+<script>
+/* « Effacer » la date de débarquement : affiché dès qu'on touche la case,
+   retiré au premier appui hors de sa cellule. */
+document.addEventListener('pointerdown', (e) => {
+    const cellule = e.target.closest('.date-cellule');
+    document.querySelectorAll('.date-cellule.edition').forEach(c => { if (c !== cellule) c.classList.remove('edition'); });
+    if (cellule) cellule.classList.add('edition');
+});
+document.addEventListener('focusin', (e) => {
+    const cellule = e.target.closest && e.target.closest('.date-cellule');
+    if (cellule) cellule.classList.add('edition');
+});
+</script>
 {% endblock %}
