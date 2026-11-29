@@ -2,10 +2,20 @@
 {% block title %}Météo — NautiBook{% endblock %}
 {% block content %}
 
-{# Barre sans badges : le titre occupe toute la largeur. Un .section-bar-right
-   vide gardait son fond translucide et son min-width — une pastille creuse. #}
+{# « Ouvrir dans Windy » : le widget intégré est la version gratuite, qui ne
+   connaît pas le compte de l'utilisateur ; windy.com, ouvert dans Safari (ou
+   l'appli Windy), donne l'abonnement Premium, centré sur la même position.
+   Un double invisible à gauche garde le titre centré, comme les Contacts. #}
 <div class="section-bar">
+    <span class="btn" style="min-width:190px;margin:-10px 0;visibility:hidden" aria-hidden="true">↗ <span class="btn-lib">Ouvrir dans Windy</span></span>
     <div class="section-bar-title">Météo</div>
+    {# /lat/lon avant le « ? » : la prévision détaillée s'ouvre sur ce point ;
+   sans lui, Windy la montrait pour le lieu par défaut du compte (Anvers). #}
+    {% set pos = '%.3f'|format(lat) ~ '/' ~ '%.3f'|format(lon) %}
+    <a href="https://www.windy.com/{{ pos }}?wind,{{ '%.3f'|format(lat) }},{{ '%.3f'|format(lon) }},8"
+       target="_blank" rel="noopener" class="btn"
+       title="Ouvrir windy.com sur cette position (abonnement Premium)"
+       style="min-width:190px;text-align:center;margin:-10px 0;background:#5bc8e0;color:#fff;box-shadow:0 0 0 1px #fff">↗ <span class="btn-lib">Ouvrir dans Windy</span></a>
 </div>
 
 {# La carte prend la hauteur de l'écran, moins le menu (--topbar-h, mesuré par
@@ -21,6 +31,6 @@
     </iframe>
 </div>
 
-<p class="meta" style="text-align:center">Position affichée : {{ "%.4f"|format(lat) }}°N, {{ "%.4f"|format(lon) }}°E — dernière position enregistrée dans le journal de bord.</p>
+<p class="meta" style="text-align:center">Position affichée : {{ lat | lat }} {{ lon | lon }} — dernière position enregistrée dans le journal de bord.</p>
 
 {% endblock %}

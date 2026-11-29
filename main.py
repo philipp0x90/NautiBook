@@ -7361,12 +7361,18 @@ async def tools_index(request: Request):
 
 @app.get("/tools/weather", response_class=HTMLResponse)
 async def tools_weather(request: Request):
+    ship_id = get_current_ship_id(request)
     async with connect() as db:
         db.row_factory = aiosqlite.Row
+        # Dernière position du navire en cours : ligne → route → croisière → navire.
         cursor = await db.execute(
-            """SELECT position_lat, position_lon FROM logbook_lines
-               WHERE position_lat IS NOT NULL AND position_lon IS NOT NULL
-               ORDER BY timestamp DESC LIMIT 1"""
+            """SELECT l.position_lat, l.position_lon FROM logbook_lines l
+               JOIN routes r ON r.id = l.route_id
+               JOIN cruises c ON c.id = r.cruise_id
+               WHERE c.ship_id = ?
+                 AND l.position_lat IS NOT NULL AND l.position_lon IS NOT NULL
+               ORDER BY l.timestamp DESC LIMIT 1""",
+            (ship_id,),
         )
         last_pos = await cursor.fetchone()
     lat = last_pos["position_lat"] if last_pos else 43.3
