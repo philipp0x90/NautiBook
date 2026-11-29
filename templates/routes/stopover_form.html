@@ -227,7 +227,7 @@
            jour (_sync_stopover_expense). #}
         <div class="meta" style="margin-top:6px" id="escale-depense" data-comptes="{{ 1 if peut(request, 'comptes.voir') else 0 }}">
             {% if stopover.expense %}
-            {% if peut(request, 'comptes.voir') %}<a href="/ship/expenses/{{ stopover.expense.id }}">Voir l'escale dans les comptes</a> — {{ stopover.expense.paid | euros }}
+            {% if peut(request, 'comptes.voir') %}<a href="/ship/expenses/{{ stopover.expense.id }}" style="color:var(--accent);text-decoration:none">Voir l'escale dans les comptes ›</a> — {{ stopover.expense.paid | euros }}
             {% else %}Inscrite dans les comptes — {{ stopover.expense.paid | euros }}{% endif %}
             {% else %}
             Le Total s'inscrit dans les Comptes, en dépense « Escale ».
@@ -354,7 +354,7 @@
                 etat.textContent = 'Enregistré ✓';
                 if (d.expense_id) {
                     depense.innerHTML = depense.dataset.comptes === '1'
-                        ? '<a href="/ship/expenses/' + d.expense_id + '">Voir l\'escale dans les comptes</a> — ' + d.paid
+                        ? '<a href="/ship/expenses/' + d.expense_id + '" style="color:var(--accent);text-decoration:none">Voir l\'escale dans les comptes ›</a> — ' + d.paid
                         : 'Inscrite dans les comptes — ' + d.paid;
                 } else {
                     depense.textContent = 'Le Total s\'inscrit dans les Comptes, en dépense « Escale ».';
