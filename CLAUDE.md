@@ -116,9 +116,9 @@ Pressure comes from `environment/outside/pressure` — `outside`, the ambient re
 
 ### Background GPS tracker
 
-**Currently disabled** — `TRACK_RECORDING = False`, so `lifespan` never starts the task. It had appended a `track_points` row every `TRACK_INTERVAL` (30 s) to the newest unfinished route, which accumulated ~19 000 rows, most of them orphaned by deletions that never cascaded. Flip the flag to resume.
+**On again since 30/11/2026** (`TRACK_RECORDING = True`). It had been off because it appended a `track_points` row every 30 s to the newest unfinished route of any ship, even in port, and deleted routes left their points (cascades were then inactive). Now: every `TRACK_INTERVAL` (30 s) it asks `_route_a_tracer(db)` for the route to record — on each ship, the latest route of its current cruise (`_current_cruise_id`) with no arrival yet and already started; among ships, the most recently started (a background task has no ship cookie) — and adds a point only if the boat moved at least `TRACK_MIN_METERS` (25 m) from that route's last point. `route_arrivee` then simplifies the route's trace with `_simplifier_trace` (Douglas-Peucker, `import_gpx.simplifier`, 5 m), shared with the one-off `_simplify_tracks` migration.
 
-The loop itself still works: `get_position()` is blocking `requests` code, so it's dispatched with `asyncio.to_thread`, and all exceptions are swallowed and printed — it must never take the app down. Note it picks its target route across all ships, since a background task has no cookie; that is only safe because one boat runs one instance.
+The loop itself: `get_position()` is blocking `requests` code, so it's dispatched with `asyncio.to_thread`, and all exceptions are swallowed and printed — it must never take the app down. Points are stamped with the server's clock (local time). The GPX import (below) replaces a route's trace, recorded or not.
 
 ### Gasoil (fuel)
 

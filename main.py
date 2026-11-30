@@ -5,6 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from datetime import datetime, date, timedelta
 import asyncio
+import math
 import os
 import hashlib
 import secrets
@@ -1300,41 +1301,97 @@ async def _stopover_expenses(db):
         print(f"Migration: stopover expenses — {created} created, {linked} linked to an existing expense")
 
 
-TRACK_INTERVAL = 30  # seconds between automatic GPS recordings
+TRACK_INTERVAL = 30   # secondes entre deux lectures de la position
+TRACK_MIN_METERS = 25  # un point n'est ajouté que si le bateau a bougé d'autant
 
-# Automatic GPS recording is off. It appended a point every TRACK_INTERVAL to
-# whichever route was open, which piled up tens of thousands of rows — and any
-# route deleted along the way left its points behind. Flip to True to resume.
-TRACK_RECORDING = False
+# Enregistrement automatique de la trace (remis en marche le 30/11/2026).
+# Coupé un temps parce qu'il remplissait track_points (un point toutes les
+# 30 s, même au port) sur la dernière route ouverte de n'importe quel navire,
+# et que les routes supprimées laissaient leurs points (cascades alors
+# inactives). Désormais : la route en cours de la croisière en cours, un point
+# seulement si le bateau a bougé de TRACK_MIN_METERS, et la trace simplifiée à
+# l'arrivée (_simplifier_trace).
+TRACK_RECORDING = True
+
+
+def _metres(lat1, lon1, lat2, lon2) -> float:
+    """Distance en mètres, à plat — assez juste pour quelques dizaines de mètres."""
+    k = 111320.0
+    return math.hypot((lon2 - lon1) * k * math.cos(math.radians((lat1 + lat2) / 2)), (lat2 - lat1) * k)
+
+
+async def _route_a_tracer(db) -> Optional[int]:
+    """La route dont on enregistre la trace : sur chaque navire, la dernière
+    route non arrivée (sans heure d'arrivée) de sa croisière en cours, déjà
+    partie ; parmi les navires, la plus récemment partie. None s'il n'y en a
+    pas — au port, entre deux routes, ou sans croisière en cours. Une tâche de
+    fond n'a pas de cookie de navire : un Pi sert un bateau, mais la base peut
+    en contenir d'autres (anciens, essais)."""
+    maintenant = datetime.now().strftime("%Y-%m-%dT%H:%M")
+    meilleure = None
+    cursor = await db.execute("SELECT id FROM ship_info")
+    for (ship_id,) in await cursor.fetchall():
+        cruise_id = await _current_cruise_id(db, ship_id)
+        if cruise_id is None:
+            continue
+        cursor = await db.execute(
+            "SELECT id, COALESCE(start_time, created_at) AS debut FROM routes "
+            "WHERE cruise_id = ? AND COALESCE(end_time, '') = '' "
+            "AND replace(substr(COALESCE(start_time, created_at, ''), 1, 16), ' ', 'T') <= ? "
+            "ORDER BY debut DESC, id DESC LIMIT 1",
+            (cruise_id, maintenant),
+        )
+        row = await cursor.fetchone()
+        if row and (meilleure is None or (row[1] or '') > (meilleure[1] or '')):
+            meilleure = (row[0], row[1])
+    return meilleure[0] if meilleure else None
+
+
+async def _simplifier_trace(db, route_id: int) -> None:
+    """Douglas-Peucker (import_gpx.simplifier) sur la trace d'une route, dans
+    l'ordre d'enregistrement : à l'arrivée, et une fois pour les traces
+    importées avant la simplification (_simplify_tracks). Ne valide pas."""
+    cursor = await db.execute(
+        "SELECT id, lat, lon FROM track_points WHERE route_id = ? ORDER BY id", (route_id,)
+    )
+    points = [tuple(p) for p in await cursor.fetchall()]
+    gardes = {p[0] for p in import_gpx.simplifier(points)}
+    await db.executemany(
+        "DELETE FROM track_points WHERE id = ?",
+        [(p[0],) for p in points if p[0] not in gardes],
+    )
 
 
 async def track_recorder_loop():
-    """Records GPS position from SignalK every TRACK_INTERVAL seconds into track_points."""
+    """Toutes les TRACK_INTERVAL secondes, la position lue sur SignalK devient
+    un point de la route en cours (_route_a_tracer), si le bateau a bougé
+    d'au moins TRACK_MIN_METERS depuis le dernier point de cette route.
+    Toute erreur est avalée : l'enregistreur ne doit jamais arrêter l'app."""
     while True:
         await asyncio.sleep(TRACK_INTERVAL)
         try:
             async with connect() as db:
-                cursor = await db.execute(
-                    "SELECT id FROM routes WHERE finished IS NOT 1 ORDER BY id DESC LIMIT 1"
-                )
-                row = await cursor.fetchone()
-            if row is None:
+                route_id = await _route_a_tracer(db)
+            if route_id is None:
                 continue
-            route_id = row[0]
-
             position = await asyncio.to_thread(get_position)
             if position is None:
                 continue
             lat, lon = position
-
             async with connect() as db:
+                cursor = await db.execute(
+                    "SELECT lat, lon FROM track_points WHERE route_id = ? ORDER BY id DESC LIMIT 1",
+                    (route_id,),
+                )
+                dernier = await cursor.fetchone()
+                if dernier and _metres(dernier[0], dernier[1], lat, lon) < TRACK_MIN_METERS:
+                    continue
                 now = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
                 await db.execute(
                     "INSERT INTO track_points (route_id, timestamp, lat, lon) VALUES (?, ?, ?, ?)",
                     (route_id, now, lat, lon),
                 )
                 await db.commit()
-            print(f"Track point: route {route_id}  {lat:.5f}, {lon:.5f}")
         except Exception as e:
             print(f"Track recorder error: {e}")
 
@@ -1583,15 +1640,7 @@ async def _simplify_tracks(db):
         await asyncio.to_thread(sauver)
         cursor = await db.execute("SELECT DISTINCT route_id FROM track_points")
         for (route_id,) in await cursor.fetchall():
-            cursor = await db.execute(
-                "SELECT id, lat, lon FROM track_points WHERE route_id = ? ORDER BY id", (route_id,)
-            )
-            points = [tuple(p) for p in await cursor.fetchall()]
-            gardes = {p[0] for p in import_gpx.simplifier(points)}
-            await db.executemany(
-                "DELETE FROM track_points WHERE id = ?",
-                [(p[0],) for p in points if p[0] not in gardes],
-            )
+            await _simplifier_trace(db, route_id)
         cursor = await db.execute("SELECT COUNT(*) FROM track_points")
         print(f"Migration: track_points simplified, {avant} → {(await cursor.fetchone())[0]} (copy: {copie})")
     await db.execute("INSERT INTO app_secrets (name, value) VALUES ('tracks_simplified', ?)",
@@ -6708,6 +6757,8 @@ async def route_arrivee(
             "motor_hours_end=? WHERE id=?",
             (now, dest, motor_hours_end, route_id),
         )
+        # La trace enregistrée en route, allégée comme les traces importées.
+        await _simplifier_trace(db, route_id)
         await db.commit()
         # « Créer ensuite l'escale » (cochée dans la fenêtre d'arrivée) : on
         # enchaîne sur son formulaire, prérempli d'après la route — sauf si

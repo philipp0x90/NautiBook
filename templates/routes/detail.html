@@ -546,6 +546,16 @@ function buildMap() {
         maxZoom: 18, opacity: 0.9
     }).addTo(map);
 
+    // La trace, et au bout le bateau (route en cours seulement).
+    const trace = L.polyline([], {color: '#2b79c6', weight: 3, opacity: 0.85}).addTo(map);
+    const bateau = L.circleMarker([0, 0], {radius: 7, color: '#fff', weight: 2, fillColor: '#2b79c6', fillOpacity: 1});
+    const enRoute = {{ 'false' if route.end_time else 'true' }};
+    function placerBateau(coords) {
+        if (!enRoute || !coords.length) return;
+        bateau.setLatLng(coords[coords.length - 1]);
+        if (!map.hasLayer(bateau)) bateau.addTo(map);
+    }
+
     fetch('/api/routes/{{ route.id }}/map-data')
         .then(r => r.json())
         .then(data => {
@@ -553,7 +563,8 @@ function buildMap() {
 
             if (data.track_points.length > 0) {
                 const coords = data.track_points.map(p => [p.lat, p.lon]);
-                L.polyline(coords, {color: '#2b79c6', weight: 3, opacity: 0.85}).addTo(map);
+                trace.setLatLngs(coords);
+                placerBateau(coords);
                 allCoords.push(...coords);
             }
 
@@ -571,6 +582,27 @@ function buildMap() {
                 map.setView([43.3, 5.4], 7);
             }
         });
+
+    // Route en cours (30/11/2026) : la trace est redemandée toutes les 30 s,
+    // au rythme de l'enregistreur (TRACK_INTERVAL), sans recharger la page ;
+    // si le bateau sort de la vue, la carte le suit. Pas quand la page est
+    // en arrière-plan.
+    if (enRoute) {
+        setInterval(function () {
+            if (document.visibilityState !== 'visible') return;
+            fetch('/api/routes/{{ route.id }}/map-data')
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                    if (!data || !data.track_points.length) return;
+                    const coords = data.track_points.map(p => [p.lat, p.lon]);
+                    trace.setLatLngs(coords);
+                    placerBateau(coords);
+                    const bout = coords[coords.length - 1];
+                    if (!map.getBounds().contains(bout)) map.panTo(bout);
+                })
+                .catch(() => {});
+        }, 30000);
+    }
 }
 </script>
 
