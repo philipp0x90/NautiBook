@@ -141,13 +141,18 @@
     </table>
 </div>
 {% else %}
-<div class="stub">
-    <div style="font-size:36px;margin-bottom:12px"><svg class="icon-boat"><use href="#icon-boat"></use></svg></div>
+{# Aucune croisière : le dessin et le grand bouton de « Aucune croisière en
+   cours » (cruises/detail.html), sans le bouton de la liste — on y est. #}
+<div class="stub" style="padding:28px 0 28px">
+    {% include "_voilier_amarre.html" %}
     <div>Aucune croisière enregistrée.</div>
-    <div style="margin-top:16px">
-        <a href="/cruises/new" class="btn btn-yellow">+ Première croisière</a>
-    </div>
 </div>
+{% if voit(request, '/cruises/new') %}
+<a href="/cruises/new" class="btn-geant btn-geant-bleu btn-geant-liste" style="margin:14px 0 0">
+    <svg aria-hidden="true"><use href="#icone-plus"></use></svg>
+    <span class="btn-geant-texte"><span class="btn-geant-nom">Nouvelle croisière</span></span>
+</a>
+{% endif %}
 {% endif %}
 
 {# Pied de page : l'import d'une croisière de l'ancienne solution FileMaker. #}

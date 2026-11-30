@@ -1,5 +1,26 @@
 {% extends "base.html" %}
 {% block title %}Modifier infos navire — NautiBook{% endblock %}
+{% block head %}
+<style>
+    /* Safari sur iPhone donne au champ date une largeur minimale à lui
+       (-webkit-min-logical-width), qui l'emporte sur width: 100% : la case
+       débordait de sa colonne, voire de l'écran. Vide, il la dessine aussi
+       plus haute qu'une case de texte. D'où l'apparence native retirée, la
+       largeur minimale annulée, et une hauteur commune à toutes les cases. */
+    .fiche-navire-form .grid > div { min-width: 0; }
+    .fiche-navire-form input { height: 38px; }
+    .fiche-navire-form input[type=date] { -webkit-appearance: none; appearance: none; display: block;
+                                          width: 100%; max-width: 100%; min-width: 0;
+                                          -webkit-min-logical-width: 0; text-align: left; }
+    .fiche-navire-form input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+    @media (max-width: 600px) {
+        .fiche-navire-form input { height: 40px; }
+        .fn-enregistrer { height: 52px !important; }
+        .fn-annuler { height: 48px !important; }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 
 {% set s = ship or {} %}
@@ -10,7 +31,7 @@
     <div class="section-bar-title">Infos Navire — Modification</div>
 </div>
 
-<form method="POST" action="/ship/info/edit" data-avertir="Les infos du navire ne sont pas enregistrées." class="colonne" style="display:flex;flex-direction:column;gap:24px;max-width:860px">
+<form method="POST" action="/ship/info/edit" data-avertir="Les infos du navire ne sont pas enregistrées." class="colonne fiche-navire-form" style="display:flex;flex-direction:column;gap:24px;max-width:860px">
 
     <!-- Informations générales -->
     <section>
@@ -18,7 +39,7 @@
         <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
             <div><label>Nom du navire</label><input type="text" name="name" value="{{ s.name or '' }}"></div>
             <div><label>Port d'attache</label><input type="text" name="home_port" value="{{ s.home_port or '' }}"></div>
-            <div><label>Pavillon</label><input type="text" name="flag" value="{{ s.flag or '' }}" placeholder="FR"></div>
+            <div><label>Pavillon</label><input type="text" name="flag" value="{{ s.flag or '' }}"></div>
             <div><label>MMSI #</label><input type="text" name="mmsi" value="{{ s.mmsi or '' }}"></div>
             <div><label>Call sign #</label><input type="text" name="call_sign" value="{{ s.call_sign or '' }}"></div>
             <div><label>Immatriculation #</label><input type="text" name="registration" value="{{ s.registration or '' }}"></div>
@@ -106,9 +127,13 @@
         <textarea name="misc_notes" rows="4" placeholder="Notes libres...">{{ s.misc_notes or '' }}</textarea>
     </section>
 
-    <div style="display:flex;gap:10px">
-        <button type="submit" class="btn btn-primary">Enregistrer</button>
-        <a href="/ship/info" class="btn" style="background:#eee;color:#333">Annuler</a>
+    {# Les deux boutons comme ceux de « Nouveau navire » et « Nouvelle route » :
+       demi-largeur (520 px au plus, le formulaire en fait 860), 44 px, et sur
+       téléphone 52 / 48. #}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;width:100%;max-width:520px">
+        <button type="submit" class="primary fn-enregistrer" style="height:44px;width:100%;margin:0;border-radius:8px">Enregistrer</button>
+        <a href="/ship/info" class="btn fn-annuler"
+           style="height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#eee;color:#333">Annuler</a>
     </div>
 
 </form>

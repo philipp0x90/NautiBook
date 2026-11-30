@@ -12,15 +12,24 @@
     .import-steps details { font-size: 13px; margin-top: 8px; }
     .import-steps details summary { cursor: pointer; color: var(--accent); }
     .import-steps code { font-size: 12px; }
+    .import-steps input[type=text] { height: 38px; }
+    @media (max-width: 600px) {
+        .import-steps input[type=text] { height: 40px; }
+        .imp-envoyer { height: 52px !important; }
+    }
 </style>
 {% endblock %}
 
 {% block content %}
 
 <div class="section-bar colonne" style="max-width:900px">
-    <div class="section-bar-left"><a href="/cruises/list" style="color:#fff;text-decoration:none">← Croisières</a></div>
+    {# Retour en bouton de barre, comme sur la fiche d'un équipier : sur
+       téléphone il se réduit à « ← » (base.html, .btn-lib), et le titre
+       tient sur une ligne au lieu de quatre. Son double invisible, à
+       droite, garde le titre centré. #}
+    <a href="/cruises/list" class="btn" style="min-width:140px;text-align:center;margin:-10px 0;background:#5bc8e0;color:#fff;box-shadow:0 0 0 1px #fff">← <span class="btn-lib">Croisières</span></a>
     <div class="section-bar-title">Importer une croisière (csv)</div>
-    <div class="section-bar-left" style="visibility:hidden" aria-hidden="true">← Croisières</div>
+    <span class="btn" style="min-width:140px;margin:-10px 0;visibility:hidden" aria-hidden="true">← <span class="btn-lib">Croisières</span></span>
 </div>
 
 <div class="import-steps">
@@ -119,7 +128,10 @@
                    (voir expenses_import.html). #}
                 <input type="file" name="fichiers" multiple required>
             </div>
-            <div><button type="submit" class="btn btn-yellow">Importer la croisière</button></div>
+            {# Le bouton au gabarit des formulaires de création (« Créer la
+               route », « Créer la croisière ») : bleu, toute la largeur du
+               formulaire, 44 px et 52 sur téléphone. #}
+            <button type="submit" class="primary imp-envoyer" style="height:44px;width:100%;margin:0;border-radius:8px">Importer la croisière</button>
         </div>
     </form>
 

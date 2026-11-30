@@ -1,5 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Nouveau navire — NautiBook{% endblock %}
+{% block head %}
+<style>
+    /* Le champ du nom à la hauteur de « Créer le navire ». */
+    .nn-nom { height: 44px; box-sizing: border-box; }
+    @media (max-width: 600px) { .nn-creer, .nn-nom { height: 52px !important; } .nn-annuler { height: 48px !important; } }
+</style>
+{% endblock %}
+
 {% block content %}
 
 {# Barre sans badges : le titre occupe toute la largeur. Un .section-bar-right
@@ -11,12 +19,15 @@
 <form method="POST" action="/ship/new" data-avertir="Le navire n'est pas créé." class="colonne" style="display:grid;gap:14px;max-width:400px">
     <div>
         <label>Nom du navire</label>
-        <input type="text" name="name" placeholder="Bébé Samba" required autofocus>
+        <input type="text" name="name" class="nn-nom" autocomplete="off" required autofocus>
     </div>
     <p class="meta">Vous pourrez remplir tous les détails sur la page suivante.</p>
-    <div style="display:flex;gap:10px">
-        <button type="submit" class="btn btn-primary">Créer le navire</button>
-        <a href="/ship/select" class="btn" style="background:#eee;color:#333">Annuler</a>
+    {# Les deux boutons comme ceux de « Nouvelle route » : demi-largeur,
+       44 px, et sur téléphone 52 / 48. #}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <button type="submit" class="primary nn-creer" style="height:44px;width:100%;margin:0;border-radius:8px">Créer le navire</button>
+        <a href="/ship/select" class="btn nn-annuler"
+           style="height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#eee;color:#333">Annuler</a>
     </div>
 </form>
 

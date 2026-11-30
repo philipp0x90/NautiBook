@@ -13,6 +13,14 @@
    des champs texte, et ignore leur padding : une hauteur commune aux deux. #}
 <style>
     .contact-form input, .contact-form select { height: 36px; }
+    /* Téléphone : la rue sur toute la largeur, puis code postal, localité et
+       pays sur une ligne — à quatre, la rue et le code postal étaient coupés. */
+    .nc-adresse > div { min-width: 0; }
+    @media (max-width: 600px) {
+        .nc-adresse { grid-template-columns: 1fr 2fr 1.5fr !important; }
+        .nc-adresse .nc-rue { grid-column: 1 / -1; }
+    }
+    @media (max-width: 600px) { .nc-enregistrer { height: 52px !important; } .nc-annuler { height: 48px !important; } }
 </style>
 <form method="POST" action="/ship/contacts/new" data-avertir="Le contact n'est pas enregistré." class="contact-form colonne" style="display:grid;gap:14px;max-width:600px">
     {# Ouvert depuis « Saisir manuellement » d'une dépense : elle est déjà
@@ -59,8 +67,8 @@
         <input type="text" name="website" placeholder="https://...">
     </div>
 
-    <div class="grid" style="grid-template-columns:2fr 1fr 2fr 1.5fr">
-        <div>
+    <div class="grid nc-adresse" style="grid-template-columns:2fr 1fr 2fr 1.5fr">
+        <div class="nc-rue">
             <label>Rue et numéro</label>
             <input type="text" name="street" placeholder="rue de la Mer, 1">
         </div>
@@ -83,9 +91,12 @@
         <textarea name="notes" rows="3" placeholder="Notes libres..."></textarea>
     </div>
 
-    <div style="display:flex;gap:10px">
-        <button type="submit" class="btn btn-primary">Enregistrer</button>
-        <a href="{{ '/ship/expenses/' ~ expense_id if expense_id else '/ship/contacts' }}" class="btn" style="background:#eee;color:#333">Annuler</a>
+    {# Les deux boutons comme ceux de « Nouveau navire » et « Nouvelle route » :
+       demi-largeur, 44 px, et sur téléphone 52 / 48. #}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <button type="submit" class="primary nc-enregistrer" style="height:44px;width:100%;margin:0;border-radius:8px">Enregistrer</button>
+        <a href="{{ '/ship/expenses/' ~ expense_id if expense_id else '/ship/contacts' }}" class="btn nc-annuler"
+           style="height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#eee;color:#333">Annuler</a>
     </div>
 
 </form>
