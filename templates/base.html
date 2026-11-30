@@ -803,6 +803,10 @@
            appui ailleurs. Pas :focus-within : sur iPhone, le sélecteur ôte le
            focus à la case, et la croix disparaîtrait avant d'être atteinte. */
         .bornes-form .bornes-effacer { display: none; }
+        /* Posée par-dessus, à droite de la case, sans prendre de place : en
+           apparaissant dans le flux, elle décalait la case de date (la ligne
+           est centrée), et Safari refermait aussitôt le sélecteur ouvert. */
+        .bornes-form .bornes-effacer { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); z-index: 2; }
         /* Colonne centrée (30/11/2026, l'iPad en taille réelle) : un contenu
            de largeur limitée et sa barre de titre, au milieu de la page, à la
            même largeur (posée par la page, max-width). */
@@ -1510,6 +1514,17 @@ document.querySelectorAll('[data-fleches]').forEach(function (defile) {
     addEventListener('resize', cotes);
     addEventListener('load', cotes);
     cotes();
+});
+
+// Dates de départ / arrivée (_bornes.html) : enregistrées quand on quitte la
+// case, si elle a changé — pas au premier « change » : dans le sélecteur de
+// Safari, choisir le jour en déclenche un, et la page se rechargeait avant
+// qu'on choisisse l'heure. Entrée enregistre aussi.
+document.querySelectorAll('input[data-envoi-sortie]').forEach(function (champ) {
+    const depart = champ.value;
+    const envoyer = () => { if (champ.value !== depart) champ.form.submit(); };
+    champ.addEventListener('blur', envoyer);
+    champ.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); envoyer(); } });
 });
 
 // Croix des dates (départ / arrivée, _bornes.html) : affichée dès qu'on

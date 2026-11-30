@@ -25,13 +25,13 @@
            value="{{ (valeur[:16] | replace(' ', 'T')) if valeur else '' }}"
            {% if borne_min %}min="{{ borne_min[:16] | replace(' ', 'T') }}"{% endif %}
            {% if borne_max %}max="{{ borne_max[:16] | replace(' ', 'T') }}"{% endif %}
-           title="{{ label }} — date et heure" onchange="this.form.submit()"
+           title="{{ label }} — date et heure" data-envoi-sortie
            onclick="if (this.showPicker) try { this.showPicker(); } catch (e) {}">
     {% else %}
     <input type="date" name="value" class="bornes-edit bornes-date" value="{{ valeur[:10] if valeur else '' }}"
            {% if borne_min %}min="{{ borne_min[:10] }}"{% endif %}
            {% if borne_max %}max="{{ borne_max[:10] }}"{% endif %}
-           title="{{ label }} — date" onchange="this.form.submit()"
+           title="{{ label }} — date" data-envoi-sortie
            onclick="if (this.showPicker) try { this.showPicker(); } catch (e) {}">
     {% endif %}
     {% if valeur %}
