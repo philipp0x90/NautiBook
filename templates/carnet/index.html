@@ -28,6 +28,11 @@
     .icone-photo { width: 22px; height: 22px; display: block; }
     .composer-bas .dans { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
     .composer-bas .dans select, .composer-bas .dans input { width: auto; height: 30px; font-size: 13px; }
+    /* Téléphone : Safari impose 16 px aux champs ; à 30 px de haut, le bas
+       du texte (« test gasoil ») était rogné. 40 px, sans marge verticale. */
+    @media (max-width: 600px) {
+        .composer-bas .dans select, .composer-bas .dans input { height: 40px; padding-top: 0; padding-bottom: 0; }
+    }
     .composer-bas .espace { flex: 1; }
     .apercus, .deja { display: flex; gap: 8px; flex-wrap: wrap; }
     .deja:empty { display: none; }

@@ -82,6 +82,42 @@
     .log-table .row-bot td { background: #f0f8fc; border-bottom: 2px solid #d0e8f0; }
     .log-table .sog-cell { font-weight: 700; }
     .log-table .depth-cell { color: #1a5fa3; font-weight: 600; text-align: center; vertical-align: middle; }
+    /* Groupes de colonnes (Vent, Environnement, Navire, Position) : leur ligne de titre,
+       plus foncée et en petites capitales, et un trait plus marqué à gauche
+       de chaque groupe. Les cases vides (« — », .vide, posé par le script)
+       en gris clair : les mesures ressortent. */
+    .log-table tr.groupes th:not(.col-heure) { background: #3aaec8; font-size: 11px; text-transform: uppercase;
+                                               letter-spacing: 1px; padding: 3px 7px; }
+    .log-table th.g { border-left: 2px solid #2b8fa7; }
+    .log-table td.g { border-left: 2px solid #b9dbe8; }
+    .log-table td.vide { color: #c3ceda; }
+    /* Mac et iPad (30/11/2026, l'iPad en taille réelle) : texte plus grand, et
+       des largeurs imposées — étroites pour les mesures, plus larges pour
+       les voiles et la position visuelle — au lieu de laisser le navigateur
+       donner la place en trop à Voiles et Loch. */
+    @media (min-width: 601px) {
+        .log-table { font-size: 14px; }
+        .log-table th { font-size: 13px; }
+        .log-table .time-cell { font-size: 16px; }
+    }
+    /* Largeurs imposées à partir de 900 px (iPad en paysage, Mac) ; en
+       dessous (iPad en portrait), le tableau garde ses largeurs naturelles et
+       défile en largeur plutôt que de rogner les valeurs. */
+    @media (min-width: 900px) {
+        .log-table { table-layout: fixed; }
+        .log-table th { white-space: normal; }
+        .log-table td { overflow: hidden; text-overflow: ellipsis; }
+        .log-table col.c-heure { width: 84px; }
+        .log-table col.c-mesure { width: 6.5%; }
+        .log-table col.c-cap { width: 6%; }
+        .log-table col.c-temp { width: 7.5%; }
+        .log-table col.c-mer { width: 8%; }
+        .log-table col.c-voiles { width: 12%; }
+        .log-table col.c-loch { width: 9%; }
+        .log-table col.c-prof { width: 6%; }
+        .log-table col.c-pos { width: 11%; }
+        /* c-visu : le reste de la largeur (environ 15 %). */
+    }
     /* Inline-editable field: looks like plain text until hovered or focused */
     .inline-edit {
         width: 100%; padding: 2px 5px; font: inherit; color: inherit;
@@ -267,18 +303,34 @@
         <div class="log-cadre">
         <div class="log-defile" style="overflow-x:auto;max-height:300px;overflow-y:auto;border:1px solid #dde5ee;border-radius:6px">
             <table class="log-table">
+                {# Largeurs des colonnes (Mac et iPad, table-layout: fixed) : la
+                   première ligne de titres étant celle des groupes, c'est ici
+                   qu'elles se déclarent. #}
+                <colgroup>
+                    <col class="c-heure"><col class="c-mesure"><col class="c-mesure"><col class="c-mer"><col class="c-temp">
+                    <col class="c-mesure"><col class="c-cap"><col class="c-voiles"><col class="c-loch">
+                    <col class="c-prof"><col class="c-pos"><col class="c-visu">
+                </colgroup>
                 <thead style="position:sticky;top:0;z-index:1">
+                    {# Une ligne de groupes au-dessus des titres (30/11/2026) : Vent,
+                       Environnement, Navire, Position ; un trait plus marqué (.g) ouvre
+                       chaque groupe, en tête comme dans les lignes. #}
+                    <tr class="groupes">
+                        <th rowspan="3" class="col-heure">Heure<br>(loc.)</th>
+                        <th colspan="2" class="g">Vent</th><th colspan="2" class="g">Environnement</th>
+                        <th colspan="4" class="g">Navire</th><th colspan="3" class="g">Position</th>
+                    </tr>
                     <tr>
-                        <th rowspan="2" class="col-heure">Heure<br>(loc.)</th>
-                        <th>AWS</th><th>TWS</th><th>Mer</th><th>T°mer</th>
-                        <th>SOG</th><th>Cap</th><th>Voiles</th><th>Loch</th>
-                        <th rowspan="2">Prof.</th>
-                        <th rowspan="2">Latitude<br>Longitude</th>
+                        <th class="g col-mesure">AWS</th><th class="col-mesure">TWS</th>
+                        <th class="g col-mer">Mer</th><th class="col-mesure">T°mer</th>
+                        <th class="g col-mesure">SOG</th><th class="col-mesure">Cap</th><th class="col-voiles">Voiles</th><th class="col-loch">Loch</th>
+                        <th rowspan="2" class="g col-prof">Prof.</th>
+                        <th rowspan="2" class="col-pos">Latitude<br>Longitude</th>
                         <th rowspan="2" class="col-visu">Position<br>(visuelle)</th>
                     </tr>
                     <tr>
-                        <th>AWA</th><th>TWA</th><th>Visibilité</th><th>P°Atmo.</th>
-                        <th>STW</th><th>COG</th><th>Allure</th><th>Trip</th>
+                        <th class="g">AWA</th><th>TWA</th><th class="g">Visibilité</th><th>P°Atmo.</th>
+                        <th class="g">STW</th><th>COG</th><th>Allure</th><th>Trip</th>
                     </tr>
                 </thead>
                     {# Changement de jour par rapport à la ligne du dessus : la
@@ -297,15 +349,15 @@
                             {# La date sous l'heure, discrète : une route peut durer plusieurs jours. #}
                             {% if jour_change %}<span class="time-date">{{ ln.timestamp | jourmois }}</span>{% endif %}
                         </td>
-                        <td>{{ ln.aws | unit('kn') }}</td>
+                        <td class="g">{{ ln.aws | unit('kn') }}</td>
                         <td>{{ ln.tws | unit('kn') }}</td>
-                        <td>{{ ln.sea_state or '—' }}</td>
+                        <td class="g">{{ ln.sea_state or '—' }}</td>
                         <td>{{ ln.water_temp | unit('°C') }}</td>
-                        <td class="sog-cell">{{ ln.sog | unit('kn') }}</td>
+                        <td class="g sog-cell">{{ ln.sog | unit('kn') }}</td>
                         <td>{{ ln.heading | deg }}</td>
                         <td>{{ ln.sails or '—' }}</td>
                         <td>{{ ln.log | unit('NM') }}</td>
-                        <td class="depth-cell" rowspan="2">
+                        <td class="g depth-cell" rowspan="2">
                             {% if ln.depth %}-{{ ln.depth }} m{% else %}—{% endif %}
                         </td>
                         <td rowspan="2">
@@ -325,11 +377,11 @@
                     </tr>
                     <tr class="row-bot" title="Modifier cette ligne"
                         onclick="rowLink(event, '/logbook/{{ ln.id }}/edit')">
-                        <td>{{ ln.awa | deg }}</td>
+                        <td class="g">{{ ln.awa | deg }}</td>
                         <td>{{ ln.twa | deg }}</td>
-                        <td>{{ ln.visibility or '—' }}</td>
+                        <td class="g">{{ ln.visibility or '—' }}</td>
                         <td>{{ ln.pressure | hpa }}</td>
-                        <td>{{ ln.stw | unit('kn') }}</td>
+                        <td class="g">{{ ln.stw | unit('kn') }}</td>
                         <td>{{ ln.cog | deg }}</td>
                         <td>{{ ln.points_of_sail or '—' }}</td>
                         <td>{{ ln.trip ~ ' NM' if ln.trip is not none else '—' }}</td>{# 0 est le Trip de la première ligne : pas « unit », qui le prend pour vide #}
@@ -338,7 +390,7 @@
                     {% else %}
                     <tbody>
                     <tr>
-                        <td colspan="12" style="text-align:center;color:var(--muted);padding:20px">
+                        <td colspan="12" style="text-align:center;color:var(--muted);padding:20px;white-space:normal">
                             Aucune ligne de bord enregistrée.
                         </td>
                     </tr>
@@ -593,6 +645,8 @@ function buildMap() {
     const defile = document.querySelector('.log-defile');
     if (!defile) return;
     const haut = document.querySelector('.log-fondu-haut'), bas = document.querySelector('.log-fondu-bas');
+    // Cases sans valeur (« — ») : en gris clair.
+    defile.querySelectorAll('tbody td').forEach(td => { if (td.textContent.trim() === '—') td.classList.add('vide'); });
     const entete = defile.querySelector('thead');
     const lignes = [...defile.querySelectorAll('tbody.log-line')];
     function compter() {
