@@ -388,6 +388,11 @@
            de téléphone (le pincement reste possible). */
         @media (max-width: 560px) and (pointer: coarse) {
             input, select, textarea { font-size: 16px !important; }
+            /* Menus : sans marge verticale, au moins 36 px (30/11/2026). Avec le
+               texte imposé à 16 px, la marge de 7 px en haut et en bas ne laissait
+               plus la place au texte dans les menus de 30 à 34 px, rogné en bas
+               (« Sardaigne 2023 »). Le menu centre son texte lui-même. */
+            select { padding-top: 0 !important; padding-bottom: 0 !important; min-height: 36px; }
         }
         /* Le geste principal d'une page (« Nouvelle route » sur la croisière en
            cours, « Nouvelle ligne » sur une route) : un grand bouton, un « + »,
