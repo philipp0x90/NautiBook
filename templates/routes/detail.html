@@ -36,7 +36,11 @@
     .journal { background: var(--card); border: 1px solid #dde5ee; border-radius: 8px; padding: 14px 16px; margin: 16px 0; }
     .journal h4 { margin: 0 0 10px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px;
                   display: flex; align-items: center; }
-    .journal h4 .btn { margin-left: auto; text-transform: none; letter-spacing: 0; padding: 3px 12px; font-size: 12px; }
+    /* « + Ajouter une note » et « + Nouvelle tâche » au format des boutons de
+       bas de fiche, 40 px (30/11/2026) : ils étaient minuscules. */
+    .journal h4 .btn { margin-left: auto; text-transform: none; letter-spacing: 0; }
+    .bouton-carte { height: 40px; padding: 0 18px; box-sizing: border-box; display: inline-flex;
+                    align-items: center; font-size: 14px; }
     .journal [hidden] { display: none !important; }
     .j-notes { background: #f7fafc; border-radius: 8px; padding: 10px 12px; margin-top: 8px; }
     .j-notes-titre { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
@@ -177,6 +181,7 @@
 </style>
 {% endblock %}
 
+{% block body_class %}page-route{% endblock %}
 {% block content %}
 
 {# ── Top nav bar ── en grille 1fr auto 1fr, comme l'en-tête de la page
@@ -534,7 +539,7 @@ function buildMap() {
 <section class="journal" id="journal">
     <h4>Journal
         {% if blank_lines %}
-        <button type="button" class="btn btn-yellow j-bouton-ajout"
+        <button type="button" class="btn btn-yellow bouton-carte j-bouton-ajout"
                 onclick="document.getElementById('j-ajout').hidden = false; document.querySelector('#j-ajout textarea').focus(); this.hidden = true">
             + Ajouter une note</button>
         {% endif %}
@@ -740,13 +745,11 @@ document.querySelectorAll('.journal textarea').forEach(function (t) {
     </div>
 
     {# To-Do List #}
-    <div class="bottom-panel">
-        {# Le bouton est positionné en absolu : le h4 garde toute la largeur,
-           donc le titre reste centré comme dans le panneau voisin. #}
-        <div style="position:relative">
+    {# En colonne : la ligne du bas (« Voir tout », « + Nouvelle tâche ») est
+       poussée au bas du panneau, à la hauteur du Récapitulatif voisin. #}
+    <div class="bottom-panel" style="display:flex;flex-direction:column">
+        <div>
             <h4>To-Do List</h4>
-            <a href="/ship/todo/new?next=/routes/{{ route.id }}" class="btn btn-yellow"
-               style="position:absolute;top:-2px;right:0;padding:2px 9px;font-size:11px">+ Nouvelle tâche</a>
         </div>
         {% if todos %}
         <div style="max-height:220px;overflow-y:auto;display:grid;gap:2px">
@@ -769,12 +772,14 @@ document.querySelectorAll('.journal textarea').forEach(function (t) {
             </div>
             {% endfor %}
         </div>
-        <div style="margin-top:6px;text-align:right">
-            <a href="/ship/todo" style="font-size:11px;color:var(--accent)">Voir tout →</a>
-        </div>
         {% else %}
         <div style="color:var(--muted);font-size:13px;text-align:center;padding:12px 0">Aucune tâche en cours.</div>
         {% endif %}
+        {# Bas de la carte : « Voir tout » à gauche, « + Nouvelle tâche » à droite (30/11/2026). #}
+        <div style="margin-top:auto;padding-top:10px;display:flex;align-items:center;gap:10px">
+            {% if todos %}<a href="/ship/todo" style="font-size:13px;color:var(--accent);text-decoration:none">Voir tout →</a>{% endif %}
+            <a href="/ship/todo/new?next=/routes/{{ route.id }}" class="btn btn-yellow bouton-carte" style="margin-left:auto">+ Nouvelle tâche</a>
+        </div>
     </div>
 
 </div>

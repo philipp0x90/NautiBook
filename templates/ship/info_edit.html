@@ -6,11 +6,11 @@
 
 {# Barre sans badges : le titre occupe toute la largeur. Un .section-bar-right
    vide gardait son fond translucide et son min-width — une pastille creuse. #}
-<div class="section-bar">
+<div class="section-bar colonne" style="max-width:860px">
     <div class="section-bar-title">Infos Navire — Modification</div>
 </div>
 
-<form method="POST" action="/ship/info/edit" data-avertir="Les infos du navire ne sont pas enregistrées." style="display:flex;flex-direction:column;gap:24px;max-width:860px">
+<form method="POST" action="/ship/info/edit" data-avertir="Les infos du navire ne sont pas enregistrées." class="colonne" style="display:flex;flex-direction:column;gap:24px;max-width:860px">
 
     <!-- Informations générales -->
     <section>

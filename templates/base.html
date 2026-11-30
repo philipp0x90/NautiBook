@@ -3,36 +3,22 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    {# Tablette (iPad) : la page est mise en page comme pour un écran de 880
-       points de large en paysage (620 en portrait), que l'iPad agrandit à sa
-       largeur réelle — environ ×1,35 sur un 11 pouces : texte de 13 px lu à
-       18 px, boutons plus grands au doigt. Un seul réglage pour toute l'app,
-       et les mises en page existantes restent cohérentes, puisque les media
-       queries voient la largeur de 880. Ni le Mac (pointeur fin) ni l'iPhone
-       (écran de moins de 700 points) ne sont concernés. Pour agrandir ou
-       réduire encore sur iPad : changer 880 / 620. #}
+    {# Tablette (iPad) : l'app s'affiche à la taille réelle de l'écran, comme
+       sur le Mac. Jusqu'au 30/11/2026, elle y était mise en page pour 880
+       points (620 en portrait) puis agrandie (×1,35 environ) ; l'utilisateur
+       a préféré la taille normale. Ni le Mac (pointeur fin) ni l'iPhone
+       (écran de moins de 700 points) ne sont concernés. #}
     <script>
     (function () {
         if (!matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700) return;
         // html.tablette : ce qu'une page veut montrer ou cacher sur l'iPad seulement.
         document.documentElement.classList.add('tablette');
-        var meta = document.querySelector('meta[name=viewport]');
-        // L'échelle est fixée, et le dézoom bloqué en dessous : sans cela,
-        // Safari peut afficher la page moins agrandie, donc plus large que
-        // l'écran — et les éléments collés (menu, barres bleues) s'accrochent
-        // alors au bord de cette page plus large, pas à celui de l'écran : le
-        // contenu passe au-dessus d'eux, et ils disparaissent en bas de page.
-        // Le zoom avant (pincer) reste possible.
-        function regler() {
-            var paysage = matchMedia('(orientation: landscape)').matches;
-            var largeur = paysage ? 880 : 620;
-            var ecran = paysage ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-            var echelle = (ecran / largeur).toFixed(3);
-            meta.setAttribute('content', 'width=' + largeur + ',initial-scale=' + echelle +
-                              ',minimum-scale=' + echelle + ',maximum-scale=5');
-        }
-        regler();
-        matchMedia('(orientation: landscape)').addEventListener('change', regler);
+        // Le dézoom reste bloqué à 1 : sans cela, Safari peut afficher la
+        // page plus large que l'écran — et les éléments collés (menu, barres
+        // bleues) s'accrochent alors au bord de cette page plus large, pas à
+        // celui de l'écran. Le zoom avant (pincer) reste possible.
+        document.querySelector('meta[name=viewport]').setAttribute('content',
+            'width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=5');
     })();
     </script>
     <title>{% block title %}NautiBook{% endblock %}</title>
@@ -427,7 +413,16 @@
            largeur, 32 points sur Mac et iPad, 52 sur téléphone. */
         .btn-ligne { display: flex; align-items: center; justify-content: center; width: 100%; height: 32px;
                      box-sizing: border-box; border-radius: 10px; font-size: 14px; }
-        @media (max-width: 600px) { .btn-ligne { height: 52px; border-radius: 14px; font-size: 17px; } }
+        @media (max-width: 600px) { .btn-ligne { height: 48px; border-radius: 14px; font-size: 17px; } }
+        /* Téléphone, deux hauteurs de grands boutons (30/11/2026) : 52 px pour
+           le geste principal d'une page (le grand bouton à « + », Enregistrer),
+           48 px pour les autres (retour, annuler, supprimer, choix). Seule
+           exception, la page d'une route (body.page-route) : « Nouvelle
+           ligne » et « Arrivée », gestes de mer, y gardent leur taille. */
+        @media (max-width: 600px) {
+            body:not(.page-route) .btn-geant { min-height: 52px !important; height: auto !important;
+                                               padding-top: 6px; padding-bottom: 6px; }
+        }
         /* Grand bouton d'une liste (Nouvelle tâche, Nouveau plein, Nouvelle
            dépense) : 64 points de haut pour le doigt sur le téléphone, mais
            moins haut au-delà — sur le Mac et l'iPad, il prenait trop de place
@@ -803,6 +798,10 @@
            appui ailleurs. Pas :focus-within : sur iPhone, le sélecteur ôte le
            focus à la case, et la croix disparaîtrait avant d'être atteinte. */
         .bornes-form .bornes-effacer { display: none; }
+        /* Colonne centrée (30/11/2026, l'iPad en taille réelle) : un contenu
+           de largeur limitée et sa barre de titre, au milieu de la page, à la
+           même largeur (posée par la page, max-width). */
+        .colonne { margin-left: auto !important; margin-right: auto !important; box-sizing: border-box; }
         /* Flèches de défilement en largeur (data-fleches, script « Flèches des
            tableaux larges ») : un bord estompé et ‹ / › là où des colonnes
            sont cachées ; un toucher défile d'une largeur. Les flèches sont en
@@ -826,7 +825,7 @@
     </style>
     {% block head %}{% endblock %}
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
 
 {# Sailboat icon (navire.svg), defined once and referenced with <use href="#icon-boat">.
    Sized in em, so the font-size of the surrounding element still controls it.
@@ -1825,7 +1824,7 @@ function legendeCarte(map, items, titre) {
             const action = f.getAttribute('action') || location.pathname;
             if (permis('POST', action)) return;
             // Suppression ou création interdite : le formulaire disparaît.
-            if (/\/(delete|new)$/.test(action)) { f.style.display = 'none'; return; }
+            if (/\/(delete|new)$/.test(action)) { f.style.display = 'none'; f.classList.add('interdit'); return; }
             // Modification interdite : les champs restent lisibles, figés.
             f.classList.add('lecture-seule');
             f.querySelectorAll('input, select, textarea, button').forEach(function (el) {
@@ -1839,6 +1838,9 @@ function legendeCarte(map, items, titre) {
         // facture d'une dépense, placée hors de son formulaire).
         document.querySelectorAll('[form]').forEach(function (el) {
             const f = document.getElementById(el.getAttribute('form'));
+            // Bouton d'un formulaire interdit placé hors de lui (« Supprimer
+            // la tâche », « Supprimer la ligne ») : retiré comme lui.
+            if (f && f.classList.contains('interdit')) { el.style.display = 'none'; return; }
             if (f && f.classList.contains('lecture-seule')) {
                 el.disabled = true;
                 const zone = el.closest('aside, .card');

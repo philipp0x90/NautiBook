@@ -4,19 +4,22 @@
 
 {# Barre sans badges : le titre occupe toute la largeur. Un .section-bar-right
    vide gardait son fond translucide et son min-width — une pastille creuse. #}
-<div class="section-bar">
+<div class="section-bar todo-colonne">
     <div class="section-bar-title">Modifier tâche</div>
 </div>
 
 <form method="POST" action="/ship/todo/{{ item.id }}/edit" enctype="multipart/form-data" class="todo-form" id="todo-form">
 {% include "ship/_todo_form.html" %}
 </form>
+{# Cible du bouton « Supprimer la tâche » (form=todo-supprimer), en bas de la fiche. #}
+<form id="todo-supprimer" method="POST" action="/ship/todo/{{ item.id }}/delete" hidden
+      onsubmit="return confirm('Supprimer cette tâche ? Ses documents seront supprimés aussi.')"></form>
 
 {# Documents de la tâche (todo_documents, fichiers dans IMG/To-Do/) : devis,
    notices, schémas… PDF ou images, autant qu'il en faut. À la création, ils
    partent avec la tâche (form=todo-form). #}
 {% from "_documents.html" import section_documents %}
-<div style="max-width:980px">
+<div class="todo-colonne">
 {{ section_documents(documents, '/ship/todo', item.id if item else none, 'todo-form',
                      'de la tâche', doc_max_bytes, doc_accept, retirer='remove') }}
 </div>

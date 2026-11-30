@@ -4,7 +4,7 @@
 
 {# Barre sans badges : le titre occupe toute la largeur. Un .section-bar-right
    vide gardait son fond translucide et son min-width — une pastille creuse. #}
-<div class="section-bar">
+<div class="section-bar todo-colonne">
     <div class="section-bar-title">Nouvelle tâche</div>
 </div>
 
@@ -18,7 +18,7 @@
    notices, schémas… PDF ou images, autant qu'il en faut. À la création, ils
    partent avec la tâche (form=todo-form). #}
 {% from "_documents.html" import section_documents %}
-<div style="max-width:980px">
+<div class="todo-colonne">
 {{ section_documents(documents, '/ship/todo', item.id if item else none, 'todo-form',
                      'de la tâche', doc_max_bytes, doc_accept, retirer='remove') }}
 </div>

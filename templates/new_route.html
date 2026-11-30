@@ -15,6 +15,8 @@
     .route-deux input[type=datetime-local] { -webkit-appearance: none; appearance: none; text-align: left; }
     .route-deux input[type=datetime-local]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     @media (max-width: 560px) { .route-deux { grid-template-columns: 1fr; } }
+    /* Téléphone : « Créer la route » 52 px, « Annuler » 48 (30/11/2026). */
+    @media (max-width: 600px) { .nr-creer { height: 52px !important; } .nr-annuler { height: 48px !important; } }
     form textarea { font: inherit; font-size: 14px; }   /* et non la police à chasse fixe par défaut */
 </style>
 {% endblock %}
@@ -71,8 +73,8 @@
        discret. Retour à la croisière d'où l'on vient : rien n'est créé tant
        que le formulaire n'est pas envoyé, un simple lien suffit. #}
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-        <button type="submit" class="primary" style="height:44px;width:100%;margin:0;border-radius:8px">Créer la route</button>
-        <a href="/cruises/{{ cruise.id }}" class="btn"
+        <button type="submit" class="primary nr-creer" style="height:44px;width:100%;margin:0;border-radius:8px">Créer la route</button>
+        <a href="/cruises/{{ cruise.id }}" class="btn nr-annuler"
            style="height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#eee;color:#333">Annuler</a>
     </div>
 </form>

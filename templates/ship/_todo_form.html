@@ -7,6 +7,11 @@
    un champ texte. #}
 <style>
     .todo-form { display: grid; gap: 14px; max-width: 980px; }
+    /* Une colonne de 980 px centrée sur un grand écran (30/11/2026, l'iPad
+       en taille réelle) : barre, fiche et documents l'un sous l'autre, au
+       milieu de la page plutôt qu'à gauche. */
+    .todo-form, .todo-colonne { margin-left: auto; margin-right: auto; }
+    .todo-colonne { max-width: 980px; box-sizing: border-box; }
     .todo-colonnes { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
     @media (max-width: 700px) { .todo-colonnes { grid-template-columns: minmax(0, 1fr); } }
     .todo-pile { display: grid; gap: 10px; }
@@ -50,12 +55,27 @@
     .todo-photo .cadre img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
     .todo-photo label { margin-bottom: 3px; }
     .todo-photo input[type=file] { width: 100%; min-width: 0; height: 34px; padding: 4px 8px; font-size: 13px; }
+    /* Boutons du bas (30/11/2026), comme la ligne du journal : à gauche
+       « Annuler » et « To-Do List » (retour), à droite « Supprimer la
+       tâche » ; rectangles de 40 px. Sur téléphone : les deux premiers à
+       demi-largeur, la suppression dessous, sur toute la largeur. */
+    .todo-boutons { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .todo-boutons .btn { height: 40px; padding: 0 18px; box-sizing: border-box; display: inline-flex;
+                         align-items: center; justify-content: center; font-size: 14px; }
+    .todo-boutons .todo-supprimer { margin-left: auto; }
+    @media (max-width: 600px) {
+        .todo-boutons { display: grid; grid-template-columns: 1fr 1fr; }
+        .todo-boutons .btn { width: 100%; height: 48px; border-radius: 12px; font-size: 17px; }
+        .todo-boutons #todo-etat { grid-column: 1 / -1; order: 1; }
+        .todo-boutons #todo-etat:empty { display: none; }
+        .todo-boutons .todo-supprimer { grid-column: 1 / -1; order: 2; margin: 0; }
+    }
 </style>
 
 <div class="todo-colonnes">
     <div class="todo-pile">
         <div>
-            <label>Titre <span style="color:#e05">*</span></label>
+            <label>Titre</label>
             <input type="text" name="title" value="{{ (item.title or item.task or '') if item else '' }}"
                    placeholder="Ex : Remplacer le winch tribord" required>
         </div>
@@ -125,12 +145,18 @@
 {# Où revenir après enregistrement ou annulation : la page appelante. #}
 {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
 
-<div style="display:flex;gap:10px">
+<div class="todo-boutons">
     {% if item %}
     {# Modification : chaque champ quitté s'enregistre (script plus bas), sans
-       bouton, comme la fiche d'une dépense ; l'état s'affiche ici. #}
-    <a href="{{ next or '/ship/todo' }}" class="btn" style="background:#eee;color:#333">Retour</a>
-    <span class="meta" id="todo-etat" style="align-self:center"></span>
+       bouton, comme la fiche d'une dépense ; l'état s'affiche ici.
+       « Annuler » remet la tâche telle qu'à l'ouverture de la page (et
+       l'enregistre), puis revient à la liste. La suppression appartient au
+       formulaire déclaré après celui-ci (form=) : deux <form> ne
+       s'imbriquent pas. #}
+    <button type="button" class="btn" style="background:#eee;color:#333" onclick="annulerTache()">Annuler</button>
+    <a href="{{ next or '/ship/todo' }}" class="btn btn-primary">To-Do List</a>
+    <span class="meta" id="todo-etat"></span>
+    <button type="submit" form="todo-supprimer" class="btn btn-orange todo-supprimer">Supprimer la tâche</button>
     {% else %}
     <button type="submit" class="btn btn-primary">Enregistrer</button>
     <a href="{{ next or '/ship/todo' }}" class="btn" style="background:#eee;color:#333">Annuler</a>
@@ -195,6 +221,30 @@ function statutChange(select) {
     }
     form.addEventListener('change', enregistrer);
     form.addEventListener('submit', e => { e.preventDefault(); enregistrer(); });
+
+    // « Annuler » : la tâche telle qu'à l'ouverture. Les valeurs de départ
+    // sont notées au chargement ; si quelque chose a changé depuis, elles
+    // sont remises et enregistrées (photo comprise : son chemin d'origine),
+    // puis retour à la liste. Les documents ajoutés entre-temps restent.
+    const champs = [...form.elements].filter(el => el.name && el.type !== 'file' && el.type !== 'submit' && el.type !== 'button');
+    const depart = champs.map(el => (el.type === 'checkbox' || el.type === 'radio') ? el.checked : el.value);
+    const retour = {{ (next or '/ship/todo') | tojson }};
+    window.annulerTache = async function () {
+        const change = champs.some((el, i) => ((el.type === 'checkbox' || el.type === 'radio') ? el.checked : el.value) !== depart[i]);
+        if (!change) { location.href = retour; return; }
+        if (!confirm('Annuler les modifications faites depuis l\'ouverture de la tâche ?')) return;
+        champs.forEach((el, i) => { if (el.type === 'checkbox' || el.type === 'radio') el.checked = depart[i]; else el.value = depart[i]; });
+        form.elements.photo_file.value = '';
+        if (enCours) await enCours;
+        const donnees = new FormData(form);
+        donnees.set('auto', '1');
+        etat.textContent = 'Annulation…';
+        try {
+            const r = await fetch(form.action, { method: 'POST', body: donnees });
+            if (!r.ok) throw new Error(r.status);
+            location.href = retour;
+        } catch (e) { etat.textContent = 'Annulation non enregistrée — vérifiez la connexion'; }
+    };
 })();
 {% endif %}
 </script>

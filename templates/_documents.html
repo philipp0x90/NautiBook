@@ -105,13 +105,23 @@
         </button>
     </form>
     {% else %}
+    {# Création (30/11/2026) : le même grand bouton, qui ouvre ici le choix
+       des fichiers (la case, cachée, appartient au formulaire de la fiche par
+       form=) ; les fichiers choisis sont nommés dessous et partent avec la
+       fiche à son enregistrement. #}
     <div class="doc-ajout">
         <input type="text" name="doc_title" form="{{ form_id }}" placeholder="Titre du document (sinon, le nom du fichier)">
         <input type="file" name="document_file" form="{{ form_id }}" accept="image/*,application/pdf,{{ doc_accept }}"
-               multiple data-photo-reduite="2000" onchange="verifierDocument(this)">
+               multiple hidden data-photo-reduite="2000"
+               onchange="verifierDocument(this); const n = [...this.files].map(f => f.name); const l = this.parentNode.querySelector('.doc-choisis'); l.textContent = n.length ? (n.length > 1 ? n.length + ' fichiers choisis : ' : 'Fichier choisi : ') + n.join(', ') : ''; l.hidden = !n.length">
+        <div class="meta doc-choisis" hidden style="color:#0f3a4a;font-weight:600"></div>
+        <div class="meta">Enregistré avec la fiche ; d'autres pourront s'ajouter ensuite. {{ doc_aide }}</div>
+        <button type="button" class="btn-geant btn-geant-liste"
+                onclick="this.parentNode.querySelector('input[type=file]').click()">
+            <svg aria-hidden="true"><use href="#icone-plus"></use></svg>
+            <span class="btn-geant-texte"><span class="btn-geant-nom">Ajouter document</span></span>
+        </button>
     </div>
-    <div class="meta" style="margin-top:4px">Enregistré avec la fiche ; d'autres pourront s'ajouter ensuite.</div>
-    <div class="meta" style="margin-top:4px">{{ doc_aide }}</div>
     {% endif %}
 </section>
 <script>

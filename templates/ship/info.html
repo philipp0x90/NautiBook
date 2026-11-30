@@ -13,6 +13,11 @@
 
     /* Section Documents */
     .doc-ajout { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    /* « Ajouter document » en grand bouton jaune sur toute la largeur, sous
+       les champs et leur aide (30/11/2026), comme dans les autres fiches
+       (_documents.html). */
+    .doc-ajout .meta { flex-basis: 100%; margin-top: -4px; }
+    .doc-ajout .btn-geant { flex-basis: 100%; background: #f5c842; color: #1f2937; }
     .doc-type { font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 8px; color: #fff; }
     .doc-type.doc-pdf { background: #c0392b; }
     .doc-type.doc-img { background: #2980b9; }
@@ -511,9 +516,12 @@
             <label class="doc-validite">au
                 <input type="date" name="valid_until" title="Facultatif">
             </label>
-            <button type="submit" class="btn btn-yellow">+ Ajouter document</button>
+            <div class="meta">PDF ou image, max. {{ doc_max_bytes // 1048576 }} Mo</div>
+            <button type="submit" class="btn-geant btn-geant-liste">
+                <svg aria-hidden="true"><use href="#icone-plus"></use></svg>
+                <span class="btn-geant-texte"><span class="btn-geant-nom">Ajouter document</span></span>
+            </button>
         </form>
-        <div class="meta" style="margin-top:4px">PDF ou image, max. {{ doc_max_bytes // 1048576 }} Mo</div>
 </section>
 
     <script>
