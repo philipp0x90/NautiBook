@@ -3,6 +3,8 @@ from fastapi import FastAPI, HTTPException, Request, Form, Query, File, UploadFi
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse, Response, FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from fastapi.exception_handlers import http_exception_handler
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from datetime import datetime, date, timedelta
 import asyncio
 import math
@@ -2069,6 +2071,44 @@ async def require_login_to_write(request: Request, call_next):
         request.state.carnet_nouveaux = await _carnet_nouveaux_compte(
             user["crew_member_id"], get_current_ship_id(request))
     return await call_next(request)
+
+
+# ── Page introuvable ──────────────────────────────────────────────────────────
+# Une fiche supprimée sur un appareil alors qu'un autre l'affiche : le
+# rechargement en direct (/api/changes) redemande la page, et FastAPI répondait
+# par du JSON en anglais ({"detail": "Crew member not found"}). Pour une page
+# demandée par un navigateur, une page en français qui renvoie à la liste de la
+# rubrique ; l'API et les fichiers gardent la réponse de FastAPI.
+PAGES_LISTES = [
+    ("/crew", "/crew", "Liste des équipier·ères", "crew"),
+    ("/cruises/stopovers", "/cruises/stopovers", "Escales", "cruises"),
+    ("/cruises/itinerary", "/cruises/itinerary/list", "Itinéraires", "cruises"),
+    ("/stopovers", "/cruises/stopovers", "Escales", "cruises"),
+    ("/cruises", "/cruises/list", "Liste des croisières", "cruises"),
+    ("/routes", "/cruises/list", "Liste des croisières", "routes"),
+    ("/logbook", "/routes/current", "Route", "routes"),
+    ("/ship/contacts", "/ship/contacts", "Contacts", "ship"),
+    ("/ship/expenses", "/ship/expenses", "Comptes", "ship"),
+    ("/ship/todo", "/ship/todo", "To-Do List", "ship"),
+    ("/ship", "/ship/info", "Fiche du navire", "ship"),
+    ("/carnet", "/carnet", "Carnet de voyage", "gallery"),
+]
+
+
+@app.exception_handler(StarletteHTTPException)
+async def page_introuvable(request: Request, exc: StarletteHTTPException):
+    path = request.url.path
+    if (exc.status_code == 404 and request.method == "GET"
+            and "text/html" in request.headers.get("accept", "")
+            and not path.startswith(("/api/", IMG_URL, "/vendor", "/icons"))):
+        liste = next((l for l in PAGES_LISTES if path == l[0] or path.startswith(l[0] + "/")), None)
+        return templates.TemplateResponse(
+            "introuvable.html",
+            {"request": request, "active_section": liste[3] if liste else None,
+             "liste_url": liste[1] if liste else None, "liste_nom": liste[2] if liste else None},
+            status_code=404,
+        )
+    return await http_exception_handler(request, exc)
 
 
 # Fichiers d'IMG/ : il faut être connecté, et avoir le droit « voir » de la

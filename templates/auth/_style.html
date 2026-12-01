@@ -11,6 +11,11 @@
         .auth-card input { height: 52px; font-size: 17px; border-radius: 10px; }
         .auth-card .btn { height: 52px; font-size: 17px; border-radius: 14px; }
     }
+    /* Deux boutons côte à côte, de même largeur, le texte centré (01/12/2026) :
+       page introuvable, accès refusé. */
+    .auth-boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .auth-boutons .btn { display: flex; align-items: center; justify-content: center; text-align: center;
+                         padding: 0 12px; margin: 0; text-decoration: none; box-sizing: border-box; }
     .auth-msg { border-radius: 8px; padding: 10px 14px; font-size: 14px; }
     .auth-msg.erreur { background: #fee2e2; color: #991b1b; }
     .auth-msg.info { background: #e0f2fe; color: #075985; }

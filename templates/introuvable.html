@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{# Page introuvable (page_introuvable dans main.py) : le plus souvent une fiche
+   supprimée sur un autre appareil pendant que celui-ci l'affichait. #}
+{% block title %}Page introuvable — NautiBook{% endblock %}
+{% block head %}{% include "auth/_style.html" %}{% endblock %}
+{% block content %}
+<div class="card auth-card" style="text-align:center">
+    <h2>Cette page n'existe plus</h2>
+    <div>La fiche a peut-être été supprimée, ici ou sur un autre appareil.</div>
+    <div class="auth-boutons"{% if not liste_url %} style="grid-template-columns:1fr"{% endif %}>
+        <a href="/" class="btn" style="background:#eee;color:#333">Accueil</a>
+        {% if liste_url %}
+        <a href="{{ liste_url }}" class="btn btn-primary">{{ liste_nom }}</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
