@@ -144,20 +144,20 @@
         <div class="grid grille-tel" style="grid-template-columns:2fr 1fr 2fr 1.5fr;gap:12px">
             <div class="ligne-entiere">
                 <label>Rue et numéro</label>
-                <input type="text" name="street" value="{{ member.street or '' if edition else '' }}" placeholder="rue de la Mer, 1">
+                <input type="text" name="street" value="{{ member.street or '' if edition else (prerempli.street or '') }}" placeholder="rue de la Mer, 1">
             </div>
             <div>
                 <label>Code postal</label>
-                <input type="text" name="postal_code" value="{{ member.postal_code or '' if edition else '' }}" placeholder="12345">
+                <input type="text" name="postal_code" value="{{ member.postal_code or '' if edition else (prerempli.postal_code or '') }}" placeholder="12345">
             </div>
             <div>
                 <label>Localité</label>
-                <input type="text" name="city" value="{{ member.city or '' if edition else '' }}" placeholder="Paradis-Sur-Mer">
+                <input type="text" name="city" value="{{ member.city or '' if edition else (prerempli.city or '') }}" placeholder="Paradis-Sur-Mer">
             </div>
             <div>
                 <label>Pays</label>
                 {# Les pays déjà saisis (équipier·ères, carnet d'adresses), « Autre… » pour un nouveau. #}
-                {{ place_select('country', crew_countries, member.country if edition else none, nouveau='Nouveau pays') }}
+                {{ place_select('country', crew_countries, member.country if edition else prerempli.country, nouveau='Nouveau pays') }}
             </div>
         </div>
     </section>

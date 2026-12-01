@@ -4717,12 +4717,22 @@ async def _crew_places(db) -> dict:
 
 
 @app.get("/crew/new", response_class=HTMLResponse)
-async def new_crew_form(request: Request):
+async def new_crew_form(request: Request, adresse: Optional[int] = None):
+    """Nouvelle fiche. `?adresse=<id>` (« + Nouvelle fiche à cette adresse »,
+    sur la fiche d'un équipier) la préremplit avec l'adresse de celui-ci —
+    rue, code postal, localité, pays, rien d'autre : une famille qui s'inscrit."""
     async with connect() as db:
         places = await _crew_places(db)
+        prerempli = {}
+        if adresse:
+            db.row_factory = aiosqlite.Row
+            cursor = await db.execute(
+                "SELECT street, postal_code, city, country FROM crew_members WHERE id = ?", (adresse,))
+            row = await cursor.fetchone()
+            prerempli = dict(row) if row else {}
     return templates.TemplateResponse(
         "crew/form.html",
-        {"request": request, "active_section": "crew", "member": None, **places},
+        {"request": request, "active_section": "crew", "member": None, "prerempli": prerempli, **places},
     )
 
 
