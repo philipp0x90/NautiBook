@@ -29,7 +29,7 @@ from markupsafe import Markup, escape
 from pathlib import Path, PurePosixPath
 from typing import List, Optional
 from urllib.parse import quote, unquote
-from utils import get_sensor_data, get_position, get_awa, _get_signalk_http_url, mdns_name, resolve_host
+from utils import get_sensor_data, get_meteo, get_position, get_awa, _get_signalk_http_url, mdns_name, resolve_host
 import import_filemaker
 import import_gpx
 import import_diarly
@@ -849,6 +849,20 @@ async def init_db():
             )
         """)
 
+        # Baromètre enregistreur : pression et température de l'eau relevées
+        # sur SignalK toutes les METEO_INTERVAL secondes, jour et nuit, au port
+        # comme en mer (meteo_recorder_loop). Sans navire : c'est l'air et
+        # l'eau là où tourne l'app, donc autour du bateau qui porte le Pi.
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS meteo_mesures (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                timestamp TEXT NOT NULL,
+                pressure REAL,
+                water_temp REAL
+            )
+        """)
+        await db.execute("CREATE INDEX IF NOT EXISTS meteo_mesures_temps ON meteo_mesures(timestamp)")
+
         # Documents d'une croisière (vignette croate, TEPAI grec…), avec des
         # dates de validité comme ceux du navire. Fichiers dans IMG/Croisieres/.
         await db.execute("""
@@ -1412,22 +1426,49 @@ async def track_recorder_loop():
             print(f"Track recorder error: {e}")
 
 
+# Baromètre enregistreur : un relevé toutes les 10 minutes, assez pour la
+# tendance sur 3 heures (6 par heure, ~52 000 lignes par an).
+METEO_INTERVAL = 600
+
+
+async def meteo_recorder_loop():
+    """Toutes les METEO_INTERVAL secondes, pression et température de l'eau
+    lues sur SignalK vont dans meteo_mesures — sans condition de route ni de
+    croisière. Rien n'est écrit quand le serveur ne répond pas ou ne publie
+    ni l'une ni l'autre. Comme pour la trace, toute erreur est avalée."""
+    while True:
+        try:
+            mesure = await asyncio.to_thread(get_meteo)
+            if mesure and (mesure["pressure"] is not None or mesure["water_temp"] is not None):
+                async with connect() as db:
+                    await db.execute(
+                        "INSERT INTO meteo_mesures (timestamp, pressure, water_temp) VALUES (?, ?, ?)",
+                        (datetime.now().strftime("%Y-%m-%dT%H:%M:%S"), mesure["pressure"], mesure["water_temp"]),
+                    )
+                    await db.commit()
+        except Exception as e:
+            print(f"Meteo recorder error: {e}")
+        await asyncio.sleep(METEO_INTERVAL)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
     print("Database initialized")
     _start_place_lookup()
-    if not TRACK_RECORDING:
+    taches = [asyncio.create_task(meteo_recorder_loop())]
+    if TRACK_RECORDING:
+        taches.append(asyncio.create_task(track_recorder_loop()))
+    else:
         print("Automatic GPS recording disabled")
-        yield
-        return
-    recorder = asyncio.create_task(track_recorder_loop())
     yield
-    recorder.cancel()
-    try:
-        await recorder
-    except asyncio.CancelledError:
-        pass
+    for t in taches:
+        t.cancel()
+    for t in taches:
+        try:
+            await t
+        except asyncio.CancelledError:
+            pass
 
 
 app = FastAPI(lifespan=lifespan)
@@ -7704,6 +7745,99 @@ async def tools_weather(request: Request):
     return templates.TemplateResponse(
         "tools/weather.html",
         {"request": request, "active_section": "tools", "lat": lat, "lon": lon},
+    )
+
+
+# ── Baromètre ─────────────────────────────────────────────────────────────────
+# Deux parties : en haut, le baromètre enregistreur (meteo_mesures, un relevé
+# toutes les 10 minutes) sur 24 h, 48 h ou 7 jours, avec la pression actuelle
+# et sa tendance sur 3 heures ; en dessous, l'historique d'une croisière, tiré
+# des lignes du journal (quelques relevés par jour de navigation). Les courbes
+# sont dessinées en SVG par la page même : rien à charger, il n'y a pas
+# d'internet en mer.
+
+BARO_PERIODES = (24, 48, 168)
+# Tendance sur 3 heures, en hPa : en deçà de 1, stable ; au-delà de 3, rapide
+# (une chute rapide annonce du mauvais temps : alerte).
+BARO_STABLE = 1.0
+BARO_RAPIDE = 3.0
+
+
+def _baro_tendance(mesures: list) -> Optional[dict]:
+    """Écart de pression entre le dernier relevé et celui d'il y a 3 heures
+    (le plus proche, à 20 minutes près). None sans relevé récent (moins de
+    30 minutes) ou sans relevé 3 heures avant."""
+    avec = [(datetime.fromisoformat(m["timestamp"]), m["pressure"]) for m in mesures if m["pressure"] is not None]
+    if not avec:
+        return None
+    t_fin, p_fin = avec[-1]
+    if datetime.now() - t_fin > timedelta(minutes=30):
+        return None
+    cible = t_fin - timedelta(hours=3)
+    t_debut, p_debut = min(avec, key=lambda m: abs(m[0] - cible))
+    if abs(t_debut - cible) > timedelta(minutes=20):
+        return None
+    ecart = round(p_fin - p_debut, 1)
+    if abs(ecart) < BARO_STABLE:
+        sens, vitesse = "stable", None
+    else:
+        sens = "hausse" if ecart > 0 else "baisse"
+        vitesse = "rapide" if abs(ecart) >= BARO_RAPIDE else "lente"
+    return {"ecart": ecart, "sens": sens, "vitesse": vitesse,
+            "alerte": sens == "baisse" and vitesse == "rapide"}
+
+
+@app.get("/tools/barometer", response_class=HTMLResponse)
+async def tools_barometer(request: Request, h: int = 48, croisiere: Optional[int] = None):
+    h = h if h in BARO_PERIODES else 48
+    ship_id = get_current_ship_id(request)
+    depuis = (datetime.now() - timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M:%S")
+    async with connect() as db:
+        db.row_factory = aiosqlite.Row
+        cursor = await db.execute(
+            "SELECT timestamp, pressure, water_temp FROM meteo_mesures WHERE timestamp >= ? ORDER BY timestamp",
+            (depuis,),
+        )
+        mesures = [dict(m) for m in await cursor.fetchall()]
+        cursor = await db.execute(
+            "SELECT timestamp, pressure, water_temp FROM meteo_mesures ORDER BY timestamp DESC LIMIT 1")
+        derniere = await cursor.fetchone()
+        derniere = dict(derniere) if derniere else None
+
+        # Croisières du navire, la plus récente d'abord, avec le nombre de
+        # relevés du journal de chacune.
+        cursor = await db.execute(
+            """SELECT c.id, c.name, c.start_time,
+                       (SELECT COUNT(*) FROM logbook_lines l JOIN routes r ON r.id = l.route_id
+                        WHERE r.cruise_id = c.id AND (l.pressure IS NOT NULL OR l.water_temp IS NOT NULL)) AS releves
+                FROM cruises c WHERE c.ship_id = ? ORDER BY COALESCE(c.start_time, c.created_at) DESC, c.id DESC""",
+            (ship_id,),
+        )
+        croisieres = [dict(c) for c in await cursor.fetchall()]
+        ids = {c["id"] for c in croisieres}
+        if croisiere not in ids:
+            # Par défaut : la croisière en cours (ou la dernière), sinon, si
+            # elle n'a aucun relevé, la plus récente qui en a.
+            croisiere = await _default_cruise_id(db, ship_id)
+            if not next((c["releves"] for c in croisieres if c["id"] == croisiere), 0):
+                croisiere = next((c["id"] for c in croisieres if c["releves"]), croisiere)
+        journal = []
+        if croisiere:
+            cursor = await db.execute(
+                """SELECT l.timestamp, l.pressure, l.water_temp FROM logbook_lines l
+                   JOIN routes r ON r.id = l.route_id
+                   WHERE r.cruise_id = ? AND (l.pressure IS NOT NULL OR l.water_temp IS NOT NULL)
+                   ORDER BY l.timestamp""",
+                (croisiere,),
+            )
+            journal = [dict(l) for l in await cursor.fetchall()]
+    recente = derniere and datetime.now() - datetime.fromisoformat(derniere["timestamp"]) <= timedelta(minutes=30)
+    return templates.TemplateResponse(
+        "tools/barometer.html",
+        {"request": request, "active_section": "tools", "h": h, "periodes": BARO_PERIODES,
+         "mesures": mesures, "releve": derniere, "recente": recente,
+         "tendance": _baro_tendance(mesures), "intervalle": METEO_INTERVAL,
+         "croisieres": croisieres, "croisiere": croisiere, "journal": journal},
     )
 
 

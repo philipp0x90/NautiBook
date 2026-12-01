@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+{# Baromètre (tools_barometer, main.py). En haut, l'enregistreur : la pression
+   actuelle, sa tendance sur 3 heures, puis les courbes des dernières 24 h,
+   48 h ou 7 jours (meteo_mesures, un relevé toutes les 10 minutes). En
+   dessous, l'historique d'une croisière, tiré des lignes du journal.
+   Les courbes sont dessinées ici en SVG (courbe(), plus bas) : aucune
+   bibliothèque à charger, il n'y a pas d'internet en mer. Une mesure par
+   graphique (jamais deux échelles sur un même axe). #}
+{% block title %}Pression et température — NautiBook{% endblock %}
+
+{% block head %}
+<style>
+    .baro { max-width: 980px; margin: 0 auto; }
+    .baro h4 { margin: 0 0 10px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+    /* Maintenant : la pression en grand, la tendance, l'eau. */
+    .baro-maintenant { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 36px; }
+    .baro-chiffre { font-size: 40px; font-weight: 700; line-height: 1; color: #1f2937; font-variant-numeric: tabular-nums; }
+    .baro-chiffre small { font-size: 18px; font-weight: 600; color: var(--muted); margin-left: 4px; }
+    .baro-libelle { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    .baro-tendance { font-size: 16px; font-weight: 600; color: #1f2937; }
+    .baro-tendance .fleche { font-size: 20px; }
+    .baro-alerte { margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: #fee2e2; color: #991b1b;
+                   font-weight: 600; display: flex; gap: 8px; align-items: center; }
+    .baro-meta { margin-top: 10px; }
+
+    /* Choix de la période : trois boutons collés. */
+    .baro-periodes { display: inline-flex; border: 1px solid #cfe3ef; border-radius: 8px; overflow: hidden; }
+    .baro-periodes a { padding: 6px 14px; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; background: #fff; }
+    .baro-periodes a + a { border-left: 1px solid #cfe3ef; }
+    .baro-periodes a.actif { background: var(--accent); color: #fff; }
+    .baro-entete { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .baro-entete h4 { margin: 0; }
+    .baro-entete select { height: 34px; padding: 0 8px; font-size: 14px; max-width: 100%; }
+    @media (pointer: coarse) { .baro-periodes a { padding: 0 16px; height: 40px; display: inline-flex; align-items: center; } }
+
+    /* Une courbe : le SVG à la largeur de la carte, l'infobulle par-dessus. */
+    .courbe { position: relative; margin-top: 4px; touch-action: pan-y; }
+    .courbe + .courbe-titre { margin-top: 18px; }
+    .courbe-titre { font-size: 14px; font-weight: 700; color: #1f2937; margin-bottom: 2px; }
+    .courbe svg { display: block; width: 100%; overflow: visible; }
+    .courbe .grille line { stroke: #e5ebf1; stroke-width: 1; }
+    .courbe .axe text { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+    .courbe .trait { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .courbe .point { stroke: #fff; stroke-width: 2; }
+    .courbe .viseur { stroke: #9aa8b6; stroke-width: 1; }
+    .courbe .bulle { position: absolute; top: 0; pointer-events: none; background: #1f2937; color: #fff;
+                     font-size: 12px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; transform: translateX(-50%); }
+    .courbe .bulle b { font-size: 13px; }
+    .courbe-vide { padding: 18px 0; text-align: center; color: var(--muted); font-size: 14px; }
+
+    .baro-valeurs { margin-top: 12px; }
+    .baro-valeurs summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+    .baro-valeurs table { margin-top: 8px; }
+    .baro-valeurs td, .baro-valeurs th { text-align: right; }
+    .baro-valeurs td:first-child, .baro-valeurs th:first-child { text-align: left; }
+</style>
+{% endblock %}
+
+{% block content %}
+{% macro dec_fr(v, n) %}{{ ('%.' ~ n ~ 'f') | format(v) | replace('.', ',') }}{% endmacro %}
+<div class="baro">
+
+<div class="section-bar">
+    <div class="section-bar-title">Pression et température</div>
+</div>
+
+{# ── Maintenant ── #}
+<div class="card" style="padding:14px;margin-bottom:16px">
+    {% if releve and recente %}
+    <div class="baro-maintenant">
+        {% if releve.pressure is not none %}
+        <div>
+            <div class="baro-libelle">Pression</div>
+            <div class="baro-chiffre">{{ dec_fr(releve.pressure, 1) }}<small>hPa</small></div>
+        </div>
+        <div>
+            <div class="baro-libelle">Tendance sur 3 heures</div>
+            {% if tendance %}
+            {% set fleche = '→' if tendance.sens == 'stable' else ('↗' if tendance.sens == 'hausse' else '↘') %}
+            <div class="baro-tendance"><span class="fleche" aria-hidden="true">{{ fleche }}</span>
+                {% if tendance.sens == 'stable' %}stable{% else %}{{ tendance.sens }} {{ tendance.vitesse }}{% endif %}
+                ({{ '+' if tendance.ecart > 0 else '' }}{{ dec_fr(tendance.ecart, 1) | replace('-', '−') }} hPa)</div>
+            {% else %}
+            <div class="baro-tendance" style="color:var(--muted);font-weight:400">pas encore 3 heures de relevés</div>
+            {% endif %}
+        </div>
+        {% endif %}
+        {% if releve.water_temp is not none %}
+        <div>
+            <div class="baro-libelle">Température de l'eau</div>
+            <div class="baro-chiffre" style="font-size:28px">{{ dec_fr(releve.water_temp, 1) }}<small>°C</small></div>
+        </div>
+        {% endif %}
+    </div>
+    {% if tendance and tendance.alerte %}
+    <div class="baro-alerte" role="alert"><span aria-hidden="true">⚠</span>
+        Chute rapide de la pression : du mauvais temps est probable dans les heures qui viennent.</div>
+    {% endif %}
+    <div class="meta baro-meta">Relevé du {{ releve.timestamp | datefr }} à {{ releve.timestamp[11:16] }}.</div>
+    {% elif releve %}
+    <div class="meta">Aucun relevé depuis le {{ releve.timestamp | datefr }} à {{ releve.timestamp[11:16] }} :
+        SignalK ne répond pas, ou ne publie plus la pression.</div>
+    {% else %}
+    <div class="meta">Aucun relevé pour l'instant. L'app note la pression et la température de l'eau
+        toutes les {{ intervalle // 60 }} minutes, dès que SignalK les publie.</div>
+    {% endif %}
+</div>
+
+{# ── Enregistreur ── #}
+<div class="card" style="padding:14px;margin-bottom:16px">
+    <div class="baro-entete">
+        <h4>Enregistrement</h4>
+        <div class="baro-periodes" role="group" aria-label="Période">
+            {% for p in periodes %}
+            <a href="?h={{ p }}{{ '&croisiere=' ~ croisiere if croisiere else '' }}" class="{{ 'actif' if p == h else '' }}"
+               {% if p == h %}aria-current="true"{% endif %}>{{ '7 jours' if p == 168 else p ~ ' h' }}</a>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="courbe-titre">Pression (hPa)</div>
+    <div class="courbe" id="rec-pression"></div>
+    <div class="courbe-titre">Température de l'eau (°C)</div>
+    <div class="courbe" id="rec-eau"></div>
+</div>
+
+{# ── Historique d'une croisière ── #}
+<div class="card" style="padding:14px;margin-bottom:16px">
+    <div class="baro-entete">
+        <h4>Journal d'une croisière</h4>
+        {% if croisieres %}
+        <form method="GET" action="/tools/barometer" style="margin:0">
+            <input type="hidden" name="h" value="{{ h }}">
+            <select name="croisiere" onchange="this.form.submit()" aria-label="Croisière">
+                {% for c in croisieres %}
+                <option value="{{ c.id }}" {{ 'selected' if c.id == croisiere else '' }}>
+                    {{ c.name or 'Croisière sans nom' }}{{ '' if c.releves else ' — aucun relevé' }}</option>
+                {% endfor %}
+            </select>
+        </form>
+        {% endif %}
+    </div>
+    <div class="courbe-titre">Pression (hPa)</div>
+    <div class="courbe" id="jr-pression"></div>
+    <div class="courbe-titre">Température de l'eau (°C)</div>
+    <div class="courbe" id="jr-eau"></div>
+    {% if journal %}
+    <details class="baro-valeurs">
+        <summary>Voir les valeurs ({{ journal | length }} relevés)</summary>
+        <table class="data-table">
+            <thead><tr><th>Date</th><th>Heure</th><th>Pression</th><th>Eau</th></tr></thead>
+            <tbody>
+                {% for l in journal %}
+                <tr><td>{{ l.timestamp | datefr }}</td><td>{{ l.timestamp[11:16] }}</td>
+                    <td>{{ (l.pressure | hpa) if l.pressure is not none else '—' }}</td>
+                    <td>{{ (dec_fr(l.water_temp, 1) ~ ' °C') if l.water_temp is not none else '—' }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </details>
+    <div class="meta" style="margin-top:8px">(Relevés du journal de bord)</div>
+    {% endif %}
+</div>
+
+</div>
+
+<script>
+// ── Courbes en SVG ──
+// courbe(hôte, points, options) : points = [[date ISO, valeur], …] ;
+// options : unite, decimales, couleur, coupure (écart en ms au-delà duquel le
+// trait s'interrompt), points (marqueurs visibles), debut / fin (bornes du
+// temps, sinon celles des données), ecartMin (écart minimal de l'axe des
+// valeurs : quelques dixièmes de hPa n'emplissent pas tout le graphique), vide.
+(function () {
+    const HEURE = 3600e3, JOUR = 24 * HEURE;
+    const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+    const deux = n => String(n).padStart(2, '0');
+    const date = s => new Date(s.replace(' ', 'T').slice(0, 19));
+    const nombre = (v, d) => v.toFixed(d).replace('.', ',').replace('-', '−');
+    const jourMois = t => deux(t.getDate()) + '/' + deux(t.getMonth() + 1);
+    const NS = 'http://www.w3.org/2000/svg';
+    function el(nom, attrs, parent) {
+        const e = document.createElementNS(NS, nom);
+        for (const k in attrs) e.setAttribute(k, attrs[k]);
+        if (parent) parent.appendChild(e);
+        return e;
+    }
+
+    function pasValeurs(ecart, n) {
+        for (const p of [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50]) if (ecart / p <= n) return p;
+        return 100;
+    }
+
+    function graduationsTemps(debut, fin, largeur) {
+        const pas = [HEURE, 2 * HEURE, 3 * HEURE, 6 * HEURE, 12 * HEURE, JOUR, 2 * JOUR, 7 * JOUR, 14 * JOUR, 30 * JOUR];
+        const max = Math.max(2, Math.floor(largeur / 70));
+        const p = pas.find(x => (fin - debut) / x <= max) || pas[pas.length - 1];
+        const t = new Date(debut); t.setMinutes(0, 0, 0);
+        if (p >= JOUR) t.setHours(0);
+        const res = [];
+        for (let i = 0; i < 500 && t <= fin; i++) {
+            const alignee = p >= JOUR ? true : t.getHours() % (p / HEURE) === 0;
+            if (t >= debut && alignee) {
+                const minuit = t.getHours() === 0;
+                res.push({ t: +t, texte: p >= JOUR ? jourMois(t) : (minuit ? JOURS[t.getDay()] + ' ' + jourMois(t) : t.getHours() + ' h'), fort: minuit });
+            }
+            if (p >= JOUR) t.setDate(t.getDate() + p / JOUR); else t.setHours(t.getHours() + 1);
+        }
+        return res;
+    }
+
+    window.courbe = function (hote, donnees, o) {
+        const pts = donnees.filter(d => d[1] !== null).map(d => ({ t: +date(d[0]), v: d[1] })).sort((a, b) => a.t - b.t);
+        if (!pts.length) { hote.innerHTML = '<div class="courbe-vide">' + (o.vide || 'Aucun relevé.') + '</div>'; return; }
+        function dessiner() {
+            hote.innerHTML = '';
+            const L = hote.clientWidth || 600, H = 200, g = 44, d = 10, h = 10, b = 24;
+            let debut = o.debut ? +date(o.debut) : pts[0].t, fin = o.fin ? +date(o.fin) : pts[pts.length - 1].t;
+            if (fin - debut < 2 * HEURE) { debut -= HEURE; fin += HEURE; }
+            let vmin = Math.min(...pts.map(p => p.v)), vmax = Math.max(...pts.map(p => p.v));
+            const manque = (o.ecartMin || 1) - (vmax - vmin);
+            if (manque > 0) { vmin -= manque / 2; vmax += manque / 2; }
+            const pv = pasValeurs(vmax - vmin, 4);
+            vmin = Math.floor(vmin / pv) * pv; vmax = Math.ceil(vmax / pv) * pv;
+            if (vmax === vmin) vmax += pv;
+            const X = t => g + (t - debut) / (fin - debut) * (L - g - d);
+            const Y = v => h + (vmax - v) / (vmax - vmin) * (H - h - b);
+
+            const svg = el('svg', { viewBox: `0 0 ${L} ${H}`, height: H, role: 'img', 'aria-label': o.titre || '' }, hote);
+            const grille = el('g', { class: 'grille' }, svg), axe = el('g', { class: 'axe' }, svg);
+            const dec = pv < 1 ? 1 : 0;
+            for (let v = vmin; v <= vmax + pv / 2; v += pv) {
+                el('line', { x1: g, x2: L - d, y1: Y(v), y2: Y(v) }, grille);
+                el('text', { x: g - 6, y: Y(v) + 4, 'text-anchor': 'end' }, axe).textContent = nombre(v, dec);
+            }
+            for (const gr of graduationsTemps(debut, fin, L - g - d)) {
+                el('line', { x1: X(gr.t), x2: X(gr.t), y1: h, y2: H - b, style: gr.fort ? 'stroke:#cfd8e2' : '' }, grille);
+                el('text', { x: X(gr.t), y: H - 6, 'text-anchor': 'middle', style: gr.fort ? 'font-weight:600' : '' }, axe).textContent = gr.texte;
+            }
+            // Le trait, interrompu là où les relevés manquent.
+            let chemin = '';
+            pts.forEach((p, i) => {
+                const saut = i === 0 || p.t - pts[i - 1].t > o.coupure;
+                chemin += (saut ? 'M' : 'L') + X(p.t).toFixed(1) + ',' + Y(p.v).toFixed(1);
+            });
+            el('path', { d: chemin, class: 'trait', stroke: o.couleur }, svg);
+            // Points isolés (sans voisin assez proche) : toujours marqués,
+            // sinon ils seraient invisibles.
+            pts.forEach((p, i) => {
+                const seul = (i === 0 || p.t - pts[i - 1].t > o.coupure) && (i === pts.length - 1 || pts[i + 1].t - p.t > o.coupure);
+                if (o.points || seul) el('circle', { cx: X(p.t), cy: Y(p.v), r: 4, fill: o.couleur, class: 'point' }, svg);
+            });
+
+            // Survol (ou toucher) : viseur, point et infobulle du relevé le plus proche.
+            const viseur = el('line', { class: 'viseur', y1: h, y2: H - b, visibility: 'hidden' }, svg);
+            const marque = el('circle', { r: 5, fill: o.couleur, class: 'point', visibility: 'hidden' }, svg);
+            const bulle = document.createElement('div');
+            bulle.className = 'bulle'; bulle.hidden = true; hote.appendChild(bulle);
+            const zone = el('rect', { x: g, y: 0, width: L - g - d, height: H, fill: 'transparent' }, svg);
+            function viser(e) {
+                const r = svg.getBoundingClientRect();
+                const x = (e.clientX - r.left) * L / r.width;
+                const t = debut + (x - g) / (L - g - d) * (fin - debut);
+                let p = pts[0];
+                for (const q of pts) if (Math.abs(q.t - t) < Math.abs(p.t - t)) p = q;
+                const px = X(p.t), py = Y(p.v);
+                viseur.setAttribute('x1', px); viseur.setAttribute('x2', px); viseur.setAttribute('visibility', 'visible');
+                marque.setAttribute('cx', px); marque.setAttribute('cy', py); marque.setAttribute('visibility', 'visible');
+                const q = new Date(p.t);
+                bulle.innerHTML = '<b>' + nombre(p.v, o.decimales) + ' ' + o.unite + '</b> · ' + JOURS[q.getDay()] + ' ' + jourMois(q) + ' ' + deux(q.getHours()) + ':' + deux(q.getMinutes());
+                bulle.hidden = false;
+                const lb = bulle.offsetWidth, ech = r.width / L;
+                bulle.style.left = Math.min(Math.max(px * ech, lb / 2), r.width - lb / 2) + 'px';
+                bulle.style.top = Math.max(0, py * ech - 34) + 'px';
+            }
+            zone.addEventListener('pointermove', viser);
+            zone.addEventListener('pointerdown', viser);
+            zone.addEventListener('pointerleave', e => {
+                if (e.pointerType === 'touch') return;
+                viseur.setAttribute('visibility', 'hidden'); marque.setAttribute('visibility', 'hidden'); bulle.hidden = true;
+            });
+        }
+        dessiner();
+        let largeur = hote.clientWidth;
+        new ResizeObserver(() => { if (hote.clientWidth !== largeur) { largeur = hote.clientWidth; dessiner(); } }).observe(hote);
+    };
+})();
+
+const mesures = {{ mesures | tojson }};
+const journal = {{ journal | tojson }};
+const BLEU = '#2b79c6', SARCELLE = '#0f766e';
+// Le trait s'interrompt après trois relevés manqués (Pi éteint, SignalK muet).
+const enreg = { coupure: {{ (intervalle * 3 + 60) * 1000 }} };
+// Bornes de la période, en heure locale comme les relevés.
+const periode = (function () {
+    const deux = n => String(n).padStart(2, '0');
+    const iso = t => t.getFullYear() + '-' + deux(t.getMonth() + 1) + '-' + deux(t.getDate()) + 'T' + deux(t.getHours()) + ':' + deux(t.getMinutes()) + ':00';
+    return { debut: iso(new Date(Date.now() - {{ h }} * 3600e3)), fin: iso(new Date()) };
+})();
+const vide = 'Aucun relevé sur cette période.';
+courbe(document.getElementById('rec-pression'), mesures.map(m => [m.timestamp, m.pressure]),
+       { titre: 'Pression', unite: 'hPa', decimales: 1, couleur: BLEU, coupure: enreg.coupure, ecartMin: 8,
+         debut: periode.debut, fin: periode.fin, vide });
+courbe(document.getElementById('rec-eau'), mesures.map(m => [m.timestamp, m.water_temp]),
+       { titre: "Température de l'eau", unite: '°C', decimales: 1, couleur: SARCELLE, coupure: enreg.coupure, ecartMin: 2,
+         debut: periode.debut, fin: periode.fin, vide });
+// Journal : quelques relevés par jour ; le trait relie ceux d'une même
+// journée (moins de 8 h d'écart), chaque relevé marqué d'un point.
+const videJ = 'Aucun relevé dans le journal de cette croisière.';
+courbe(document.getElementById('jr-pression'), journal.map(l => [l.timestamp, l.pressure]),
+       { titre: 'Pression', unite: 'hPa', decimales: 0, couleur: BLEU, coupure: 8 * 3600e3, points: true, ecartMin: 8, vide: videJ });
+courbe(document.getElementById('jr-eau'), journal.map(l => [l.timestamp, l.water_temp]),
+       { titre: "Température de l'eau", unite: '°C', decimales: 1, couleur: SARCELLE, coupure: 8 * 3600e3, points: true, ecartMin: 2, vide: videJ });
+</script>
+{% endblock %}

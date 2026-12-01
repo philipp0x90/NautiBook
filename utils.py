@@ -156,6 +156,20 @@ def get_awa() -> tuple[bool, float | None]:
         return True, None
 
 
+def get_meteo() -> dict | None:
+    """Pression (hPa, une décimale) et température de l'eau (°C) seules, pour
+    le baromètre enregistreur (main.py, meteo_recorder_loop). Une décimale et
+    non l'hectopascal entier du journal : sur une courbe, des marches d'un
+    hPa masqueraient la tendance. None si le serveur ne répond pas."""
+    signalk_url = _get_signalk_http_url()
+    if not signalk_url:
+        return None
+    return {
+        "pressure": _read(signalk_url, "pressure", lambda v: round(v / 100, 1)),
+        "water_temp": _read(signalk_url, "water_temp", _celsius),
+    }
+
+
 def get_sensor_data() -> dict:
     signalk_url = _get_signalk_http_url()
     if not signalk_url:
