@@ -847,6 +847,20 @@ async def init_db():
             )
         """)
 
+        # Documents d'une croisière (vignette croate, TEPAI grec…), avec des
+        # dates de validité comme ceux du navire. Fichiers dans IMG/Croisieres/.
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS cruise_documents (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                cruise_id INTEGER NOT NULL REFERENCES cruises(id) ON DELETE CASCADE,
+                title TEXT,
+                path TEXT NOT NULL,
+                valid_from TEXT,
+                valid_until TEXT,
+                created_at DATETIME
+            )
+        """)
+
         await db.execute("""
             CREATE TABLE IF NOT EXISTS contacts (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1507,6 +1521,11 @@ SHIP_DOC_MAX_BYTES = 50 * 1024 * 1024
 STOPOVER_DOC_SUBDIR = "Escales"
 (IMG_DIR / STOPOVER_DOC_SUBDIR).mkdir(exist_ok=True)
 
+# Documents d'une croisière (vignette, permis de navigation d'un pays…), depuis
+# sa page. Protégés par la rubrique croisieres, comme les escales.
+CRUISE_DOC_SUBDIR = "Croisieres"
+(IMG_DIR / CRUISE_DOC_SUBDIR).mkdir(exist_ok=True)
+
 
 async def _save_upload(upload: Optional[UploadFile], suffixes: set, subdir: str = "",
                        max_bytes: Optional[int] = None) -> Optional[str]:
@@ -1721,6 +1740,11 @@ async def _save_ship_document(upload: Optional[UploadFile]) -> Optional[str]:
 async def _save_stopover_document(upload: Optional[UploadFile]) -> Optional[str]:
     """Reçu ou document d'une escale (image ou PDF), dans IMG/Escales/."""
     return await _save_upload(upload, DOC_SUFFIXES, STOPOVER_DOC_SUBDIR, DOC_MAX_BYTES)
+
+
+async def _save_cruise_document(upload: Optional[UploadFile]) -> Optional[str]:
+    """Document d'une croisière (image ou PDF), dans IMG/Croisieres/."""
+    return await _save_upload(upload, DOC_SUFFIXES, CRUISE_DOC_SUBDIR, DOC_MAX_BYTES)
 
 
 async def _save_document(upload: Optional[UploadFile]) -> Optional[str]:
@@ -2054,6 +2078,7 @@ async def require_login_to_write(request: Request, call_next):
 # pages qu'il consulte montrent les initiales ou un cadenas (fichier_visible).
 IMG_FOLDER_SECTIONS = {"Invoices-Receipts": "comptes", "Documents": "navire", "SailingCrew": "equipiers",
                        "Carnet": "carnet", "Navire": "navire", "Escales": "croisieres",
+                       "Croisieres": "croisieres",
                        "To-Do": "todo"}
 # Dossiers visibles sans connexion : les photos du carnet de voyage et celles
 # des équipiers, que le Mousse peut regarder (choix de l'utilisateur,
@@ -2405,6 +2430,77 @@ async def delete_ship_document(doc_id: int):
         await db.execute("DELETE FROM ship_documents WHERE id = ?", (doc_id,))
         await db.commit()
     return RedirectResponse(url="/ship/info", status_code=303)
+
+
+# ── Documents d'une croisière ─────────────────────────────────────────────────
+# Comme ceux du navire (même section, _documents_valables.html), mais rattachés
+# à une croisière : la vignette croate, le TEPAI grec, valables pour un temps.
+
+async def _cruise_documents(db, cruise_id: int) -> list:
+    cursor = await db.execute(
+        "SELECT * FROM cruise_documents WHERE cruise_id = ? ORDER BY created_at DESC, id DESC",
+        (cruise_id,),
+    )
+    return [dict(d) for d in await cursor.fetchall()]
+
+
+def _vers_documents_croisiere(cruise_id: int) -> RedirectResponse:
+    return RedirectResponse(url=f"/cruises/{cruise_id}#documents", status_code=303)
+
+
+@app.post("/cruises/{cruise_id}/documents/new")
+async def add_cruise_document(
+    cruise_id: int,
+    title: Optional[str] = Form(None),
+    valid_from: Optional[str] = Form(None),
+    valid_until: Optional[str] = Form(None),
+    document_file: Optional[UploadFile] = File(None),
+):
+    """Ajoute un document à la croisière. Sans titre, celui du fichier (sans
+    son extension) en tient lieu."""
+    async with connect() as db:
+        cursor = await db.execute("SELECT 1 FROM cruises WHERE id = ?", (cruise_id,))
+        if await cursor.fetchone() is None:
+            raise HTTPException(status_code=404, detail="Croisière introuvable")
+        path = await _save_cruise_document(document_file)
+        if path:
+            title = (title or "").strip() or Path(document_file.filename).stem
+            await db.execute(
+                "INSERT INTO cruise_documents (cruise_id, title, path, valid_from, valid_until, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (cruise_id, title, path, valid_from or None, valid_until or None,
+                 datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+            )
+            await db.commit()
+    return _vers_documents_croisiere(cruise_id)
+
+
+@app.post("/cruises/{cruise_id}/documents/{doc_id}/valid-from")
+async def set_cruise_document_valid_from(cruise_id: int, doc_id: int, value: Optional[str] = Form(None)):
+    async with connect() as db:
+        await db.execute("UPDATE cruise_documents SET valid_from = ? WHERE id = ? AND cruise_id = ?",
+                         (value or None, doc_id, cruise_id))
+        await db.commit()
+    return _vers_documents_croisiere(cruise_id)
+
+
+@app.post("/cruises/{cruise_id}/documents/{doc_id}/valid-until")
+async def set_cruise_document_valid_until(cruise_id: int, doc_id: int, value: Optional[str] = Form(None)):
+    async with connect() as db:
+        await db.execute("UPDATE cruise_documents SET valid_until = ? WHERE id = ? AND cruise_id = ?",
+                         (value or None, doc_id, cruise_id))
+        await db.commit()
+    return _vers_documents_croisiere(cruise_id)
+
+
+@app.post("/cruises/{cruise_id}/documents/{doc_id}/delete")
+async def delete_cruise_document(cruise_id: int, doc_id: int):
+    """Retire le document de la croisière ; le fichier reste dans IMG/, comme
+    partout (voir backup.py)."""
+    async with connect() as db:
+        await db.execute("DELETE FROM cruise_documents WHERE id = ? AND cruise_id = ?", (doc_id, cruise_id))
+        await db.commit()
+    return _vers_documents_croisiere(cruise_id)
 
 
 @app.get("/ship/info/edit", response_class=HTMLResponse)
@@ -5806,6 +5902,7 @@ async def current_cruise(request: Request):
         stopovers = await cursor.fetchall()
         aboard, available_crew = await _cruise_crew(db, cruise_id)
         recap = await _cruise_recap(db, cruise)
+        cruise_documents = await _cruise_documents(db, cruise_id)
         cursor = await db.execute("SELECT id FROM itineraries WHERE cruise_id = ?", (cruise_id,))
         itinerary_row = await cursor.fetchone()
         next_start = await _next_start(db, cruise)
@@ -5821,6 +5918,10 @@ async def current_cruise(request: Request):
             "stopovers": [dict(s) for s in stopovers],
             "aboard": aboard,
             "available_crew": available_crew,
+            "cruise_documents": cruise_documents,
+            "doc_max_bytes": DOC_MAX_BYTES,
+            "today": date.today().isoformat(),
+            "soon": (date.today() + timedelta(days=DOC_EXPIRY_WARNING_DAYS)).isoformat(),
             "prev_cruise_id": prev_cruise_id,
             "next_cruise_id": next_cruise_id,
             "recap": recap,
@@ -6211,6 +6312,7 @@ async def cruise_detail(request: Request, cruise_id: int, nouvelle: int = 0):
         next_start = await _next_start(db, cruise) if is_current else None
         aboard, available_crew = await _cruise_crew(db, cruise_id)
         recap = await _cruise_recap(db, cruise)
+        cruise_documents = await _cruise_documents(db, cruise_id)
         cursor = await db.execute("SELECT id FROM itineraries WHERE cruise_id = ?", (cruise_id,))
         itinerary_row = await cursor.fetchone()
     response = templates.TemplateResponse(
@@ -6227,6 +6329,10 @@ async def cruise_detail(request: Request, cruise_id: int, nouvelle: int = 0):
             "stopovers": [dict(s) for s in stopovers],
             "aboard": aboard,
             "available_crew": available_crew,
+            "cruise_documents": cruise_documents,
+            "doc_max_bytes": DOC_MAX_BYTES,
+            "today": date.today().isoformat(),
+            "soon": (date.today() + timedelta(days=DOC_EXPIRY_WARNING_DAYS)).isoformat(),
             "prev_cruise_id": prev_cruise_id,
             "next_cruise_id": next_cruise_id,
             "recap": recap,

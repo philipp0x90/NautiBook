@@ -1,0 +1,231 @@
+{# Documents avec dates de validité : ceux du navire (ship_documents, sur sa
+   fiche) et ceux d'une croisière (cruise_documents — vignette croate, TEPAI
+   grec…, sur sa page). Chaque action est son propre formulaire, enregistré
+   aussitôt :
+     {action_new}                     ajout (titre, fichier, valable du / au)
+     {base}/{doc}/valid-from           début de validité, modifiable sur place
+     {base}/{doc}/valid-until          fin de validité, idem
+     {base}/{doc}/delete               retire la ligne ; le fichier reste dans IMG/
+   La fin de validité est rouge une fois dépassée (today), orange dans le
+   mois qui précède (soon) : deux dates ISO comparées comme des chaînes.
+   À importer « with context » (request, pour fichier_visible). #}
+{% macro documents_valables(documents, action_new, base, today, soon, doc_max_bytes, vide, de) %}
+<style>
+    .doc-ajout { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    /* « Ajouter document » en grand bouton jaune sur toute la largeur, sous
+       les champs et leur aide (30/11/2026), comme dans les autres fiches
+       (_documents.html). */
+    .doc-ajout .meta { flex-basis: 100%; margin-top: -4px; }
+    .doc-ajout .btn-geant { flex-basis: 100%; background: #f5c842; color: #1f2937; }
+    .doc-type { font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 8px; color: #fff; }
+    .doc-type.doc-pdf { background: #c0392b; }
+    .doc-type.doc-img { background: #2980b9; }
+    /* Validité : le champ date se lit comme du texte, bordé au survol. */
+    .validite { display: flex; align-items: center; gap: 6px; }
+    .validite input {
+        width: auto; padding: 2px 6px; font: inherit; background: transparent;
+        border: 1px solid transparent; border-radius: 4px;
+    }
+    .validite input:hover { border-color: #cfe3ef; background: #fff; }
+    .validite.bientot input { color: #b45309; font-weight: 700; }
+    .validite.expire input { color: #b91c1c; font-weight: 700; }
+    /* Date vide : Safari y montre la date du jour (en gris) comme indication —
+       on aurait dit une vraie date, sans ✕ pour l'effacer. Masquée hors saisie,
+       remplacée par un tiret posé sur la case. */
+    .validite { position: relative; }
+    .validite input[type=date].date-vide:not(:focus),
+    .validite input[type=date].date-vide:not(:focus)::-webkit-datetime-edit,
+    .validite input[type=date].date-vide:not(:focus)::-webkit-datetime-edit-text,
+    .validite input[type=date].date-vide:not(:focus)::-webkit-datetime-edit-day-field,
+    .validite input[type=date].date-vide:not(:focus)::-webkit-datetime-edit-month-field,
+    .validite input[type=date].date-vide:not(:focus)::-webkit-datetime-edit-year-field { color: transparent; }
+    .validite .tiret { display: none; position: absolute; left: 8px; color: #9aa8b6; pointer-events: none; }
+    .validite input.date-vide:not(:focus) ~ .tiret { display: inline; }
+    .validite-effacer { background: none; border: 0; padding: 0 2px; cursor: pointer; font-size: 12px; color: #9aa8b6; }
+    .validite-effacer:hover { color: #991b1b; }
+    .validite-badge { font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 8px; color: #fff; }
+    .validite.bientot .validite-badge { background: #d97706; }
+    .validite.expire .validite-badge { background: #dc2626; }
+    .doc-validite { display: flex; align-items: center; gap: 6px; margin: 0; white-space: nowrap; }
+    .doc-validite input { width: auto; }
+    /* Fichier glissé sur la fiche : un cadre pointillé pendant le survol,
+       comme les documents d'une dépense (_documents.html). */
+    .docs-survol { outline: 2px dashed var(--accent); outline-offset: -6px; background: #e8f4f9; }
+    .doc-depose { flex-basis: 100%; color: #0f3a4a; font-weight: 600; }
+    /* Téléphone : chaque document en petite fiche plutôt qu'en rangée de
+       cinq colonnes, qui débordait à droite — le titre, son type et ✕ sur
+       la première ligne, puis « Valable du » et « jusqu'au » chacun sur la
+       sienne, leur libellé repris devant la date (l'en-tête est caché). */
+    @media (max-width: 600px) {
+        .docs-table thead { display: none; }
+        .docs-table, .docs-table tbody { display: block; }
+        .docs-table tr { display: grid; grid-template-columns: 1fr auto auto; align-items: center; column-gap: 10px;
+                         grid-template-areas: "titre type suppr" "du du du" "au au au";
+                         padding: 8px 0; border-bottom: 1px solid #eef3f7; }
+        .docs-table td { padding: 0; border: 0; }
+        .docs-table td:nth-child(1) { grid-area: titre; }
+        .docs-table td:nth-child(2) { grid-area: type; }
+        .docs-table td:nth-child(3) { grid-area: du; }
+        .docs-table td:nth-child(4) { grid-area: au; }
+        .docs-table td:nth-child(5) { grid-area: suppr; }
+        .docs-table td:nth-child(3), .docs-table td:nth-child(4) { display: flex; align-items: center; gap: 4px; }
+        .docs-table td:nth-child(3)::before, .docs-table td:nth-child(4)::before {
+            width: 92px; flex: none; font-size: 13px; color: var(--muted); }
+        .docs-table td:nth-child(3)::before { content: "Valable du"; }
+        .docs-table td:nth-child(4)::before { content: "jusqu'au"; }
+    }
+</style>
+
+<div data-docs-depot>
+{% if documents %}
+<table class="data-table docs-table" style="margin-bottom:12px">
+    <thead>
+        <tr><th>Titre</th><th>Type</th><th>Valable du</th><th>au</th><th></th></tr>
+    </thead>
+    <tbody>
+        {% for d in documents %}
+        {% set pdf = d.path.lower().endswith('.pdf') %}
+        {# Un PDF s'ouvre dans la visionneuse ; une image, en plein écran
+           comme les photos. Il faut être connecté pour ouvrir un fichier. #}
+        {% if fichier_visible(request, d.path) %}
+        <tr style="cursor:pointer" title="Afficher le document"
+            onclick="ouvrirDocument(event, '{{ d.path }}', {{ 'true' if pdf else 'false' }})">
+        {% else %}
+        <tr title="Connectez-vous pour ouvrir ce document">
+        {% endif %}
+            <td style="font-weight:600">{{ d.title or '—' }}</td>
+            <td>
+                {% if pdf %}<span class="doc-type doc-pdf">PDF</span>
+                {% else %}<span class="doc-type doc-img">Image</span>{% endif %}
+            </td>
+            {# Début de validité, à la place de la date d'ajout, sans
+               intérêt : même case que la fin, ✕ pour l'effacer. #}
+            <td style="white-space:nowrap">
+                <form method="POST" action="{{ base }}/{{ d.id }}/valid-from" class="validite">
+                    <input type="date" name="value" value="{{ d.valid_from or '' }}"
+                           title="Date de début de validité (facultative)" onchange="this.form.submit()">
+                    <span class="tiret">—</span>
+                    {% if d.valid_from %}
+                    <button type="button" class="validite-effacer" title="Sans date de début"
+                            onclick="if (confirm('Retirer la date de début de validité ?')) { this.form.elements.value.value = ''; this.form.submit(); }">✕</button>
+                    {% endif %}
+                </form>
+            </td>
+            {# Validité modifiable sur place. Rouge une fois dépassée, orange
+               dans le mois qui précède. #}
+            {% set etat = none if not d.valid_until else ('expire' if d.valid_until < today else ('bientot' if d.valid_until <= soon else 'ok')) %}
+            <td style="white-space:nowrap">
+                <form method="POST" action="{{ base }}/{{ d.id }}/valid-until" class="validite {{ etat or '' }}">
+                    <input type="date" name="value" value="{{ d.valid_until or '' }}"
+                           title="Date de fin de validité (facultative)" onchange="this.form.submit()">
+                    <span class="tiret">—</span>
+                    {# ✕ : efface la date (document sans échéance) ; une case
+                       date ne se vide pas commodément à la main, surtout sur iPad. #}
+                    {% if d.valid_until %}
+                    <button type="button" class="validite-effacer" title="Sans date de validité"
+                            onclick="if (confirm('Retirer la date de validité de ce document ?')) { this.form.elements.value.value = ''; this.form.submit(); }">✕</button>
+                    {% endif %}
+                    {% if etat == 'expire' %}<span class="validite-badge">Expiré</span>
+                    {% elif etat == 'bientot' %}<span class="validite-badge">Expire bientôt</span>{% endif %}
+                </form>
+            </td>
+            <td style="text-align:right">
+                <form method="POST" action="{{ base }}/{{ d.id }}/delete"
+                      onsubmit="return confirm('Retirer « {{ (d.title or 'ce document') | replace("'", "’") }} » {{ de }} ?')">
+                    <button type="submit" class="btn" title="Retirer ce document {{ de }}" aria-label="Supprimer"
+                            style="background:#fee2e2;color:#991b1b;width:26px;height:26px;padding:0;font-size:12px;border-radius:50%">✕</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="meta" style="margin-bottom:12px">{{ vide }}</div>
+{% endif %}
+
+<form method="POST" action="{{ action_new }}" enctype="multipart/form-data"
+      class="doc-ajout" onsubmit="return verifierDocument(this)">
+    <input type="text" name="title" placeholder="Titre du document (sinon, le nom du fichier)"
+           style="flex:2;min-width:220px">
+    {# Photos réduites dans le navigateur avant l'envoi (base.html), 2000 px
+       comme les documents d'une dépense : une photo d'iPhone de 4 Mo en fait
+       quelques centaines de Ko, bien lisibles. Les PDF passent tels quels. #}
+    <input type="file" name="document_file" accept="image/*,application/pdf" required
+           data-photo-reduite="2000" style="flex:2;min-width:220px">
+    <label class="doc-validite">Valable du
+        <input type="date" name="valid_from" title="Facultatif">
+    </label>
+    <label class="doc-validite">au
+        <input type="date" name="valid_until" title="Facultatif">
+    </label>
+    <div class="meta doc-depose" hidden></div>
+    <div class="meta">Choisissez le fichier, ou glissez-le sur cette fiche — PDF ou image, max. {{ doc_max_bytes // 1048576 }} Mo</div>
+    <button type="submit" class="btn-geant btn-geant-liste">
+        <svg aria-hidden="true"><use href="#icone-plus"></use></svg>
+        <span class="btn-geant-texte"><span class="btn-geant-nom">Ajouter document</span></span>
+    </button>
+</form>
+</div>
+
+<script>
+// Clic sur une ligne de document, hors bouton « Supprimer ».
+function ouvrirDocument(event, url, pdf) {
+    if (event.target.closest('button, form')) return;
+    if (pdf) { ouvrirPdf(url, event.currentTarget.querySelector('td').textContent.trim()); return; }   // visionneuse (base.html)
+    const img = new Image();
+    img.src = url;
+    agrandirPhoto(event, img);
+}
+// Refus avant l'envoi plutôt qu'une page d'erreur après : à 50 Mo, l'envoi
+// lui-même prend du temps sur le wifi du bord.
+function verifierDocument(form) {
+    // Photo en cours de réduction (base.html) : l'envoi attendrait l'original.
+    if (form.document_file.dataset.reduction) { alert('Préparation de la photo… un instant.'); return false; }
+    const f = form.document_file.files[0];
+    if (f && f.size > {{ doc_max_bytes }}) {
+        alert('Fichier trop volumineux (plus de {{ doc_max_bytes // 1048576 }} Mo).');
+        return false;
+    }
+    return true;
+}
+// Glisser-déposer un fichier sur la fiche : il prend place dans le champ
+// fichier, sans partir aussitôt — le titre et les dates de validité restent
+// à remplir avant « Ajouter document ».
+document.querySelectorAll('[data-docs-depot]').forEach(bloc => {
+    if (bloc.dataset.depotPret) return;
+    bloc.dataset.depotPret = '1';
+    const zone = bloc.closest('.card') || bloc;
+    const form = bloc.querySelector('form.doc-ajout');
+    const champ = form.elements.document_file;
+    const note = form.querySelector('.doc-depose');
+    const ok = f => /^(image\/|application\/pdf)/.test(f.type) || /\.(pdf|jpe?g|png|heic|gif|webp)$/i.test(f.name);
+    ['dragenter', 'dragover'].forEach(t => zone.addEventListener(t, e => {
+        if (![...e.dataTransfer.types].includes('Files')) return;
+        e.preventDefault(); zone.classList.add('docs-survol');
+    }));
+    zone.addEventListener('dragleave', e => { if (!zone.contains(e.relatedTarget)) zone.classList.remove('docs-survol'); });
+    zone.addEventListener('drop', e => {
+        if (![...e.dataTransfer.types].includes('Files')) return;
+        e.preventDefault(); zone.classList.remove('docs-survol');
+        const fichiers = [...e.dataTransfer.files];
+        const f = fichiers.find(ok);
+        if (!f) { alert('Seuls les PDF et les images peuvent être joints.'); return; }
+        if (fichiers.length > 1) alert('Un document à la fois : « ' + f.name + ' » est retenu.');
+        const dt = new DataTransfer();
+        dt.items.add(f);
+        champ.files = dt.files;
+        champ.dispatchEvent(new Event('change', { bubbles: true }));
+        // Une image sera réduite (base.html) : seule la taille d'un PDF compte ici.
+        if (f.size > {{ doc_max_bytes }} && !/^image\//.test(f.type)) {
+            alert('Fichier trop volumineux (plus de {{ doc_max_bytes // 1048576 }} Mo).');
+            champ.value = ''; return;
+        }
+        note.textContent = 'Fichier déposé : ' + f.name + ' — complétez le titre et les dates, puis « Ajouter document ».';
+        note.hidden = false;
+        form.elements.title.focus();
+    });
+    champ.addEventListener('change', () => { if (!champ.files.length) note.hidden = true; });
+});
+</script>
+{% endmacro %}
