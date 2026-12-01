@@ -74,8 +74,22 @@
         .field-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; gap: 20px; }
         .field-group { grid-row: auto; grid-template-rows: none; }
     }
+    /* Même mise en page que la modification d'une ligne (edit_line.html,
+       01/12/2026) : « Annuler » en bas à gauche, en rectangle, plus dans
+       l'en-tête ; sur téléphone, les groupes l'un sous l'autre avec deux
+       champs par rangée, Enregistrer en bas sur toute la largeur. */
+    .enregistrer-bas { display: none; }
+    .ligne-entete .annuler { visibility: hidden; }
+    .bas-actions .annuler-bas { border-radius: 8px; height: 40px; padding: 0 18px;
+                                box-sizing: border-box; display: inline-flex; align-items: center; }
     @media (max-width: 560px) {
         .field-groups { grid-template-columns: 1fr; }
+        .field-group { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+        .field-group-title { grid-column: 1 / -1; }
+        .ligne-entete button, .ligne-entete .annuler { display: none; }
+        .enregistrer-bas { display: block; width: 100%; min-height: 52px; font-size: 17px; border-radius: 12px; }
+        .annuler-bas { display: flex !important; align-items: center; justify-content: center; width: 100%;
+                       min-height: 48px; margin: 0; box-sizing: border-box; font-size: 17px; border-radius: 12px !important; }
     }
 </style>
 {% endblock %}
@@ -280,6 +294,13 @@
     <div>
         <label>Notes / Journal</label>
         <textarea name="notes" rows="2" placeholder="Observations, événements..."></textarea>
+    </div>
+
+    <button type="submit" class="primary enregistrer-bas">Enregistrer la ligne</button>
+
+    {# Enregistrer est en tête de page ; sur téléphone, en bas, Annuler dessous. #}
+    <div class="bas-actions" style="display:flex">
+        <a href="/routes/{{ route.id }}" class="btn btn-gris annuler-bas">Annuler</a>
     </div>
 </form>
 
