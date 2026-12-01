@@ -111,6 +111,12 @@
         </tbody>
     </table>
 </div>
+{# Comment la liste est classée (crew_list, main.py : ORDER BY nb_cruises,
+   nom, prénom), en petit sous le tableau. #}
+<p class="meta" style="text-align:center;margin:12px 16px 0">
+    Classés par nombre de croisières sur
+    {{ current_ship.name if current_ship and current_ship.name else 'ce navire' }}, puis nom de famille, puis prénom.
+</p>
 {% else %}
 <div class="stub">
     <div style="font-size:36px;margin-bottom:12px">🧑‍✈️</div>
