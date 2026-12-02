@@ -741,6 +741,13 @@ function buildCruiseMap() {
                           'de la croisière') }}
 </div>
 
+{# Journal de bord en PDF, bilingue français-anglais (cruise_journal_pdf, mise
+   en page pdf_journal.py) : la copie à remettre à l'assureur ou aux autorités.
+   Un lien en .pdf : la visionneuse de base.html l'ouvre, data-pdf-nom nomme le
+   fichier partagé (_nom_logbook, le même que la route). #}
+<a href="/cruises/{{ cruise.id }}/journal-de-bord.pdf" class="btn btn-blue btn-ligne"
+   data-pdf-nom="{{ nom_logbook }}" style="margin:0 0 16px">Exporter le journal de bord / logbook (PDF)</a>
+
 {# Supprimer la croisière : en bas, en large bouton (28/11/2026) — la croix
    de la liste est cachée sur téléphone. Seulement pour qui a le droit (le
    script des droits masque ce formulaire …/delete aux autres). La

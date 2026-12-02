@@ -37,6 +37,7 @@ import import_gpx
 import import_diarly
 import backup
 import passwords
+import pdf_journal
 from config import get_ikommunicate_url, get_ikommunicate_host, save_config, is_configured, get_recent_hosts, remember_host, forget_host
 
 # NAUTIBOOK_DB : une autre base que logbook.db, pour regarder une copie dans
@@ -6038,6 +6039,9 @@ async def current_cruise(request: Request):
         cruise_documents = await _cruise_documents(db, cruise_id)
         cursor = await db.execute("SELECT id FROM itineraries WHERE cruise_id = ?", (cruise_id,))
         itinerary_row = await cursor.fetchone()
+        # Le nom du PDF bilingue, pour data-pdf-nom (le même que la route).
+        cursor = await db.execute("SELECT name FROM ship_info WHERE id = ?", (cruise["ship_id"],))
+        nom_logbook = _nom_logbook(((await cursor.fetchone()) or [None])[0])
         next_start = await _next_start(db, cruise)
     response = templates.TemplateResponse(
         "cruises/detail.html",
@@ -6059,6 +6063,7 @@ async def current_cruise(request: Request):
             "next_cruise_id": next_cruise_id,
             "recap": recap,
             "itinerary_id": itinerary_row[0] if itinerary_row else None,
+            "nom_logbook": nom_logbook,
         },
     )
     return _remember_cruise(response, cruise, True)
@@ -6448,6 +6453,9 @@ async def cruise_detail(request: Request, cruise_id: int, nouvelle: int = 0):
         cruise_documents = await _cruise_documents(db, cruise_id)
         cursor = await db.execute("SELECT id FROM itineraries WHERE cruise_id = ?", (cruise_id,))
         itinerary_row = await cursor.fetchone()
+        # Le nom du PDF bilingue, pour data-pdf-nom (le même que la route).
+        cursor = await db.execute("SELECT name FROM ship_info WHERE id = ?", (cruise["ship_id"],))
+        nom_logbook = _nom_logbook(((await cursor.fetchone()) or [None])[0])
     response = templates.TemplateResponse(
         "cruises/detail.html",
         {
@@ -6470,9 +6478,112 @@ async def cruise_detail(request: Request, cruise_id: int, nouvelle: int = 0):
             "next_cruise_id": next_cruise_id,
             "recap": recap,
             "itinerary_id": itinerary_row[0] if itinerary_row else None,
+            "nom_logbook": nom_logbook,
         },
     )
     return _remember_cruise(response, cruise, is_current)
+
+
+def _nom_logbook(ship_name) -> str:
+    """Nom du PDF du journal : « 2026-12-02 SV Bebe Samba Logbook.pdf » — la
+    date du jour où le fichier est créé (choix de l'utilisateur, 02/12/2026).
+    « SV » et non « S/V » : un nom de fichier ne peut pas contenir de barre
+    oblique. Partagé par la route et le bouton (data-pdf-nom), pour qu'ils
+    disent le même nom."""
+    return f"{date.today().isoformat()} SV {ship_name or 'Navire'} Logbook.pdf".replace("/", "-")
+
+
+@app.get("/cruises/{cruise_id}/journal-de-bord.pdf")
+async def cruise_journal_pdf(request: Request, cruise_id: int):
+    """Le journal de bord de la croisière en PDF, bilingue français-anglais,
+    pour l'assureur ou les autorités : navire, équipage, récapitulatif,
+    escales, puis chaque route et ses lignes avec leurs notes. Il n'y a plus
+    de version française seule (retirée le 02/12/2026). Mise en page dans pdf_journal.py ; ici les
+    données seules, et les filtres d'affichage de l'écran pour qu'il écrive
+    pareil. L'adresse finit par .pdf : la visionneuse de base.html s'en charge
+    (nouvel onglet, ou PDF.js et « Partager » depuis l'écran d'accueil). Droit :
+    croisieres.voir, par SECTION_RULES."""
+    async with connect() as db:
+        db.row_factory = aiosqlite.Row
+        cursor = await db.execute(
+            f"SELECT c.*, {CRUISE_FROM} AS from_location, {CRUISE_TO} AS to_location"
+            " FROM cruises c WHERE c.id = ?",
+            (cruise_id,),
+        )
+        cruise = await cursor.fetchone()
+        if cruise is None:
+            raise HTTPException(status_code=404, detail="Cruise not found")
+        ship = await _fetch_ship(db, cruise["ship_id"])
+        # Propriétaires et leurs coordonnées. Téléphone et e-mail sont de la
+        # rubrique equipiers (visible de tous) ; l'adresse est de l'identité,
+        # cachée au Mousse : le PDF ne la donne qu'à qui peut la voir, sans
+        # quoi l'export la ferait sortir.
+        voit_adresse = can(_template_user(request), "identite.voir")
+        cursor = await db.execute(
+            """SELECT m.first_name, m.last_name, m.street, m.postal_code, m.city, m.country,
+                      m.email, m.phone
+               FROM ship_owners o JOIN crew_members m ON o.crew_member_id = m.id
+               WHERE o.ship_id = ?
+               -- Sur le PDF, du plus âgé au plus jeune (sans date de naissance : à la fin).
+               ORDER BY m.birth_date IS NULL OR m.birth_date = '', m.birth_date,
+                        m.last_name COLLATE NOCASE, m.first_name COLLATE NOCASE""",
+            (cruise["ship_id"],),
+        )
+        owners = []
+        for o in await cursor.fetchall():
+            ville = " ".join(x for x in (o["postal_code"], o["city"]) if x)
+            owners.append({
+                "name": " ".join(x for x in (o["first_name"], o["last_name"]) if x),
+                "address": ", ".join(x for x in (o["street"], ville, o["country"]) if x)
+                           if voit_adresse else None,
+                "email": o["email"], "phone": o["phone"],
+            })
+        aboard, _ = await _cruise_crew(db, cruise_id)
+        recap = await _cruise_recap(db, cruise)
+        cursor = await db.execute(
+            f"""SELECT s.*, {ROUTE_NUMBER} AS route_number FROM stopovers s
+                JOIN routes r ON s.route_id = r.id
+                WHERE r.cruise_id = ?
+                ORDER BY COALESCE(s.arrival_date, ''), s.id""",
+            (cruise_id,),
+        )
+        stopovers = [dict(s) for s in await cursor.fetchall()]
+        cursor = await db.execute(
+            f"SELECT r.*, {ROUTE_NUMBER} AS number FROM routes r WHERE r.cruise_id = ? ORDER BY r.id",
+            (cruise_id,),
+        )
+        routes = [dict(r) for r in await cursor.fetchall()]
+        for rt in routes:
+            cursor = await db.execute(
+                "SELECT * FROM logbook_lines WHERE route_id = ? ORDER BY timestamp ASC, id ASC",
+                (rt["id"],),
+            )
+            rt["lines"] = [dict(ln) for ln in await cursor.fetchall()]
+            rt["duration_min"] = _minutes_between(rt["start_time"], rt["end_time"])
+    donnees = {
+        "ship": dict(ship) if ship else {},
+        # Jamais les parts : elles sont réservées à l'Amiral (proprietaires).
+        "owners": owners,
+        "cruise": dict(cruise), "recap": recap, "crew": aboard,
+        "stopovers": stopovers, "routes": routes, "edite": datetime.now(),
+        # « Publié par … » au pied des pages : la personne connectée.
+        "publie_par": " ".join(x for x in ((_template_user(request) or {}).get("first_name"),
+                                           (_template_user(request) or {}).get("last_name")) if x) or None,
+    }
+    formats = {"datefr": _datefr, "lat": _lat, "lon": _lon,
+               "deg": _deg, "hpa": _hpa, "equipier": _equipier}
+    # reportlab calcule en bloquant : hors de la boucle, comme SignalK.
+    contenu = await asyncio.to_thread(pdf_journal.construire, donnees, formats)
+    nom = _nom_logbook(donnees["ship"].get("name"))
+    ascii_nom = unicodedata.normalize("NFKD", nom).encode("ascii", "ignore").decode().replace('"', "")
+    return Response(
+        content=contenu, media_type="application/pdf",
+        headers={
+            # inline : le navigateur l'affiche ; le nom sert à l'enregistrement.
+            "Content-Disposition": f"inline; filename=\"{ascii_nom}\"; filename*=UTF-8''{quote(nom)}",
+            "Cache-Control": "private, no-store",
+        },
+    )
 
 
 @app.post("/cruises/{cruise_id}/arrival")
