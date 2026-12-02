@@ -1,0 +1,60 @@
+{# Bandeau d'alerte du baromètre, sous le menu de chaque page : hausse rapide
+   (jaune), chute rapide (niveau 1, rose pâle) ou très rapide (niveau 2, rouge
+   foncé hachuré). Les niveaux se distinguent par la clarté, les hachures,
+   l'icône et le texte, pas par la seule teinte (daltoniens).
+   L'alerte vient de main.py (_alerte_baro, recalculée à chaque relevé) ; la
+   page Baromètre a la sienne, le bandeau n'y est donc pas.
+   « Masquer » vaut pour cet appareil jusqu'à la fin de l'épisode : le niveau
+   masqué est gardé dans localStorage, effacé dès qu'une page s'affiche sans
+   alerte. Une aggravation (niveau 1 → 2) ou une alerte d'un autre sens
+   réapparaît ; un retour du niveau 2 au niveau 1 reste masqué. #}
+{% set alerte = alerte_baro() %}
+{% if alerte and request.url.path != '/tools/barometer' %}
+<style>
+    .alerte-baro { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+                   padding: 10px 24px; font-size: 15px; z-index: 150; border-left: 8px solid transparent; }
+    .alerte-baro[hidden] { display: none; }
+    .alerte-baro .icone { font-size: 22px; line-height: 1; font-weight: 700; }
+    .alerte-baro .texte { flex: 1; min-width: 200px; }
+    .alerte-baro .texte b { font-weight: 700; }
+    .alerte-baro a { color: inherit; font-weight: 700; white-space: nowrap; }
+    .alerte-baro button { background: none; border: 1px solid currentColor; color: inherit; border-radius: 6px;
+                          padding: 4px 10px; font-size: 14px; cursor: pointer; opacity: .85; }
+    .alerte-baro .actions { display: flex; align-items: center; gap: 16px; }
+    .alerte-baro.hausse { background: #fef3c7; color: #78350f; border-left-color: #d97706; }
+    .alerte-baro.chute1 { background: #fee2e2; color: #7f1d1d; border-left-color: #dc2626; }
+    .alerte-baro.chute2 { color: #fff; border-left-color: #450a0a; font-size: 16px;
+                          background: repeating-linear-gradient(135deg, #991b1b 0 14px, #8a1717 14px 28px); }
+    .alerte-baro.chute2 .icone { font-size: 26px; }
+    @media (max-width: 600px) {
+        .alerte-baro { padding: 8px 14px; font-size: 14px; }
+        .alerte-baro.chute2 { font-size: 15px; }
+        .alerte-baro .actions { flex-basis: 100%; justify-content: space-between; }
+    }
+</style>
+<div class="alerte-baro {{ alerte.niveau }}" id="alerte-baro" data-niveau="{{ alerte.niveau }}" role="alert">
+    <span class="icone" aria-hidden="true">{{ '↗' if alerte.niveau == 'hausse' else '⚠' }}</span>
+    <span class="texte"><b>{{ alerte.titre }}</b> :
+        {{ '+' if alerte.ecart > 0 else '' }}{{ alerte.ecart | dec(1) | replace('-', '−') }} hPa en 3 heures
+        ({{ alerte.pression | dec(1) }} hPa à {{ alerte.heure }}). {{ alerte.conseil }}</span>
+    <span class="actions">
+        <button type="button" id="alerte-baro-masquer">Masquer</button>
+        {% if voit(request, '/tools/barometer') %}<a href="/tools/barometer">Voir le baromètre ›</a>{% endif %}
+    </span>
+</div>
+<script>
+(function () {
+    var bandeau = document.getElementById('alerte-baro');
+    var niveau = bandeau.dataset.niveau;
+    var masque = null;
+    try { masque = localStorage.getItem('nb-alerte-baro-masquee'); } catch (e) {}
+    if (masque === niveau || (masque === 'chute2' && niveau === 'chute1')) bandeau.hidden = true;
+    document.getElementById('alerte-baro-masquer').addEventListener('click', function () {
+        try { localStorage.setItem('nb-alerte-baro-masquee', niveau); } catch (e) {}
+        bandeau.hidden = true;
+    });
+})();
+</script>
+{% elif not alerte %}
+<script>try { localStorage.removeItem('nb-alerte-baro-masquee'); } catch (e) {}</script>
+{% endif %}

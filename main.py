@@ -1448,6 +1448,10 @@ async def meteo_recorder_loop():
                     await db.commit()
         except Exception as e:
             print(f"Meteo recorder error: {e}")
+        try:
+            await _maj_alerte_baro()
+        except Exception as e:
+            print(f"Baro alert error: {e}")
         await asyncio.sleep(METEO_INTERVAL)
 
 
@@ -7761,6 +7765,18 @@ BARO_PERIODES = (24, 48, 168)
 # (une chute rapide annonce du mauvais temps : alerte).
 BARO_STABLE = 1.0
 BARO_RAPIDE = 3.0
+# Au-delà de 6 hPa en 3 heures, « très rapide » (le terme des bulletins marins) :
+# la chute passe au second niveau d'alerte.
+BARO_TRES_RAPIDE = 6.0
+
+# Les trois alertes, du bandeau en haut de chaque page (_alerte_baro.html) et
+# de la page Baromètre : titre, puis ce qu'elle annonce. La hausse rapide aussi,
+# le mistral et la tramontane arrivant souvent avec une pression qui remonte vite.
+BARO_ALERTES = {
+    "hausse": ("Hausse rapide de la pression", "Risque de vent fort (mistral, tramontane)."),
+    "chute1": ("Chute rapide de la pression", "Du mauvais temps est probable dans les heures qui viennent."),
+    "chute2": ("Chute très rapide de la pression", "Coup de vent probable."),
+}
 
 
 def _baro_tendance(mesures: list) -> Optional[dict]:
@@ -7782,9 +7798,48 @@ def _baro_tendance(mesures: list) -> Optional[dict]:
         sens, vitesse = "stable", None
     else:
         sens = "hausse" if ecart > 0 else "baisse"
-        vitesse = "rapide" if abs(ecart) >= BARO_RAPIDE else "lente"
-    return {"ecart": ecart, "sens": sens, "vitesse": vitesse,
-            "alerte": sens == "baisse" and vitesse == "rapide"}
+        vitesse = ("très rapide" if abs(ecart) >= BARO_TRES_RAPIDE
+                   else "rapide" if abs(ecart) >= BARO_RAPIDE else "lente")
+    if abs(ecart) < BARO_RAPIDE:
+        alerte = None
+    elif ecart > 0:
+        alerte = "hausse"
+    else:
+        alerte = "chute2" if abs(ecart) >= BARO_TRES_RAPIDE else "chute1"
+    return {"ecart": ecart, "sens": sens, "vitesse": vitesse, "alerte": alerte,
+            "pression": p_fin, "heure": t_fin.strftime("%H:%M")}
+
+
+# L'alerte en cours, montrée en bandeau sur toutes les pages. Tenue en mémoire
+# et recalculée par l'enregistreur après chaque relevé (_maj_alerte_baro),
+# plutôt qu'à chaque page : la tendance ne bouge qu'avec un nouveau relevé.
+# Quand le niveau change (apparition, aggravation, fin), la révision est
+# incrémentée, et les pages ouvertes se rechargent pour l'afficher ou l'ôter.
+_alerte_baro: Optional[dict] = None
+
+
+async def _maj_alerte_baro() -> None:
+    global _alerte_baro
+    depuis = (datetime.now() - timedelta(hours=4)).strftime("%Y-%m-%dT%H:%M:%S")
+    async with connect() as db:
+        db.row_factory = aiosqlite.Row
+        cursor = await db.execute(
+            "SELECT timestamp, pressure FROM meteo_mesures WHERE timestamp >= ? ORDER BY timestamp", (depuis,))
+        mesures = [dict(r) for r in await cursor.fetchall()]
+    tendance = _baro_tendance(mesures)
+    alerte = None
+    if tendance and tendance["alerte"]:
+        titre, conseil = BARO_ALERTES[tendance["alerte"]]
+        alerte = {"niveau": tendance["alerte"], "titre": titre, "conseil": conseil,
+                  "ecart": tendance["ecart"], "pression": tendance["pression"], "heure": tendance["heure"]}
+    avant = _alerte_baro["niveau"] if _alerte_baro else None
+    _alerte_baro = alerte
+    if (alerte["niveau"] if alerte else None) != avant:
+        _bump_revision()
+
+
+templates.env.globals["alerte_baro"] = lambda: _alerte_baro
+templates.env.globals["baro_alertes"] = BARO_ALERTES
 
 
 @app.get("/tools/barometer", response_class=HTMLResponse)

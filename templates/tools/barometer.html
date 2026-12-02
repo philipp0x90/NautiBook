@@ -22,6 +22,9 @@
     .baro-tendance .fleche { font-size: 20px; }
     .baro-alerte { margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: #fee2e2; color: #991b1b;
                    font-weight: 600; display: flex; gap: 8px; align-items: center; }
+    /* Mêmes teintes que le bandeau d'alerte en haut des pages (_alerte_baro.html). */
+    .baro-alerte.hausse { background: #fef3c7; color: #78350f; }
+    .baro-alerte.chute2 { color: #fff; background: repeating-linear-gradient(135deg, #991b1b 0 14px, #8a1717 14px 28px); }
     .baro-meta { margin-top: 10px; }
 
     /* Choix de la période : trois boutons collés. */
@@ -94,8 +97,9 @@
         {% endif %}
     </div>
     {% if tendance and tendance.alerte %}
-    <div class="baro-alerte" role="alert"><span aria-hidden="true">⚠</span>
-        Chute rapide de la pression : du mauvais temps est probable dans les heures qui viennent.</div>
+    {% set titre, conseil = baro_alertes[tendance.alerte] %}
+    <div class="baro-alerte {{ tendance.alerte }}" role="alert"><span aria-hidden="true">{{ '↗' if tendance.alerte == 'hausse' else '⚠' }}</span>
+        {{ titre }} : {{ conseil[:1] | lower }}{{ conseil[1:] }}</div>
     {% endif %}
     <div class="meta baro-meta">Relevé du {{ releve.timestamp | datefr }} à {{ releve.timestamp[11:16] }}.</div>
     {% elif releve %}
