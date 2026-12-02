@@ -642,6 +642,8 @@
             font-style: normal;
             font-display: swap;
         }
+        /* Hors du Pi seulement : le nom de la machine qui répond (main.py, MACHINE). */
+        .footer-machine { color: #9aa5b1; font-style: italic; }
         .footer-ship { font-family: "Inter Medium", system-ui, -apple-system, sans-serif; font-weight: 500; color: var(--accent-dark); }
         .icon-boat { width: 1em; height: 1em; vertical-align: -0.1em; }
         /* Même dimensionnement en em pour la roue crantée, qui sert aussi dans
@@ -1087,7 +1089,7 @@
        le rôle de signature. #}
     {% block footer %}
     <footer>
-        {% if request.state.ship_name %}<span class="footer-ship">{{ request.state.ship_name }}</span> · {% endif %}Nautibook
+        {% if request.state.ship_name %}<span class="footer-ship">{{ request.state.ship_name }}</span> · {% endif %}Nautibook{% if machine.dev or not machine.pi %} · <span class="footer-machine" title="{{ 'Serveur de développement' if machine.dev else 'Ce n’est pas le serveur du bord' }}">{% if machine.dev %}[dev] · {% endif %}{{ machine.nom }}</span>{% endif %}
     </footer>
     {% endblock %}
 </div>

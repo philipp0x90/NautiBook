@@ -258,7 +258,7 @@
 {% block footer %}
 <footer>
     {# La même ligne que base.html, suivie du bouton de sauvegarde. #}
-    {% if request.state.ship_name %}<span class="footer-ship">{{ request.state.ship_name }}</span> · {% endif %}Nautibook
+    {% if request.state.ship_name %}<span class="footer-ship">{{ request.state.ship_name }}</span> · {% endif %}Nautibook{% if machine.dev or not machine.pi %} · <span class="footer-machine" title="{{ 'Serveur de développement' if machine.dev else 'Ce n’est pas le serveur du bord' }}">{% if machine.dev %}[dev] · {% endif %}{{ machine.nom }}</span>{% endif %}
 
     <div class="footer-backup">
         <form method="post" action="/settings/backup" onsubmit="return demarrerSauvegarde(this)">

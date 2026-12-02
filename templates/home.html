@@ -89,5 +89,5 @@
    le nom du navire est affiché sous le sous-titre. Seule la signature figure ici. Le & est écrit &amp;, un & nu
    étant une entité HTML incomplète. #}
 {% block footer %}
-<footer class="splash-footer">©Benoit &amp; Tom Mansion 2026</footer>
+<footer class="splash-footer">©Benoit &amp; Tom Mansion 2026{% if machine.dev or not machine.pi %} · <span class="footer-machine" title="{{ 'Serveur de développement' if machine.dev else 'Ce n’est pas le serveur du bord' }}">{% if machine.dev %}[dev] · {% endif %}{{ machine.nom }}</span>{% endif %}</footer>
 {% endblock %}

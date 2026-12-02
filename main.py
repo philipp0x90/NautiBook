@@ -18,7 +18,9 @@ import io
 import json
 import re
 import unicodedata
+import platform
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -3789,13 +3791,47 @@ def _app_version() -> Optional[str]:
 APP_VERSION = _app_version()
 
 
+# La machine qui fait tourner l'app, lue une fois au démarrage : « À propos »
+# la nomme, et hors du Pi le pied de page aussi (« MacBook Pro de Benoit »),
+# pour ne pas saisir dans la base d'un Mac en se croyant à bord. Le Pi est
+# reconnu par son matériel, pas par son nom réseau ; un Mac donne le nom choisi
+# dans Réglages Système (scutil), toute autre machine son nom d'hôte. Un serveur
+# de développement (--reload) est signalé partout, même sur le Pi.
+
+def _machine() -> dict:
+    try:
+        modele = Path("/proc/device-tree/model").read_text(errors="ignore").strip("\x00 \n")
+    except OSError:
+        modele = ""
+    nom = None
+    if sys.platform == "darwin":
+        try:
+            nom = subprocess.run(["scutil", "--get", "ComputerName"], capture_output=True,
+                                 text=True, timeout=5).stdout.strip() or None
+        except Exception:
+            pass
+    nom = nom or socket.gethostname().removesuffix(".local")
+    genre = ("Raspberry Pi" if "Raspberry Pi" in modele
+             else "Mac" if sys.platform == "darwin" else platform.system())
+    # Serveur de développement : lancé avec --reload (run.sh), ce que le service
+    # du Pi ne fait jamais. Le processus qui sert les pages est un enfant créé
+    # par multiprocessing, qui hérite de la ligne de commande du parent.
+    dev = "--reload" in sys.argv
+    return {"pi": "Raspberry Pi" in modele, "nom": nom, "genre": genre, "dev": dev}
+
+
+MACHINE = _machine()
+templates.env.globals["machine"] = MACHINE
+
+
 @app.get("/a-propos", response_class=HTMLResponse)
 async def about(request: Request):
     """Ce qu'est NautiBook, qui l'a fait, sa version. Ouverte à tous."""
     commit, _, day = (APP_VERSION or "").partition(" ")
     return templates.TemplateResponse(
         "about.html",
-        {"request": request, "active_section": None, "commit": commit or None, "commit_date": day or None},
+        {"request": request, "active_section": None, "commit": commit or None, "commit_date": day or None,
+         "base": Path(DATABASE_URL).resolve(), "base_normale": Path(DATABASE_URL).resolve() == (Path(__file__).parent / "logbook.db").resolve()},
     )
 
 
