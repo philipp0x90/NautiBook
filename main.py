@@ -3811,6 +3811,8 @@ HELP_PAGES = [
      "summary": "adresse du serveur, accès en lecture seule, aucune mesure"},
     {"slug": "gasoil", "title": "Gasoil",
      "summary": "pleins, consommation, réservoir et autonomie"},
+    {"slug": "barometre", "title": "Alerte baromètre",
+     "summary": "hausse et chute rapides de la pression, bandeaux d'alerte"},
 ]
 
 

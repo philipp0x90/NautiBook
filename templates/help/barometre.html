@@ -1,0 +1,55 @@
+{% extends "help/_page.html" %}
+{# Rédigé le 02/12/2026 ; la section 4 est le texte de l'utilisateur. #}
+{% block aide_titre %}Alerte baromètre · {% endblock %}
+{% block aide_contenu %}
+<h1>Alerte baromètre — mode d'emploi</h1>
+
+<p>NautiBook relève la <b>pression atmosphérique</b> toutes les 10 minutes, jour et nuit, au port comme en mer
+(menu <a href="/tools/barometer"><b>Outils/Pression et température</b></a>).
+Une variation rapide de la pression annonce souvent un changement de temps : l'app vous prévient alors
+par un <b>bandeau en haut de l'écran</b>.</p>
+
+<h2>1. Comment l'alerte est calculée</h2>
+<p>À chaque relevé, NautiBook compare la pression du moment à celle d'<b>il y a 3 heures</b>.
+C'est la mesure qu'emploient les bulletins météo marine.</p>
+<table>
+    <tr><th>Variation en 3 heures</th><th>Ce qui s'affiche</th></tr>
+    <tr><td>moins de 1 hPa</td><td>pression stable, pas d'alerte</td></tr>
+    <tr><td>de 1 à 3 hPa</td><td>hausse ou baisse lente, pas d'alerte</td></tr>
+    <tr><td>hausse de 3 hPa ou plus</td><td><b>Hausse rapide</b> : risque de vent fort</td></tr>
+    <tr><td>baisse de 3 à 6 hPa</td><td><b>Chute rapide</b> : du mauvais temps est probable</td></tr>
+    <tr><td>baisse de 6 hPa ou plus</td><td><b>Chute très rapide</b> : coup de vent probable</td></tr>
+</table>
+<p>Pourquoi une alerte quand la pression <b>monte</b> ? En Méditerranée, le mistral et la tramontane
+arrivent souvent avec une pression qui remonte vite, après le passage d'une dépression.</p>
+
+<h2>2. Les trois bandeaux</h2>
+<ul>
+    <li><b>Hausse rapide</b> : bandeau <b>jaune pâle</b>, flèche ↗.</li>
+    <li><b>Chute rapide</b> : bandeau <b>rose pâle</b>, liseré rouge, ⚠.</li>
+    <li><b>Chute très rapide</b> : bandeau <b>rouge foncé hachuré</b>, texte blanc, ⚠.</li>
+</ul>
+<p>Chaque bandeau indique la variation sur 3 heures, la dernière pression relevée et son heure.
+Les niveaux se distinguent aussi par leur clarté, les hachures, l'icône et le texte, pas seulement par la couleur.</p>
+<p>Le bandeau apparaît sur <b>toutes les pages</b>, sous le menu, et <b>sur tous les appareils</b> où NautiBook est ouvert
+(iPad, iPhone, ordinateur), sans rien toucher. Il change si la situation s'aggrave et disparaît de lui-même
+quand la pression se stabilise. Sur la page <a href="/tools/barometer">Pression et température</a>,
+l'alerte figure dans le cadre du haut, sous la tendance.</p>
+
+<h2>3. Masquer le bandeau</h2>
+<ul>
+    <li>Touchez <b>« Masquer »</b> : le bandeau disparaît <b>sur cet appareil seulement</b>, jusqu'à la fin de l'épisode.</li>
+    <li>Il <b>réapparaît</b> si la chute s'aggrave (de « rapide » à « très rapide »), ou si l'alerte change de sens.</li>
+    <li><b>« Voir le baromètre › »</b> ouvre la page avec les courbes, pour juger de l'évolution.</li>
+</ul>
+
+<h2>4. Limites</h2>
+<ul>
+    <li>NautiBook doit être ouvert pour voir le bandeau.</li>
+    <li>L'app ne peut pas envoyer de notification sur un téléphone verrouillé.</li>
+    <li>Il faut 3 heures de relevés : juste après la mise en route de NautiBook, ou si la pression n'est plus
+        transmise par les capteurs, il n'y a pas d'alerte.</li>
+    <li>L'alerte est une aide, pas une prévision : elle ne remplace ni les bulletins météo,
+        ni l'observation du ciel et de la mer.</li>
+</ul>
+{% endblock %}

@@ -22,6 +22,11 @@
     .baro-tendance .fleche { font-size: 20px; }
     .baro-alerte { margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: #fee2e2; color: #991b1b;
                    font-weight: 600; display: flex; gap: 8px; align-items: center; }
+    /* « ? » du mode d'emploi, dans la barre (copié de la page Gasoil). */
+    .aide-rond { display: inline-flex; align-items: center; justify-content: center;
+                 width: 24px; height: 24px; margin: -10px 0; border: 2px solid #fff; border-radius: 50%;
+                 color: #fff; font-size: 15px; font-weight: 700; line-height: 1; text-decoration: none; }
+    .aide-rond:hover { background: rgba(255,255,255,.2); }
     /* Mêmes teintes que le bandeau d'alerte en haut des pages (_alerte_baro.html). */
     .baro-alerte.hausse { background: #fef3c7; color: #78350f; }
     .baro-alerte.chute2 { color: #fff; background: repeating-linear-gradient(135deg, #991b1b 0 14px, #8a1717 14px 28px); }
@@ -64,8 +69,12 @@
 {% macro dec_fr(v, n) %}{{ ('%.' ~ n ~ 'f') | format(v) | replace('.', ',') }}{% endmacro %}
 <div class="baro">
 
+{# À gauche, le mode d'emploi (« ? ») ; à droite son double invisible, qui
+   garde le titre centré — comme la page Gasoil. #}
 <div class="section-bar">
+    <a href="/help/barometre" class="aide-rond" title="Mode d'emploi" aria-label="Mode d'emploi">?</a>
     <div class="section-bar-title">Pression et température</div>
+    <span class="aide-rond" style="visibility:hidden" aria-hidden="true">?</span>
 </div>
 
 {# ── Maintenant ── #}
