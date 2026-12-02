@@ -1406,7 +1406,11 @@ document.querySelectorAll('[data-recadrage]').forEach(function (cadre) {
     if (!fond) return;
     const pages = fond.querySelector('.pdf-pages'), titre = fond.querySelector('.pdf-titre'),
           compte = fond.querySelector('.pdf-compte');
-    let pdfjs = null, doc = null, zoom = 1, url = null, rendu = 0;
+    // fichier : le PDF chargé à l'ouverture, gardé pour « Partager ». Le
+    // retélécharger au toucher faisait attendre Safari (un PDF fabriqué à la
+    // demande, comme le journal de bord, prend une seconde ou deux sur le Pi) :
+    // le partage n'était plus rattaché au geste, et Safari le refusait sans rien dire.
+    let pdfjs = null, doc = null, zoom = 1, url = null, rendu = 0, fichier = null;
     async function charger() {
         if (!pdfjs) {
             pdfjs = await import('/vendor/pdfjs/pdf.min.mjs');
@@ -1435,14 +1439,21 @@ document.querySelectorAll('[data-recadrage]').forEach(function (cadre) {
             window.open(adresse, '_blank', 'noopener');
             return;
         }
-        url = adresse; zoom = 1;
+        url = adresse; zoom = 1; fichier = null;
         titre.textContent = nom || decodeURIComponent(adresse.split('/').pop().replace(/^\d{8}-\d{6}_/, ''));
         compte.textContent = 'Chargement…';
         pages.innerHTML = '';
         fond.classList.add('open');
         try {
             await charger();
-            doc = await pdfjs.getDocument({ url: adresse, withCredentials: true }).promise;
+            const reponse = await fetch(adresse, { credentials: 'same-origin' });
+            if (!reponse.ok) throw new Error(reponse.status);
+            const octets = await reponse.arrayBuffer();
+            let nomFichier = titre.textContent.replace(/[^\p{L}\p{N} .-]+/gu, '_') || 'document';
+            if (!/\.pdf$/i.test(nomFichier)) nomFichier += '.pdf';
+            fichier = new File([octets], nomFichier, { type: 'application/pdf' });
+            // Une copie pour PDF.js, qui s'approprie le tableau qu'on lui donne.
+            doc = await pdfjs.getDocument({ data: new Uint8Array(octets.slice(0)) }).promise;
             compte.textContent = doc.numPages + (doc.numPages > 1 ? ' pages' : ' page');
             await dessiner();
         } catch (err) {
@@ -1458,17 +1469,20 @@ document.querySelectorAll('[data-recadrage]').forEach(function (cadre) {
     fond.querySelector('.pdf-moins').addEventListener('click', () => { if (doc && zoom > 0.5) { zoom = Math.max(0.5, zoom - 0.25); dessiner(); } });
     fond.querySelector('.pdf-plus').addEventListener('click', () => { if (doc && zoom < 3) { zoom = Math.min(3, zoom + 0.25); dessiner(); } });
     // Partager (iPad : enregistrer, imprimer, AirDrop…) ; sinon télécharger.
-    fond.querySelector('.pdf-partager').addEventListener('click', async () => {
-        try {
-            const blob = await (await fetch(url, { credentials: 'same-origin' })).blob();
-            const fichier = new File([blob], titre.textContent.replace(/[^\w .-]+/g, '_') || 'document.pdf',
-                                     { type: 'application/pdf' });
-            if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
-                await navigator.share({ files: [fichier] });
-                return;
-            }
-        } catch (e) { if (e && e.name === 'AbortError') return; }
-        const a = document.createElement('a'); a.href = url; a.download = ''; document.body.appendChild(a); a.click(); a.remove();
+    // Aucun « await » avant navigator.share : il doit partir du toucher même.
+    function telecharger() {
+        const a = document.createElement('a');
+        a.href = fichier ? URL.createObjectURL(fichier) : url;
+        a.download = fichier ? fichier.name : '';
+        document.body.appendChild(a); a.click(); a.remove();
+        if (fichier) setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+    fond.querySelector('.pdf-partager').addEventListener('click', () => {
+        if (fichier && navigator.canShare && navigator.canShare({ files: [fichier] })) {
+            navigator.share({ files: [fichier] }).catch(e => { if (!e || e.name !== 'AbortError') telecharger(); });
+            return;
+        }
+        telecharger();
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && fond.classList.contains('open')) fermer(); });
     document.addEventListener('click', function (e) {
@@ -1476,7 +1490,7 @@ document.querySelectorAll('[data-recadrage]').forEach(function (cadre) {
         if (!lien || !/\.pdf(\?|#|$)/i.test(lien.getAttribute('href'))) return;
         if (e.metaKey || e.ctrlKey || e.shiftKey) return;
         e.preventDefault();
-        ouvrirPdf(lien.href);
+        ouvrirPdf(lien.href, lien.dataset.pdfNom);   // data-pdf-nom : titre et nom du fichier partagé
     });
 })();
 
