@@ -43,7 +43,7 @@
     <p>Le <a href="/help">mode d'emploi</a> décrit les pages de l'application.</p>
 
     {% if commit %}
-    <p class="version">Version {{ commit }}{% if commit_date %} du {{ commit_date | datefr }}{% endif %}</p>
+    <p class="version">Version {{ commit }}{% if commit_date %} du {{ commit_date | datefr }}{% if commit_hour %} à {{ commit_hour }}{% endif %}{% endif %}</p>
     {% endif %}
     {# La machine et la base servies (main.py, MACHINE) : laquelle répond, et
        si c'est la base habituelle ou une copie lancée pour un essai. #}

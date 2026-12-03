@@ -3782,7 +3782,8 @@ async def delete_todo_item(item_id: int):
 
 def _app_version() -> Optional[str]:
     try:
-        out = subprocess.run(["git", "log", "-1", "--format=%h %cs"], cwd=Path(__file__).parent,
+        out = subprocess.run(["git", "log", "-1", "--format=%h %cd",
+                              "--date=format:%Y-%m-%d %H:%M"], cwd=Path(__file__).parent,
                              capture_output=True, text=True, timeout=5)
         return out.stdout.strip() or None
     except Exception:
@@ -3828,10 +3829,10 @@ templates.env.globals["machine"] = MACHINE
 @app.get("/a-propos", response_class=HTMLResponse)
 async def about(request: Request):
     """Ce qu'est NautiBook, qui l'a fait, sa version. Ouverte à tous."""
-    commit, _, day = (APP_VERSION or "").partition(" ")
+    commit, day, hour = ((APP_VERSION or "").split(" ") + ["", ""])[:3]
     return templates.TemplateResponse(
         "about.html",
-        {"request": request, "active_section": None, "commit": commit or None, "commit_date": day or None,
+        {"request": request, "active_section": None, "commit": commit or None, "commit_date": day or None, "commit_hour": hour or None,
          "base": Path(DATABASE_URL).resolve(), "base_normale": Path(DATABASE_URL).resolve() == (Path(__file__).parent / "logbook.db").resolve()},
     )
 
