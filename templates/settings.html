@@ -58,7 +58,9 @@
     /* Libellé écrit comme une phrase, pas en petites capitales. */
     .field label.label-phrase { display: block; font-size: 14px; font-weight: 400; color: #1a1a2e; margin: 10px 0 8px;
                                 text-transform: none; letter-spacing: 0; }
-    .adresses-recentes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; }
+    /* « Adresses récentes : » sur sa ligne, puis une adresse par ligne, à la
+       largeur de son texte (03/12/2026) ; sur téléphone, toute la largeur. */
+    .adresses-recentes { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 10px; font-size: 13px; }
     .adresses-titre { color: var(--muted); margin-right: 2px; }
     .adresse-puce { display: inline-flex; align-items: stretch; border: 1.5px solid #cfe3ef; border-radius: 8px;
                     background: #f2f9fc; overflow: hidden; }
@@ -67,11 +69,10 @@
     .adresse-choisir small { font-weight: 400; color: var(--muted); margin-left: 4px; }
     .adresse-oublier { padding: 4px 10px 4px 6px; color: var(--muted) !important; }
     .adresse-puce button:hover { background: #e2f2f8; }
-    /* Téléphone (03/12/2026) : « Adresses récentes : » sur sa ligne, puis une
-       adresse par ligne, sur toute la largeur — l'adresse à gauche, ✕ au
-       bout, 44 px de haut pour le doigt. */
+    /* Téléphone (03/12/2026) : chaque adresse sur toute la largeur —
+       l'adresse à gauche, ✕ au bout, 44 px de haut pour le doigt. */
     @media (max-width: 600px) {
-        .adresses-recentes { flex-direction: column; align-items: stretch; gap: 8px; font-size: 15px; }
+        .adresses-recentes { align-items: stretch; gap: 8px; font-size: 15px; }
         .adresse-puce { min-height: 44px; }
         .adresse-choisir { flex: 1; text-align: left; padding-left: 14px; }
         .adresse-oublier { padding: 0 14px; font-size: 16px; }
