@@ -67,6 +67,15 @@
     .adresse-choisir small { font-weight: 400; color: var(--muted); margin-left: 4px; }
     .adresse-oublier { padding: 4px 10px 4px 6px; color: var(--muted) !important; }
     .adresse-puce button:hover { background: #e2f2f8; }
+    /* Téléphone (03/12/2026) : « Adresses récentes : » sur sa ligne, puis une
+       adresse par ligne, sur toute la largeur — l'adresse à gauche, ✕ au
+       bout, 44 px de haut pour le doigt. */
+    @media (max-width: 600px) {
+        .adresses-recentes { flex-direction: column; align-items: stretch; gap: 8px; font-size: 15px; }
+        .adresse-puce { min-height: 44px; }
+        .adresse-choisir { flex: 1; text-align: left; padding-left: 14px; }
+        .adresse-oublier { padding: 0 14px; font-size: 16px; }
+    }
     .adresse-ligne { display: flex; align-items: center; gap: 12px; }
     .adresse-ligne input { flex: 1; min-width: 0; }
     .adresse-ligne .badge-ok, .adresse-ligne .badge-missing { white-space: nowrap; }
@@ -123,6 +132,15 @@
         transition: border-color 0.15s, background 0.15s;
     }
     .btn-test:hover { border-color: var(--accent); background: #f8fafc; }
+    /* Téléphone (03/12/2026) : trois boutons sur une ligne n'y tenaient
+       qu'à moitié, de hauteurs inégales. « Enregistrer » sur toute la
+       largeur, 52 px (le geste principal), les deux autres dessous, côte à
+       côte, 48 px — les hauteurs des grands boutons de l'app. */
+    @media (max-width: 600px) {
+        .settings-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .settings-actions .btn-save { grid-column: 1 / -1; height: 52px; font-size: 17px; border-radius: 14px; }
+        .settings-actions .btn-test { height: 48px; padding: 0 8px; font-size: 15px; border-radius: 14px; }
+    }
     /* Compte rendu du test, au-dessus des boutons plutôt qu'en dessous : le
        message pousserait sinon les boutons hors de vue à chaque essai. */
     .test-result {
