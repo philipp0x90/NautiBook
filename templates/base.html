@@ -1724,7 +1724,10 @@ document.querySelectorAll('input[data-envoi-sortie]').forEach(function (champ) {
     addEventListener('pagehide', noter);
     let note = null;
     try { note = JSON.parse(sessionStorage.getItem(CLE) || 'null'); } catch (e) {}
-    if (note && note.chemin === location.pathname && !location.hash && Date.now() - note.quand < 15000) {
+    // #ligne-… (une note de ligne enregistrée, page route) ne compte pas comme
+    // ancre : la page garde sa place, seul le tableau des lignes y va.
+    const ancre = location.hash && !location.hash.startsWith('#ligne-');
+    if (note && note.chemin === location.pathname && !ancre && Date.now() - note.quand < 15000) {
         zone.scrollTop = note.haut;
         // Une seconde fois quand tout est chargé (images, cartes) : la hauteur
         // de la page peut encore avoir changé.

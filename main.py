@@ -7383,7 +7383,9 @@ async def route_set_field(route_id: int, field: str, value: Optional[str] = Form
             # Effacer l'arrivée rouvre la route, la saisir la termine.
             await db.execute(f"UPDATE routes SET finished = {ROUTE_FINISHED_SQL} WHERE id = ?", (route_id,))
         await db.commit()
-    return RedirectResponse(url=f"/routes/{route_id}" + ("#journal" if field == "notes" else ""), status_code=303)
+    # Sans ancre : la page revient où l'on était (script « Garder sa place »
+    # de base.html) — #journal la remontait en haut des Notes (03/12/2026).
+    return RedirectResponse(url=f"/routes/{route_id}", status_code=303)
 
 
 @app.post("/routes/{route_id}/jour")
