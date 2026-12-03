@@ -14,9 +14,10 @@ dans le tableau — les doubler le rendrait illisible — et un « Lexique /
 Glossary » traduit chacune de celles que le document emploie (`VOCABULAIRE`).
 Les textes libres (notes, lieux) restent comme ils ont été écrits.
 
-Polices : Helvetica, une des 14 polices de base du PDF — rien à embarquer, et
-elle couvre le français (accents, œ, €, tirets, guillemets). Elle n'a pas de
-flèche « → » : les trajets s'écrivent en lettres, « de Calvi à Ajaccio ».
+Police : Liberation Sans, embarquée (polices.py) — les métriques d'Helvetica,
+qu'elle remplace depuis le 03/12/2026 parce qu'Helvetica, police de base du PDF
+en WinAnsi, n'a pas ć, č, đ (« Lučica/Brač »). Les trajets s'écrivent en
+lettres, « de Calvi à Ajaccio », plutôt qu'avec une flèche.
 
 Ordre du document : en-tête de la croisière (avec la distance parcourue),
 navire (identité, propriétaires, assurance), équipage, escales, conventions (et lexique) ; puis
@@ -39,6 +40,8 @@ from reportlab.pdfgen import canvas as rl_canvas
 from reportlab.platypus import (CondPageBreak, KeepTogether, Paragraph,
                                 SimpleDocTemplate, Spacer, Table, TableStyle)
 
+from polices import GRAS, GRAS_ITALIQUE, ITALIQUE, SANS
+
 PAGE = A4   # portrait (demande de l'utilisateur, 03/12/2026 ; paysage auparavant)
 MARGE = 12 * mm
 LARGEUR = PAGE[0] - 2 * MARGE
@@ -53,27 +56,27 @@ BLEU = colors.HexColor("#0f3a4a")
 
 S = {
     # L'en-tête centré, en haut de la première page.
-    "navire_centre": ParagraphStyle("navire_centre", fontName="Helvetica-Bold", fontSize=26, leading=31,
+    "navire_centre": ParagraphStyle("navire_centre", fontName=GRAS, fontSize=26, leading=31,
                                     textColor=BLEU, alignment=TA_CENTER),
-    "titre_centre": ParagraphStyle("titre_centre", fontName="Helvetica-Bold", fontSize=18, leading=23,
+    "titre_centre": ParagraphStyle("titre_centre", fontName=GRAS, fontSize=18, leading=23,
                                    textColor=BLEU, alignment=TA_CENTER),
-    "sous_titre_centre": ParagraphStyle("sous_titre_centre", fontName="Helvetica", fontSize=11.5, leading=16,
+    "sous_titre_centre": ParagraphStyle("sous_titre_centre", fontName=SANS, fontSize=11.5, leading=16,
                                         textColor=ENCRE, alignment=TA_CENTER),
-    "h2": ParagraphStyle("h2", fontName="Helvetica-Bold", fontSize=11, leading=14, textColor=BLEU,
+    "h2": ParagraphStyle("h2", fontName=GRAS, fontSize=11, leading=14, textColor=BLEU,
                          spaceBefore=10, spaceAfter=4, keepWithNext=1),   # jamais seul en bas de page
-    "h_route": ParagraphStyle("h_route", fontName="Helvetica-Bold", fontSize=13, leading=16, textColor=BLEU,
+    "h_route": ParagraphStyle("h_route", fontName=GRAS, fontSize=13, leading=16, textColor=BLEU,
                               spaceAfter=2),
-    "texte": ParagraphStyle("texte", fontName="Helvetica", fontSize=8.5, leading=11, textColor=ENCRE),
-    "petit": ParagraphStyle("petit", fontName="Helvetica", fontSize=7.5, leading=9.5, textColor=ENCRE),
-    "petit_gras": ParagraphStyle("petit_gras", fontName="Helvetica-Bold", fontSize=7.5, leading=9.5,
+    "texte": ParagraphStyle("texte", fontName=SANS, fontSize=8.5, leading=11, textColor=ENCRE),
+    "petit": ParagraphStyle("petit", fontName=SANS, fontSize=7.5, leading=9.5, textColor=ENCRE),
+    "petit_gras": ParagraphStyle("petit_gras", fontName=GRAS, fontSize=7.5, leading=9.5,
                                  textColor=ENCRE),
-    "entete_col": ParagraphStyle("entete_col", fontName="Helvetica-Bold", fontSize=7, leading=8.5,
+    "entete_col": ParagraphStyle("entete_col", fontName=GRAS, fontSize=7, leading=8.5,
                                  textColor=ENCRE),
-    "gris": ParagraphStyle("gris", fontName="Helvetica", fontSize=7.5, leading=9.5, textColor=GRIS),
-    "libelle": ParagraphStyle("libelle", fontName="Helvetica", fontSize=8, leading=10, textColor=GRIS),
-    "fiche": ParagraphStyle("fiche", fontName="Helvetica", fontSize=8.5, leading=11, textColor=ENCRE),
-    "valeur": ParagraphStyle("valeur", fontName="Helvetica", fontSize=8.5, leading=10.5, textColor=ENCRE),
-    "droite": ParagraphStyle("droite", fontName="Helvetica", fontSize=8.5, leading=10.5, textColor=ENCRE,
+    "gris": ParagraphStyle("gris", fontName=SANS, fontSize=7.5, leading=9.5, textColor=GRIS),
+    "libelle": ParagraphStyle("libelle", fontName=SANS, fontSize=8, leading=10, textColor=GRIS),
+    "fiche": ParagraphStyle("fiche", fontName=SANS, fontSize=8.5, leading=11, textColor=ENCRE),
+    "valeur": ParagraphStyle("valeur", fontName=SANS, fontSize=8.5, leading=10.5, textColor=ENCRE),
+    "droite": ParagraphStyle("droite", fontName=SANS, fontSize=8.5, leading=10.5, textColor=ENCRE,
                              alignment=TA_RIGHT),
 }
 TIRET = "—"
@@ -232,7 +235,7 @@ def _trajet_explicite(depart, arrivee):
 
 def _petites_capitales(texte, taille, rapport=0.76):
     """« Bebe Samba » → BEBE SAMBA en petites capitales : l'initiale de chaque
-    mot à la taille du texte, le reste en majuscules réduites. Helvetica n'a
+    mot à la taille du texte, le reste en majuscules réduites. La police n'a
     pas de petites capitales : on les imite par la taille (balisage Paragraph)."""
     petite = round(taille * rapport, 1)
     mots = []
@@ -273,7 +276,7 @@ class _Pages(rl_canvas.Canvas):
         self.setStrokeColor(FILET)
         self.setLineWidth(0.5)
         self.line(MARGE, y + 17, PAGE[0] - MARGE, y + 17)
-        self.setFont("Helvetica", 7)
+        self.setFont(SANS, 7)
         self.setFillColor(GRIS)
         self.drawString(MARGE, y + 8, gauche)
         self.drawRightString(PAGE[0] - MARGE, y + 8, f"Page {self._pageNumber} / {total}")

@@ -17,6 +17,8 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
 
+from polices import GRAS, GRAS_ITALIQUE, ITALIQUE, SANS
+
 BLEU = colors.HexColor("#0f3a4a")
 ENCRE = colors.HexColor("#1a2b3c")
 GRIS = colors.HexColor("#6b7b8c")
@@ -65,11 +67,11 @@ def feuille(ship_name: str | None, url: str, url_autre: str | None,
 
     y = hauteur - 30 * mm
     c.setFillColor(BLEU)
-    c.setFont("Helvetica-Bold", 26)
+    c.setFont(GRAS, 26)
     c.drawCentredString(largeur / 2, y, titre)
     y -= 10 * mm
     c.setFillColor(GRIS)
-    c.setFont("Helvetica", 12)
+    c.setFont(SANS, 12)
     c.drawCentredString(largeur / 2, y, "Le journal de bord se consulte sur votre téléphone.")
     y -= 6 * mm
     c.drawCentredString(largeur / 2, y, "Visez chaque code avec l'appareil photo, puis touchez la bannière qui apparaît.")
@@ -92,7 +94,7 @@ def feuille(ship_name: str | None, url: str, url_autre: str | None,
         c.line(25 * mm, y + 4 * mm, largeur - 25 * mm, y + 4 * mm)
         y -= 6 * mm
         c.setFillColor(BLEU)
-        c.setFont("Helvetica-Bold", 17)
+        c.setFont(GRAS, 17)
         c.drawCentredString(largeur / 2, y, f"{n}. {intitule}" if len(etapes) > 1 else intitule)
         y -= 4 * mm + cote
         renderPDF.draw(_dessin(contenu, cote), c, (largeur - cote) / 2, y)
@@ -100,13 +102,13 @@ def feuille(ship_name: str | None, url: str, url_autre: str | None,
         for k, ligne in enumerate(lignes):
             # Le mot de passe en noir lui aussi : c'est lui qu'on recopie.
             c.setFillColor(ENCRE if k == 0 or ligne.startswith("Mot de passe") else GRIS)
-            c.setFont("Helvetica-Bold" if k == 0 else "Helvetica", 13 if k == 0 else 12)
+            c.setFont(GRAS if k == 0 else SANS, 13 if k == 0 else 12)
             c.drawCentredString(largeur / 2, y, ligne)
             y -= 6 * mm
         y -= 6 * mm
 
     c.setFillColor(GRIS)
-    c.setFont("Helvetica-Oblique", 9)
+    c.setFont(ITALIQUE, 9)
     c.drawCentredString(largeur / 2, 15 * mm,
                         "Astuce : dans Safari, « Partager › Sur l'écran d'accueil » garde NautiBook à portée de doigt.")
     c.showPage()
