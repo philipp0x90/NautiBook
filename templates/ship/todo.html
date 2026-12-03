@@ -20,7 +20,7 @@
 {% set done = items | selectattr('status', '==', 'Terminé') | list %}
 
 {% if pending %}
-<h3 style="margin:0 0 8px;font-size:14px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">À faire ({{ pending|length }})</h3>
+<h3 style="margin:0 0 8px;font-size:16px;font-weight:700;color:var(--titre);font-variant:small-caps;text-transform:none;letter-spacing:.5px">À faire ({{ pending|length }})</h3>
 <div style="display:grid;gap:8px;margin-bottom:24px">
     {% for item in pending %}
     <div class="todo-row">
@@ -76,7 +76,7 @@
 
 {% if done %}
 <details {{ 'open' if not pending else '' }}>
-    <summary style="cursor:pointer;font-size:14px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;list-style:none;display:flex;align-items:center;gap:8px">
+    <summary style="cursor:pointer;font-size:16px;font-weight:700;color:var(--titre);font-variant:small-caps;text-transform:none;letter-spacing:.5px;margin-bottom:8px;list-style:none;display:flex;align-items:center;gap:8px">
         <span>▶</span> Terminées ({{ done|length }})
     </summary>
     <div style="display:grid;gap:6px;margin-top:8px">

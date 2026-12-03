@@ -54,6 +54,7 @@
         :root {
             --max-width: 1280px;
             --muted: #6b7280;
+            --titre: #4a5568;   /* titres de carte : gris ardoise, entre le texte et --muted (03/12/2026) */
             --accent: #2b79c6;
             --accent-dark: #1b5fa3;
             --bg: #f0f4f8;
@@ -446,8 +447,14 @@
                       padding: 10px 16px; background: #f7fbfd; border-bottom: 1px solid #dde5ee;
                       cursor: pointer; user-select: none; transition: background .15s; }
         .carte-tete:hover { background: #e8f2fb; }
+        /* Titres de carte, partout (03/12/2026, choix de l'utilisateur) :
+           petites capitales 16 px en gris ardoise (--titre, moins dur que le
+           noir), celles de .carte-titre — à la place des capitales grises
+           espacées de 12-13 px. Chaque page les pose dans ses propres règles
+           (« font-variant: small-caps ») ; un nouveau titre de carte reprend
+           ces mêmes valeurs. */
         .carte-titre { grid-column: 2; display: inline-flex; align-items: center; gap: 8px; font-weight: 700;
-                       font-size: 16px; font-variant: small-caps; letter-spacing: .5px; transition: color .15s; }
+                       color: var(--titre); font-size: 16px; font-variant: small-caps; letter-spacing: .5px; transition: color .15s; }
         .carte-chevron { width: 16px; height: 16px; color: var(--muted); transition: transform .25s, color .15s; }
         .carte-tete.ouverte .carte-chevron { transform: rotate(180deg); }
         .carte-tete:hover .carte-titre, .carte-tete:hover .carte-chevron { color: var(--accent); }

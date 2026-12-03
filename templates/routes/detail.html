@@ -43,14 +43,31 @@
     .journal { background: var(--card); border: 1px solid #dde5ee; border-radius: 8px; padding: 14px 16px; margin: 16px 0; }
     .journal h4 { margin: 0 0 10px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px;
                   display: flex; align-items: center; }
-    /* « + Ajouter une note » et « + Nouvelle tâche » au format des boutons de
+    /* « + Nouvelle tâche » au format des boutons de
        bas de fiche, 40 px (30/11/2026) : ils étaient minuscules. */
-    .journal h4 .btn { margin-left: auto; text-transform: none; letter-spacing: 0; }
+    /* Titre centré, la mention du PDF centrée dessous (03/12/2026). */
+    /* Même police que l'en-tête de la carte juste au-dessus (.carte-titre) :
+       petites capitales 16 px en gris ardoise (--titre), comme tous les
+       titres de carte. */
+    .journal h4.j-titre { justify-content: center; margin-bottom: 2px; color: var(--titre);
+                          font-size: 16px; font-weight: 700; font-variant: small-caps; text-transform: none; letter-spacing: .5px; }
+    .j-pdf { text-align: center; font-size: 12px; font-style: italic; color: var(--muted); margin-bottom: 10px; }
+    /* Sous-titres des deux sortes de notes, au style de l'ancien « Notes ». */
+    .j-sous-titre, .j-notes-titre { font-size: 12px; font-weight: 700; color: var(--muted); }
+    .j-sous-titre { display: flex; align-items: center; gap: 10px; min-height: 30px; margin-bottom: 2px; }
+    .j-notes-titre span { font-weight: 400; font-style: italic; }
+    /* « + Note sur une ligne » : discret, à droite de son sous-titre (il
+       était un gros bouton jaune, « + Ajouter une note », jusqu'au 03/12/2026). */
+    .j-bouton-ajout { margin-left: auto; border: 1px solid #cfe3ef; background: #f0f8fc; color: var(--accent);
+                      border-radius: 8px; padding: 5px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .j-bouton-ajout:hover { background: #e1f1f9; }
+    .j-heure { color: inherit; text-decoration: none; border-bottom: 1px dotted #9aa8b6; }
+    .j-heure:hover { color: var(--accent); border-bottom-color: var(--accent); }
     .bouton-carte { height: 40px; padding: 0 18px; box-sizing: border-box; display: inline-flex;
                     align-items: center; font-size: 14px; }
     .journal [hidden] { display: none !important; }
     .j-notes { background: #f7fafc; border-radius: 8px; padding: 10px 12px; margin-top: 8px; }
-    .j-notes-titre { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .j-notes-titre { margin-bottom: 4px; }
     /* Colonne de l'heure de la largeur de celle du tableau (--col-heure), la
        date d'un changement de jour y tient sur une ligne ; la position
        visuelle éventuelle passe à la ligne dessous, en petit. */
@@ -166,7 +183,7 @@
 
     .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
     .bottom-panel { background: var(--card); border: 1px solid #dde5ee; border-radius: 8px; padding: 14px; }
-    .bottom-panel h4 { margin: 0 0 10px; font-size: 13px; font-weight: 700; text-align: center; border-bottom: 1px solid #dde5ee; padding-bottom: 6px; }
+    .bottom-panel h4 { margin: 0 0 10px; text-align: center; border-bottom: 1px solid #dde5ee; padding-bottom: 6px; font-size: 16px; font-weight: 700; color: var(--titre); font-variant: small-caps; text-transform: none; letter-spacing: .5px; }
 
     /* Ligne de tâche cliquable (rowLink) : le survol montre qu'elle mène
        quelque part, comme les lignes du journal. */
@@ -348,7 +365,7 @@
                     {# rowLink ignore les clics tombés sur un élément interactif,
                        donc le champ « position visuelle » reste éditable en place. #}
                     {% set jour_change = ln.timestamp and not loop.first and (loop.previtem.timestamp or '')[:10] != ln.timestamp[:10] %}
-                    <tbody class="log-line{{ ' jour-change' if jour_change else '' }}">
+                    <tbody class="log-line{{ ' jour-change' if jour_change else '' }}" id="ligne-{{ ln.id }}">
                     <tr class="row-top" title="Modifier cette ligne"
                         onclick="rowLink(event, '/logbook/{{ ln.id }}/edit')">
                         <td class="time-cell" rowspan="2">
@@ -632,13 +649,20 @@ function buildMap() {
 </form>
 {% endmacro %}
 <section class="journal" id="journal">
-    <h4>Journal
+    {# Clarifié le 03/12/2026 : deux sortes de notes, chacune titrée — celles
+       des lignes du journal (horodatées, l'heure mène à la ligne du tableau)
+       et celle de toute la route. Toutes deux passent telles quelles dans le
+       PDF du journal de bord (pdf_journal.py), d'où la mention du titre. #}
+    <h4 class="j-titre">Journal et notes</h4>
+    <div class="j-pdf">publiés dans le journal de bord</div>
+
+    <div class="j-sous-titre">Notes des lignes du journal
         {% if blank_lines %}
-        <button type="button" class="btn btn-yellow bouton-carte j-bouton-ajout"
+        <button type="button" class="j-bouton-ajout"
                 onclick="document.getElementById('j-ajout').hidden = false; document.querySelector('#j-ajout textarea').focus(); this.hidden = true">
-            + Ajouter une note</button>
+            + Note sur une ligne</button>
         {% endif %}
-    </h4>
+    </div>
 
     {% if blank_lines %}
     {# Une note se rattache à une ligne : par défaut la dernière qui n'en a
@@ -664,24 +688,22 @@ function buildMap() {
     {% for ln in notes_lines %}
     {% set jour_change = ln.timestamp and not loop.first and (loop.previtem.timestamp or '')[:10] != ln.timestamp[:10] %}
     <div class="j-entree">
-        <div class="j-quand">{{ ln.timestamp[11:16] if ln.timestamp else '—' }}
+        <div class="j-quand"><a href="/logbook/{{ ln.id }}/edit" class="j-heure" data-ligne="{{ ln.id }}"
+               title="Voir cette ligne dans le tableau">{{ ln.timestamp[11:16] if ln.timestamp else '—' }}</a>
             {% if jour_change %}<span class="time-date">{{ ln.timestamp | jourmois }}</span>{% endif %}
-            {% if ln.visual_pos %}<span>{{ ln.visual_pos }}</span>{% endif %}</div>
+            {% if ln.visual_pos %}<span title="Position visuelle">📍 {{ ln.visual_pos }}</span>{% endif %}</div>
         {{ texte_journal('/logbook/' ~ ln.id ~ '/field/notes', ln.notes, '') }}
     </div>
     {% endfor %}
     {% if not notes_lines and lines %}
-    <div class="meta" style="padding-top:8px">Aucune note sur les lignes de cette route.</div>
+    <div class="meta" style="padding:4px 0 8px">Aucune note sur les lignes de cette route.</div>
     {% endif %}
 
     <div class="j-notes">
-        <div class="j-notes-titre">Notes</div>
+        <div class="j-notes-titre">Notes de la route <span>— une note générale sur toute l'étape</span></div>
         {{ texte_journal('/routes/' ~ route.id ~ '/field/notes', route.notes,
                          "Notes libres — cliquer pour écrire…") }}
     </div>
-    {# Le Journal et les Notes passent tels quels dans le PDF du journal de
-       bord (pdf_journal.py) : rappel demandé par l'utilisateur, 03/12/2026. #}
-    <p style="margin:8px 0 0;font-size:13px;font-style:italic;color:var(--muted);text-align:center">Attention : Journal et Notes font partie de la version officielle du journal de bord.</p>
 </section>
 
 {# « Ce jour-là dans le carnet… » : le carnet de voyage de la croisière, ouvert au jour du départ de
@@ -739,6 +761,19 @@ function buildMap() {
     droite.addEventListener('click', () => defile.scrollBy({ left: pas(), behavior: 'smooth' }));
     bas.addEventListener('click', () => defile.scrollTo({ top: defile.scrollHeight, behavior: 'smooth' }));
 })();
+
+// Journal : l'heure d'une note mène à sa ligne dans le tableau, centrée et
+// surlignée un instant ; sans tableau (ligne introuvable), à sa fiche.
+document.querySelectorAll('.j-heure').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+        const ligne = document.getElementById('ligne-' + a.dataset.ligne);
+        if (!ligne) return;
+        e.preventDefault();
+        ligne.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        ligne.querySelectorAll('tr').forEach(function (tr) { tr.classList.add('ligne-retrouvee'); });
+        setTimeout(function () { ligne.querySelectorAll('tr').forEach(function (tr) { tr.classList.remove('ligne-retrouvee'); }); }, 1800);
+    });
+});
 
 // Journal : chaque texte grandit avec son contenu et s'enregistre quand on le
 // quitte, s'il a changé. Échap remet le texte d'origine.

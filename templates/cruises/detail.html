@@ -93,8 +93,7 @@
     /* « Équipage » en titre, centré ; dessous, le choix de la personne puis
        « Embarquer ». */
     .equipage-tete-ligne { margin: 0 0 10px; }
-    .equipage-tete-ligne .equipage-titre { margin: 0 0 10px; text-align: center; font-size: 18px; font-weight: 700;
-                                           color: inherit; text-transform: none; letter-spacing: 0; }
+    .equipage-tete-ligne .equipage-titre { margin: 0 0 10px; text-align: center; font-size: 16px; font-weight: 700; color: var(--titre); font-variant: small-caps; text-transform: none; letter-spacing: .5px; }
     .equipage-embarquer { display: flex; align-items: center; gap: 10px; }
     /* Menu et bouton de même hauteur (40 px, 48 au téléphone) : l'apparence
        native du menu est retirée, Safari n'en réglant pas la hauteur. */
@@ -103,7 +102,7 @@
         -webkit-appearance: none; appearance: none;
         background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23556' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center / 12px 8px; }
     .equipage-embarquer .embarquer { height: 40px; padding: 0 18px; white-space: nowrap; font-size: 15px; }
-    .equipage-titre { margin: 0 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .equipage-titre { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--titre); font-variant: small-caps; text-transform: none; letter-spacing: .5px; }
     .equipage-titre span { font-weight: 400; letter-spacing: 0; }
     /* Colonnes : équipier (prend l'espace libre ; le badge Skipper à côté du
        nom), « Skipper » ou « Nommer skipper », embarquement, débarquement,
@@ -689,7 +688,7 @@ function buildCruiseMap() {
 {# Escales #}
 {% if stopovers %}
 <div class="card" style="margin-bottom:16px;padding:14px">
-    <h4 style="margin:0 0 10px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Escales</h4>
+    <h4 style="margin:0 0 10px;font-size:16px;font-weight:700;color:var(--titre);font-variant:small-caps;text-transform:none;letter-spacing:.5px">Escales</h4>
     <div style="display:grid;gap:6px">
         {% for s in stopovers %}
         <div style="display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 0;border-bottom:1px solid #edf2f7">
@@ -721,7 +720,7 @@ function buildCruiseMap() {
    estimé du gasoil. Les chiffres viennent de _cruise_recap (main.py). #}
 {% set conso = recap.consumption.value %}
 <div class="card" id="recapitulatif" style="margin-bottom:16px;padding:14px;scroll-margin-top:20px">
-    <h4 style="margin:0 0 10px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Récapitulatif</h4>
+    <h4 style="margin:0 0 10px;font-size:16px;font-weight:700;color:var(--titre);font-variant:small-caps;text-transform:none;letter-spacing:.5px">Récapitulatif</h4>
     <table class="recap">
         <thead>
             <tr><th></th><th>Départ</th><th>Arrivée</th><th></th></tr>
@@ -770,7 +769,7 @@ function buildCruiseMap() {
    vignette croate, TEPAI grec… — la même fiche que les documents du navire,
    avec leurs dates de validité (_documents_valables.html). #}
 <div class="card" id="documents" style="margin-bottom:16px;padding:14px;scroll-margin-top:20px">
-    <h4 style="margin:0 0 10px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Documents</h4>
+    <h4 style="margin:0 0 10px;font-size:16px;font-weight:700;color:var(--titre);font-variant:small-caps;text-transform:none;letter-spacing:.5px">Documents</h4>
     {% from "_documents_valables.html" import documents_valables with context %}
     {{ documents_valables(cruise_documents, '/cruises/' ~ cruise.id ~ '/documents/new',
                           '/cruises/' ~ cruise.id ~ '/documents', today, soon, doc_max_bytes,

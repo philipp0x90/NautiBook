@@ -262,7 +262,7 @@
 {# Les reçus sont ceux de l'escale (stopover_documents) : montrés ici, ajoutés
    et retirés depuis l'escale. #}
 <section class="card expense-docs" id="documents" style="margin-top:16px">
-    <h3 style="margin:0 0 10px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Reçus de l'escale</h3>
+    <h3 style="margin:0 0 10px;font-size:16px;font-weight:700;color:var(--titre);font-variant:small-caps;text-transform:none;letter-spacing:.5px">Reçus de l'escale</h3>
     {% for d in stopover_docs %}
     <div style="padding:4px 0"><a href="{{ d.path }}" target="_blank" style="font-weight:600;text-decoration:none;color:var(--accent)">📎 {{ d.title }}</a></div>
     {% else %}
