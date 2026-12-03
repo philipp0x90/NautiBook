@@ -971,14 +971,16 @@
                croisière (crew_members n'a pas de ship_id). #}
             <li class="{{ 'active' if active_section == 'crew' else '' }}">
                 <a href="/crew"><svg class="nav-ic" aria-hidden="true"><use href="#nav-equipiers"></use></svg><span class="nav-lib">Équipages</span></a>
-                {# La liste, sa propre fiche (connecté), une nouvelle fiche
-                   (selon le rang) — 26/11/2026. #}
+                {# La liste, sa propre fiche (connecté), l'invitation, une nouvelle
+                   fiche (selon le rang) — 26/11/2026. #}
                 {% set moi_menu = utilisateur(request) %}
                 <div class="dropdown-menu">
                     <a href="/crew">Liste des équipier·ères</a>
                     {% if moi_menu %}<a href="/crew/{{ moi_menu.crew_member_id }}">Ma fiche</a>{% endif %}
-                    {% if voit(request, '/crew/new') %}
                     <hr style="border:none;border-top:1px solid #eee;margin:4px 6px">
+                    {# Les QR codes du wifi et de l'app (03/12/2026). #}
+                    <a href="/crew/invite">Inviter un·e équipier·ère</a>
+                    {% if voit(request, '/crew/new') %}
                     <a href="/crew/new">Nouvel·le équipier·ère</a>
                     {% endif %}
                 </div>

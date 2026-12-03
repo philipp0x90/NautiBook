@@ -20,6 +20,7 @@ import re
 import unicodedata
 import platform
 import shutil
+import ipaddress
 import socket
 import subprocess
 import sys
@@ -38,7 +39,8 @@ import import_diarly
 import backup
 import passwords
 import pdf_journal
-from config import get_ikommunicate_url, get_ikommunicate_host, save_config, is_configured, get_recent_hosts, remember_host, forget_host
+import invitation
+from config import get_ikommunicate_url, get_ikommunicate_host, save_config, is_configured, get_recent_hosts, remember_host, forget_host, get_wifi
 
 # NAUTIBOOK_DB : une autre base que logbook.db, pour regarder une copie dans
 # l'app sans toucher la vraie (essai d'un import, par exemple) :
@@ -4899,6 +4901,101 @@ async def create_crew(
     return RedirectResponse(url="/crew", status_code=303)
 
 
+# ── Inviter un équipier ──
+# Deux QR codes plutôt qu'une adresse dictée (03/12/2026) : le wifi du bord
+# (config.yaml, Réglages) puis l'adresse de NautiBook. Déclarée avant
+# /crew/{crew_id}. Le wifi ne s'affiche qu'à qui est connecté : le Mousse
+# anonyme peut venir d'ailleurs que du bord (Tailscale).
+
+def _ip_locale() -> Optional[str]:
+    """L'IPv4 de cette machine sur le réseau local (pas Tailscale, pas la
+    boucle locale), ou None. Bloquant : appelé dans un thread."""
+    candidats = []
+    try:   # Linux (le Pi) : toutes ses adresses
+        sortie = subprocess.run(["hostname", "-I"], capture_output=True, text=True, timeout=3).stdout
+        candidats += sortie.split()
+    except Exception:
+        pass
+    try:   # ailleurs (le Mac) : celle de la route par défaut, sans rien envoyer
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("10.255.255.255", 1))
+            candidats.append(s.getsockname()[0])
+    except Exception:
+        pass
+    for c in candidats:
+        try:
+            ip = ipaddress.ip_address(c)
+        except ValueError:
+            continue
+        # is_private exclut déjà l'espace partagé 100.64/10 de Tailscale.
+        if ip.version == 4 and ip.is_private and not ip.is_loopback and not ip.is_link_local:
+            return c
+    return None
+
+
+_adresses_cache: dict = {}
+
+
+def _adresses_invitation(hote: str, port: Optional[int]) -> tuple[str, Optional[str]]:
+    """L'adresse du QR code, et l'autre forme (nom .local ou IP) à montrer en
+    petit. L'adresse par laquelle on consulte la page, si elle est du réseau
+    local : elle marche, sur ce réseau, à cet instant. Sinon (localhost,
+    Tailscale), celle de la machine sur le réseau local, son nom .local
+    d'abord. Le nom est celui qu'Avahi annonce vraiment (il a pu glisser vers
+    nautibook-2) ; gardé cinq minutes, mDNS pouvant attendre 1,5 s."""
+    suffixe = f":{port}" if port and port != 80 else ""
+    if time.monotonic() - _adresses_cache.get("quand", -1e9) > 300:
+        ip = _ip_locale()
+        nom = mdns_name(ip) if ip else None
+        _adresses_cache.update(quand=time.monotonic(), ip=ip, nom=nom)
+    ip, nom = _adresses_cache["ip"], _adresses_cache["nom"]
+    try:
+        hote_ip = ipaddress.ip_address(hote)
+        locale = hote_ip.is_private and not hote_ip.is_loopback
+    except ValueError:
+        hote_ip, locale = None, hote.endswith(".local")
+    if locale:
+        principale = hote
+        autre = ip if hote_ip is None else nom
+    else:
+        principale, autre = (nom, ip) if nom else (ip or hote, None)
+    url = lambda h: f"http://{h}{suffixe}" if h else None
+    return url(principale), (url(autre) if autre and autre != principale else None)
+
+
+async def _invitation(request: Request) -> dict:
+    url, url_autre = await asyncio.to_thread(_adresses_invitation, request.url.hostname or "localhost",
+                                             request.url.port)
+    async with connect() as db:
+        db.row_factory = aiosqlite.Row
+        ship = await _fetch_ship(db, get_current_ship_id(request))
+    wifi = get_wifi() if _template_user(request) else None
+    return {"ship": dict(ship) if ship else None, "url": url, "url_autre": url_autre, "wifi": wifi}
+
+
+@app.get("/crew/invite", response_class=HTMLResponse)
+async def crew_invite(request: Request):
+    inv = await _invitation(request)
+    return templates.TemplateResponse("crew/invite.html", {
+        "request": request, "active_section": "crew", "current_ship": inv["ship"],
+        "url": inv["url"], "url_autre": inv["url_autre"], "wifi": inv["wifi"],
+        "connecte": bool(_template_user(request)),
+        "qr_url": invitation.qr_svg(inv["url"]),
+        "qr_wifi": invitation.qr_svg(invitation.wifi_payload(inv["wifi"]["ssid"], inv["wifi"]["password"]))
+                   if inv["wifi"] else None,
+    })
+
+
+@app.get("/crew/invite/feuille.pdf")
+async def crew_invite_pdf(request: Request):
+    inv = await _invitation(request)
+    contenu = await asyncio.to_thread(invitation.feuille, (inv["ship"] or {}).get("name"),
+                                      inv["url"], inv["url_autre"], inv["wifi"])
+    return Response(contenu, media_type="application/pdf", headers={
+        "Content-Disposition": "inline; filename=\"NautiBook - Bienvenue a bord.pdf\"",
+        "Cache-Control": "private, no-store"})
+
+
 @app.get("/crew/{crew_id}", response_class=HTMLResponse)
 async def crew_detail(request: Request, crew_id: int):
     async with connect() as db:
@@ -9415,6 +9512,7 @@ async def settings_form(
             "sauvegarde_message": message_sauvegarde,
             "copies": copies,
             "copies_erreur": copies_erreur,
+            "wifi": get_wifi() or {},
             "signalk": signalk if signalk in ("ok", "erreur") else "",
             "signalk_message": message_signalk,
         },
@@ -9456,6 +9554,18 @@ async def _remember_signalk():
     host = get_ikommunicate_host()
     if host:
         remember_host(await asyncio.to_thread(_signalk_entry, host))
+
+
+@app.post("/settings/wifi")
+async def settings_wifi(
+    request: Request,
+    wifi_ssid: Optional[str] = Form(None),
+    wifi_password: Optional[str] = Form(None),
+):
+    """Le wifi du bord, pour le QR code de la page Inviter un équipier. Le
+    mot de passe est gardé tel quel : des espaces peuvent en faire partie."""
+    save_config({"wifi_ssid": (wifi_ssid or "").strip(), "wifi_password": wifi_password or ""})
+    return RedirectResponse(url="/settings#wifi", status_code=303)
 
 
 @app.post("/settings/signalk-forget")

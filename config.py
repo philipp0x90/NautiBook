@@ -88,3 +88,17 @@ def remember_host(entry: dict):
 
 def forget_host(address: str):
     save_config({"signalk_recent": [e for e in get_recent_hosts() if e.get("address") != address]})
+
+
+# ── Wifi du bord ──
+# Pour le QR code « Rejoindre le wifi du bord » de la page Inviter un
+# équipier. Dans config.yaml, propre à la machine comme SignalK : c'est le
+# réseau autour du Pi, pas une donnée d'un navire de la base.
+def get_wifi() -> dict | None:
+    """{ssid, password} ou None quand le nom du réseau n'est pas renseigné.
+    Un mot de passe vide : réseau ouvert."""
+    cfg = load_config()
+    ssid = (cfg.get("wifi_ssid") or "").strip()
+    if not ssid:
+        return None
+    return {"ssid": ssid, "password": cfg.get("wifi_password") or ""}

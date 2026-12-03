@@ -249,6 +249,29 @@
             </div>
         </form>
     </div>
+
+    {# Le wifi du bord : le QR code « Rejoindre le wifi » de la page Inviter
+       un·e équipier·ère (/crew/invite). Dans config.yaml, comme SignalK. #}
+    <div class="settings-section" id="wifi">
+        <div class="settings-section-title">Wifi du bord</div>
+        <div class="settings-section-desc">Pour le QR code qui fait rejoindre le réseau aux équipier·ères
+            (<a href="/crew/invite">Inviter un·e équipier·ère</a>). Sans mot de passe, le réseau est donné comme ouvert.</div>
+        <form method="post" action="/settings/wifi">
+            <div class="field">
+                <label for="wifi_ssid">Nom du réseau</label>
+                <input type="text" id="wifi_ssid" name="wifi_ssid" value="{{ wifi.ssid or '' }}"
+                       autocomplete="off" autocapitalize="off" spellcheck="false">
+            </div>
+            <div class="field">
+                <label for="wifi_password">Mot de passe</label>
+                <input type="text" id="wifi_password" name="wifi_password" value="{{ wifi.password or '' }}"
+                       autocomplete="off" autocapitalize="off" spellcheck="false">
+            </div>
+            <div class="settings-actions">
+                <button type="submit" class="btn-save">Enregistrer</button>
+            </div>
+        </form>
+    </div>
 </div>
 {% endblock %}
 
