@@ -327,19 +327,30 @@
         }
         .mdp-oeil:hover, .mdp-oeil[aria-pressed=true] { color: var(--accent); }
         .mdp-oeil svg { width: 18px; height: 18px; }
-        /* Champ date encore vide : Safari y affiche la date du jour en gris
-           comme indication, mais laisse les « / » en noir, et Chrome montre
-           jj/mm/aaaa en noir. Tout en gris, séparateurs compris — le gris
-           « darkgray » (#a9a9a9) que Safari donne lui-même aux chiffres. La
-           classe date-vide est posée par marquerDatesVides(), plus bas : CSS
-           seul ne sait pas qu'un champ date est vide. */
-        input.date-vide::-webkit-datetime-edit-text,
-        input.date-vide::-webkit-datetime-edit-day-field,
-        input.date-vide::-webkit-datetime-edit-month-field,
-        input.date-vide::-webkit-datetime-edit-year-field,
-        input.date-vide::-webkit-datetime-edit-hour-field,
-        input.date-vide::-webkit-datetime-edit-minute-field,
-        input.date-vide::-webkit-datetime-edit-ampm-field { color: #a9a9a9; }
+        /* Champ date encore vide : Safari y affiche la date du jour, qui passe
+           pour une date saisie (une expiration de pièce d'identité « au
+           03/12/2026 » qui n'existait pas, 03/12/2026). Rien d'écrit tant qu'on
+           n'y touche pas ; au focus, le gris « darkgray » (#a9a9a9) que Safari
+           donne lui-même aux chiffres, séparateurs compris. La classe date-vide
+           est posée par marquerDatesVides(), plus bas : CSS seul ne sait pas
+           qu'un champ date est vide. */
+        input.date-vide:not(:focus),
+        input.date-vide:not(:focus)::-webkit-datetime-edit,
+        input.date-vide:not(:focus)::-webkit-datetime-edit-fields-wrapper,
+        input.date-vide:not(:focus)::-webkit-datetime-edit-text,
+        input.date-vide:not(:focus)::-webkit-datetime-edit-day-field,
+        input.date-vide:not(:focus)::-webkit-datetime-edit-month-field,
+        input.date-vide:not(:focus)::-webkit-datetime-edit-year-field,
+        input.date-vide:not(:focus)::-webkit-datetime-edit-hour-field,
+        input.date-vide:not(:focus)::-webkit-datetime-edit-minute-field,
+        input.date-vide:not(:focus)::-webkit-datetime-edit-ampm-field { color: transparent; -webkit-text-fill-color: transparent; }
+        input.date-vide:focus::-webkit-datetime-edit-text,
+        input.date-vide:focus::-webkit-datetime-edit-day-field,
+        input.date-vide:focus::-webkit-datetime-edit-month-field,
+        input.date-vide:focus::-webkit-datetime-edit-year-field,
+        input.date-vide:focus::-webkit-datetime-edit-hour-field,
+        input.date-vide:focus::-webkit-datetime-edit-minute-field,
+        input.date-vide:focus::-webkit-datetime-edit-ampm-field { color: #a9a9a9; }
         /* Une seule taille de bouton oblong dans toute l'appli (l'ancienne petite,
            celle de la page route). */
         /* Fiche précédente / suivante : ‹ › de part et d'autre d'un nom.
