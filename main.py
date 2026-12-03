@@ -7386,6 +7386,22 @@ async def route_set_field(route_id: int, field: str, value: Optional[str] = Form
     return RedirectResponse(url=f"/routes/{route_id}" + ("#journal" if field == "notes" else ""), status_code=303)
 
 
+@app.post("/routes/{route_id}/jour")
+async def route_set_jour(route_id: int, value: Optional[str] = Form(None)):
+    """Route d'un seul jour : la date affichée une fois (page route) déplace
+    départ et arrivée ensemble, chacun gardant son heure (03/12/2026)."""
+    value = (value or "").strip()
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return RedirectResponse(url=f"/routes/{route_id}", status_code=303)
+    async with connect() as db:
+        await db.execute(
+            "UPDATE routes SET start_time = CASE WHEN start_time IS NULL THEN NULL ELSE ? || substr(start_time, 11) END, "
+            "end_time = CASE WHEN end_time IS NULL THEN NULL ELSE ? || substr(end_time, 11) END WHERE id = ?",
+            (value, value, route_id))
+        await db.commit()
+    return RedirectResponse(url=f"/routes/{route_id}", status_code=303)
+
+
 @app.post("/routes/{route_id}/delete")
 async def delete_route(route_id: int):
     async with connect() as db:

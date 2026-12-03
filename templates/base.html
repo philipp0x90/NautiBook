@@ -797,6 +797,11 @@
         .bornes-compact .bornes-cote { padding: 6px 14px; }
         .bornes-compact .bornes-edit { height: 24px; }
         .bornes-groupe { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+        /* Route d'un seul jour : tout sur une ligne, centrée (03/12/2026). */
+        .bornes-une-ligne { grid-template-columns: 1fr; }
+        .bornes-une-ligne .bornes-cote { justify-content: center; gap: 2px 8px; }
+        .bornes-point { color: var(--muted); font-weight: 700; }
+        .bornes-date.bornes-heure { width: 4.4em; }
         /* Pages route et croisière : sous chaque titre (« Départ », « Arrivée »),
            la date et le lieu centrés sur lui. */
         .bornes-centre .bornes-cote, .bornes-centre .bornes-arrivee { justify-content: center; }

@@ -58,7 +58,16 @@
     .j-sous-titre span { font-weight: 400; font-style: italic; }
     /* « + Note sur une ligne » : discret, à droite de son sous-titre (il
        était un gros bouton jaune, « + Ajouter une note », jusqu'au 03/12/2026). */
-    .j-bouton-ajout { margin-left: auto; border: 1px solid #cfe3ef; background: #f0f8fc; color: var(--accent);
+    .j-tete { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 10px; margin-bottom: 10px; }
+    .j-tete-texte { grid-column: 2; }
+    .j-tete .j-bouton-ajout { grid-column: 3; justify-self: end; }
+    .j-tete .j-pdf { margin-bottom: 0; }
+    @media (max-width: 600px) {
+        .j-tete { display: flex; justify-content: space-between; }
+        .j-tete .j-titre { justify-content: flex-start; }
+        .j-tete .j-pdf { text-align: left; }
+    }
+    .j-bouton-ajout { margin-left: auto; white-space: nowrap; flex-shrink: 0; border: 1px solid #cfe3ef; background: #f0f8fc; color: var(--accent);
                       border-radius: 8px; padding: 5px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
     .j-bouton-ajout:hover { background: #e1f1f9; }
     .bouton-carte { height: 40px; padding: 0 18px; box-sizing: border-box; display: inline-flex;
@@ -149,7 +158,7 @@
         .log-table col.c-mer { width: 8%; }
         .log-table col.c-voiles { width: 12%; }
         .log-table col.c-loch { width: 9%; }
-        .log-table col.c-prof { width: 6%; }
+        .log-table col.c-prof { width: 8%; }   /* « -31.8 m » en entier (6 % le coupait, 03/12/2026) ; pris sur la position visuelle */
         .log-table col.c-pos { width: 11%; }
         /* c-visu : le reste de la largeur (environ 15 %). */
     }
@@ -246,7 +255,23 @@
     /* Lien vers la croisière, à gauche du nom de la route. */
     /* 18 px : en 14, le nom de la croisière se perdait sous celui de la
        route (28/11/2026). */
-    .route-croisiere { font-size: 18px; font-weight: 700; display: inline-block; padding: 4px 0; color: var(--accent); text-decoration: none;
+    .route-tete { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 2px 14px; margin-bottom: 10px; }
+    .route-tete-croisiere { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+    .route-tete-nom { text-align: center; }
+    .route-tete-droite { justify-self: end; }
+    .route-en-cours { font-size: 12px; font-style: italic; color: var(--muted); padding-left: 1.1em; }
+    @media (max-width: 600px) {
+        .route-tete-croisiere { grid-column: 1 / -1; grid-row: 1; flex-direction: row; justify-content: center; align-items: baseline; gap: 8px; }
+        .route-tete-nom { grid-column: 2; grid-row: 2; }
+        .route-tete-droite { grid-column: 3; grid-row: 2; }
+        .route-en-cours { padding-left: 0; }
+    }
+    /* Le nom de la croisière : petites capitales gris ardoise des titres de
+       carte, le ‹ en bleu pour dire le lien. */
+    .route-croisiere .chevron { color: var(--accent); }
+    .route-croisiere:hover, .route-croisiere:hover .chevron { color: var(--accent); }
+    .route-croisiere { font-size: 16px; font-weight: 700; font-variant: small-caps; letter-spacing: .5px; color: var(--titre);
+                       display: inline-block; padding: 0; text-decoration: none; max-width: 100%;
                        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
     .route-croisiere:hover { text-decoration: underline; }
 </style>
@@ -260,17 +285,22 @@
    la colonne de gauche, qui porte le bouton précédent et « Croisière en cours ».
    Le lien de la croisière est sur une seconde rangée : les mentions des côtés
    se centrent ainsi sur le cadre du nom seul, pas sur le cadre et le lien. #}
-<div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:3px 10px;margin-bottom:14px">
-    <div style="display:flex;align-items:center;gap:12px;min-width:0">
-        {% if is_current %}
-        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted)">Croisière en cours</div>
+{# Compacté le 03/12/2026 : la croisière à gauche, sur la ligne du nom de
+   la route, en petites capitales (titres de carte) — la hiérarchie se lit de
+   gauche à droite —, « en cours » dessous ; marges resserrées. Sur
+   téléphone (≤ 600 px), pas la place : elle passe au-dessus du nom, centrée. #}
+<div class="route-tete">
+    <div class="route-tete-croisiere">
+        {% if route.cruise_id %}
+        <a href="/cruises/{{ route.cruise_id }}" class="route-croisiere" title="Ouvrir la croisière"><span class="chevron">‹</span> {{ route.cruise_name or 'Croisière' }}</a>
+        {% if is_current %}<span class="route-en-cours">en cours</span>{% endif %}
         {% endif %}
     </div>
 
-    <div style="text-align:center">
+    <div class="route-tete-nom">
         {# ‹ › : routes précédente et suivante, dans le cadre du nom, en bleu,
            à sa taille. #}
-        <div class="fleches-bleues" style="font-size:18px;font-weight:700;border:2px solid #dde5ee;border-radius:8px;padding:8px 20px">
+        <div class="fleches-bleues" style="font-size:18px;font-weight:700;border:2px solid #dde5ee;border-radius:8px;padding:5px 18px">
             {% if prev_route %}<a href="/routes/{{ prev_route.id }}" title="Route précédente">‹</a>{% else %}<span class="eteint">‹</span>{% endif %}
             <span>
             {# Même forme courte que dans le tableau de la page croisière. Plus de
@@ -286,7 +316,7 @@
         </div>
     </div>
 
-    <div style="justify-self:end">
+    <div class="route-tete-droite">
     {# « + Nouvelle route » n'est plus ici : il prend la place de « Arrivée
        de la route », sous le tableau, une fois la route terminée. #}
     {# Sans route suivante, la mention, dans la typographie de « Croisière en
@@ -299,21 +329,39 @@
     </div>
     {% endif %}
     </div>
-
-    {# La croisière de la route, centrée sous son nom : un clic y ramène,
-       que la croisière soit en cours ou passée. #}
-    {% if route.cruise_id %}
-    <div style="grid-column:2;text-align:center"><a href="/cruises/{{ route.cruise_id }}" class="route-croisiere"
-       title="Ouvrir la croisière">‹ {{ route.cruise_name or 'Croisière' }}</a></div>
-    {% endif %}
 </div>
 
 {# ── Départ / Arrivée ── modifiables sur place, comme sur la page croisière. #}
-{% from "_bornes.html" import champ_date, champ_lieu %}
+{% from "_bornes.html" import champ_date, champ_lieu, champ_heure %}
 {% if request.query_params.get('erreur') == 'dates' %}
 <div style="background:#fee2e2;color:#991b1b;border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:10px">
     Date non enregistrée : l'arrivée ne peut pas précéder le départ.</div>
 {% endif %}
+{# Route d'un seul jour (départ et arrivée le même jour) : une seule ligne,
+   la date une fois — « vendredi 10/07/2026 · Départ 09:31 de Sibenik ·
+   Arrivée 11:50 à Skradin » (03/12/2026). Changer la date y déplace départ
+   et arrivée ensemble (/routes/{id}/jour) ; les heures se changent seules.
+   Sinon, les deux côtés habituels. #}
+{% set meme_jour = route.start_time and route.end_time and route.start_time[:10] == route.end_time[:10] %}
+{% if meme_jour %}
+<div class="bornes bornes-une-ligne bornes-compact" style="margin-bottom:12px">
+    <div class="bornes-cote">
+        {{ champ_date('/routes/' ~ route.id ~ '/jour', 'Jour', route.start_time[:10], false, true, effacable=false) }}
+        <span class="bornes-point">·</span>
+        <span class="bornes-groupe">
+            <span class="bornes-label">Départ</span>
+            {{ champ_heure('/routes/' ~ route.id ~ '/field/start_time', 'Départ', route.start_time) }}
+        </span>
+        {{ champ_lieu('/routes/' ~ route.id ~ '/field/departure_location', 'de', route.departure_location, phrase=true) }}
+        <span class="bornes-point">·</span>
+        <span class="bornes-groupe">
+            <span class="bornes-label">Arrivée</span>
+            {{ champ_heure('/routes/' ~ route.id ~ '/field/end_time', 'Arrivée', route.end_time, effacer=true) }}
+        </span>
+        {{ champ_lieu('/routes/' ~ route.id ~ '/field/destination_location', 'à', route.destination_location, phrase=true) }}
+    </div>
+</div>
+{% else %}
 <div class="bornes bornes-centre bornes-compact" style="margin-bottom:12px">
     <div class="bornes-cote">
         {{ champ_date('/routes/' ~ route.id ~ '/field/start_time', 'Départ le', route.start_time, true, false, true, borne_max=route.end_time) }}
@@ -324,6 +372,7 @@
         {{ champ_lieu('/routes/' ~ route.id ~ '/field/destination_location', 'à', route.destination_location, phrase=true) }}
     </div>
 </div>
+{% endif %}
 
 <div class="route-layout">
 
@@ -455,6 +504,65 @@
         <button type="button" class="log-cote log-cote-gauche" hidden aria-label="Colonnes à gauche">‹</button>
         <button type="button" class="log-cote log-cote-droite" hidden aria-label="Autres colonnes à droite">›</button>
         </div>
+
+{# ── Notes de la route ── juste sous le tableau, au-dessus du bandeau
+   « Arrivée… » et du bouton d'escale (03/12/2026) : ce qui ne se rattache à
+   aucun moment (le journal repris de FileMaker à l'import), et l'ajout d'une
+   note à une ligne — les notes des lignes sont dans le tableau.
+   Modification sur place, sans bouton : quitter le texte l'enregistre s'il a
+   changé, Échap remet l'original (script en bas de page). Vider un texte et
+   le quitter le supprime. #}
+{% set blank_lines = lines | rejectattr('notes') | list %}
+{% macro texte_journal(action, valeur, indice) %}
+<form method="POST" action="{{ action }}" class="j-form">
+    <textarea name="value" class="j-texte" rows="1" placeholder="{{ indice }}"
+              title="Cliquer pour modifier — enregistré en quittant le champ">{{ valeur or '' }}</textarea>
+</form>
+{% endmacro %}
+<section class="journal" id="journal">
+    {# Depuis le 03/12/2026, les notes des lignes sont dans le tableau, sous
+       leur ligne (comme dans le PDF) ; ici, la note de toute la route, et
+       l'ajout d'une note à une ligne. Les deux passent telles quelles dans le
+       PDF du journal de bord (pdf_journal.py), d'où la mention du titre. #}
+    {# En-tête : le titre et sa mention centrés, « + Note sur une ligne »
+       dans le coin supérieur droit (03/12/2026). Sur téléphone, le titre et
+       la mention passent dans le coin supérieur gauche, le bouton à droite. #}
+    <div class="j-tete">
+        <div class="j-tete-texte">
+            <h4 class="j-titre">Notes de la route</h4>
+            <div class="j-pdf">publiées dans le journal de bord</div>
+        </div>
+        {% if blank_lines %}
+        <button type="button" class="j-bouton-ajout"
+                onclick="document.getElementById('j-ajout').hidden = false; document.querySelector('#j-ajout textarea').focus(); this.hidden = true">
+            + Note sur une ligne</button>
+        {% endif %}
+    </div>
+
+    {{ texte_journal('/routes/' ~ route.id ~ '/field/notes', route.notes,
+                     "Notes libres — cliquer pour écrire…") }}
+
+    {% if blank_lines %}
+    {# Une note se rattache à une ligne : par défaut la dernière qui n'en a
+       pas encore ; elle apparaît ensuite sous sa ligne, dans le tableau. #}
+    <form method="POST" action="/logbook/note" id="j-ajout" class="j-ajout" hidden>
+        <div class="j-entree">
+            <div class="j-quand">
+                <select name="line_id" aria-label="Ligne à annoter">
+                    {% for ln in blank_lines %}
+                    <option value="{{ ln.id }}" {{ 'selected' if loop.last else '' }}>
+                        {{ ln.timestamp[11:16] if ln.timestamp else '—' }}{% if ln.visual_pos %} · {{ ln.visual_pos }}{% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <textarea name="value" class="j-texte j-edit" rows="2" required placeholder="Note sur cette ligne (enregistrée en quittant le champ)"></textarea>
+            </div>
+        </div>
+    </form>
+    {% endif %}
+</section>
 
         {# Nouvelle ligne + Arrivée ── below table. « Nouvelle ligne », le geste
            principal de la page : un grand bouton jaune qui rappelle depuis
@@ -662,56 +770,6 @@ function buildMap() {
 }
 </script>
 
-{# ── Journal ── sous le tableau, sur toute la largeur. D'abord les notes des
-   lignes dans l'ordre des heures, puis les Notes de la route (ce qui ne se
-   rattache à aucun moment : le journal repris de FileMaker à l'import).
-   Modification sur place, sans bouton : quitter le texte l'enregistre s'il a
-   changé, Échap remet l'original (script en bas de page). Vider un texte et
-   le quitter le supprime. #}
-{% set blank_lines = lines | rejectattr('notes') | list %}
-{% macro texte_journal(action, valeur, indice) %}
-<form method="POST" action="{{ action }}" class="j-form">
-    <textarea name="value" class="j-texte" rows="1" placeholder="{{ indice }}"
-              title="Cliquer pour modifier — enregistré en quittant le champ">{{ valeur or '' }}</textarea>
-</form>
-{% endmacro %}
-<section class="journal" id="journal">
-    {# Depuis le 03/12/2026, les notes des lignes sont dans le tableau, sous
-       leur ligne (comme dans le PDF) ; ici, la note de toute la route, et
-       l'ajout d'une note à une ligne. Les deux passent telles quelles dans le
-       PDF du journal de bord (pdf_journal.py), d'où la mention du titre. #}
-    <h4 class="j-titre">Notes de la route</h4>
-    <div class="j-pdf">publiées dans le journal de bord</div>
-
-    {{ texte_journal('/routes/' ~ route.id ~ '/field/notes', route.notes,
-                     "Notes libres — cliquer pour écrire…") }}
-
-    {% if blank_lines %}
-    <div class="j-sous-titre">
-        <button type="button" class="j-bouton-ajout"
-                onclick="document.getElementById('j-ajout').hidden = false; document.querySelector('#j-ajout textarea').focus(); this.hidden = true">
-            + Note sur une ligne</button>
-    </div>
-    {# Une note se rattache à une ligne : par défaut la dernière qui n'en a
-       pas encore ; elle apparaît ensuite sous sa ligne, dans le tableau. #}
-    <form method="POST" action="/logbook/note" id="j-ajout" class="j-ajout" hidden>
-        <div class="j-entree">
-            <div class="j-quand">
-                <select name="line_id" aria-label="Ligne à annoter">
-                    {% for ln in blank_lines %}
-                    <option value="{{ ln.id }}" {{ 'selected' if loop.last else '' }}>
-                        {{ ln.timestamp[11:16] if ln.timestamp else '—' }}{% if ln.visual_pos %} · {{ ln.visual_pos }}{% endif %}
-                    </option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div>
-                <textarea name="value" class="j-texte j-edit" rows="2" required placeholder="Note sur cette ligne (enregistrée en quittant le champ)"></textarea>
-            </div>
-        </div>
-    </form>
-    {% endif %}
-</section>
 
 {# « Ce jour-là dans le carnet… » : le carnet de voyage de la croisière, ouvert au jour du départ de
    la route (entre la publication précédente et la suivante quand ce jour n'en

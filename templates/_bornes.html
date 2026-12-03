@@ -15,7 +15,7 @@
 {# borne_min / borne_max : l'autre date (le départ pour l'arrivée, l'arrivée
    pour le départ) — le sélecteur n'offre pas une arrivée avant le départ ;
    le serveur le refuse de toute façon (_dates_a_l_envers). #}
-{% macro champ_date(action, label, valeur, avec_heure=false, titre=false, phrase=false, borne_min=none, borne_max=none) %}
+{% macro champ_date(action, label, valeur, avec_heure=false, titre=false, phrase=false, borne_min=none, borne_max=none, effacable=true) %}
 <span class="bornes-groupe">
 {% if not titre %}<span class="bornes-label">{{ label }}{{ '' if phrase else ' :' }}</span>{% endif %}
 {% if valeur %}<span class="bornes-jour">{{ valeur | jourfr }}</span>{% endif %}
@@ -34,7 +34,7 @@
            title="{{ label }} — date" data-envoi-sortie
            onclick="if (this.showPicker) try { this.showPicker(); } catch (e) {}">
     {% endif %}
-    {% if valeur %}
+    {% if valeur and effacable %}
     <button type="button" class="bornes-effacer" title="Effacer"
             onclick="if (confirm('Effacer ?')) { this.form.elements.value.value = ''; this.form.submit(); }">✕</button>
     {% endif %}
@@ -53,4 +53,23 @@
            onchange="this.form.submit()">
 </form>
 </span>
+{% endmacro %}
+
+{# champ_heure : l'heure seule d'un datetime d'une route d'un seul jour (la
+   date est affichée une fois, devant). La case visible est un type="time" ;
+   le champ envoyé (value) reprend la date d'origine et la nouvelle heure,
+   la forme datetime-local que /routes/{id}/field/{champ} attend. effacer : le
+   ✕ qui vide la valeur (l'arrivée : la route se rouvre). #}
+{% macro champ_heure(action, label, valeur, effacer=false) %}
+<form method="POST" action="{{ action }}" class="bornes-form">
+    <input type="hidden" name="value" value="{{ (valeur[:16] | replace(' ', 'T')) if valeur else '' }}">
+    <input type="time" class="bornes-edit bornes-date bornes-heure" value="{{ valeur[11:16] if valeur else '' }}"
+           data-jour="{{ valeur[:10] if valeur else '' }}" title="{{ label }} — heure" data-envoi-sortie
+           oninput="this.form.elements.value.value = this.value ? this.dataset.jour + 'T' + this.value : ''"
+           onclick="if (this.showPicker) try { this.showPicker(); } catch (e) {}">
+    {% if effacer and valeur %}
+    <button type="button" class="bornes-effacer" title="Effacer"
+            onclick="if (confirm('Effacer ?')) { this.form.elements.value.value = ''; this.form.submit(); }">✕</button>
+    {% endif %}
+</form>
 {% endmacro %}
