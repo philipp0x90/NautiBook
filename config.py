@@ -1,3 +1,8 @@
+import re
+import shutil
+import subprocess
+import time
+
 import yaml
 from pathlib import Path
 
@@ -102,3 +107,56 @@ def get_wifi() -> dict | None:
     if not ssid:
         return None
     return {"ssid": ssid, "password": cfg.get("wifi_password") or ""}
+
+
+# Le wifi auquel la machine est connectée, lu par NetworkManager (le Pi,
+# Debian trixie) : le QR code suit le réseau réel sans passer par les
+# Réglages (03/12/2026, après un test sur un autre réseau resté affiché).
+# Le mot de passe n'est lisible que par root : `sudo -n`, le compte pi
+# pouvant sudo sans mot de passe. Rien sur le Mac (pas de nmcli) : le
+# réglage manuel sert alors, et aussi quand le réseau n'est pas un simple
+# WPA (entreprise) ou que sudo refuse. Gardé une minute.
+_wifi_cache: dict = {}
+
+
+def _nmcli(*args: str, sudo: bool = False) -> str:
+    cmd = (["sudo", "-n"] if sudo else []) + ["nmcli", *args]
+    sortie = subprocess.run(cmd, capture_output=True, text=True, timeout=5, check=True).stdout
+    # Retour à la ligne final ôté, pas les espaces (un mot de passe peut en
+    # finir) ; le mode terse de nmcli échappe « : » et « \\ » d'une barre.
+    return re.sub(r"\\(.)", r"\1", sortie.removesuffix("\n"))
+
+
+def detect_wifi() -> dict | None:
+    """{ssid, password} du wifi actif de cette machine, ou None. Bloquant :
+    à appeler dans un thread."""
+    if time.monotonic() - _wifi_cache.get("quand", -1e9) < 60:
+        return _wifi_cache["wifi"]
+    wifi = None
+    if shutil.which("nmcli"):
+        try:
+            for ligne in _nmcli("-t", "-f", "TYPE,NAME", "connection", "show", "--active").splitlines():
+                genre, _, nom = ligne.partition(":")
+                if genre != "802-11-wireless":
+                    continue
+                ssid = _nmcli("-g", "802-11-wireless.ssid", "connection", "show", nom)
+                securite = _nmcli("-g", "802-11-wireless-security.key-mgmt", "connection", "show", nom)
+                if not securite or securite == "none":
+                    wifi = {"ssid": ssid, "password": ""}
+                elif securite in ("wpa-psk", "sae"):
+                    mdp = _nmcli("-s", "-g", "802-11-wireless-security.psk", "connection", "show", nom, sudo=True)
+                    if mdp:
+                        wifi = {"ssid": ssid, "password": mdp}
+                break
+            wifi = wifi if wifi and wifi["ssid"] else None
+        except (subprocess.SubprocessError, OSError, ValueError):
+            wifi = None
+    _wifi_cache.update(quand=time.monotonic(), wifi=wifi)
+    return wifi
+
+
+def wifi_du_bord() -> dict | None:
+    """Le wifi du QR code : celui détecté sur la machine, sinon celui des
+    Réglages. Bloquant (nmcli) : à appeler dans un thread."""
+    detecte = detect_wifi()
+    return dict(detecte, auto=True) if detecte else get_wifi()

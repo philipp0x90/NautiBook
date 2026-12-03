@@ -270,11 +270,16 @@
     </div>
 
     {# Le wifi du bord : le QR code « Rejoindre le wifi » de la page Inviter
-       un·e équipier·ère (/crew/invite). Dans config.yaml, comme SignalK. #}
+       un·e équipier·ère (/crew/invite). Le réseau du Pi, détecté (detect_wifi) ;
+       à défaut celui-ci, dans config.yaml comme SignalK. #}
     <div class="settings-section" id="wifi">
         <div class="settings-section-title">Wifi du bord</div>
         <div class="settings-section-desc">Pour le QR code qui fait rejoindre le réseau aux équipier·ères
-            (<a href="/crew/invite">Inviter un·e équipier·ère</a>). Sans mot de passe, le réseau est donné comme ouvert.</div>
+            (<a href="/crew/invite">Inviter un·e équipier·ère</a>).
+            {% if wifi_detecte %}Il suit le réseau auquel cette machine est connectée :
+            <strong>{{ wifi_detecte.ssid }}</strong>. Le réseau ci-dessous ne sert que lorsqu'aucun wifi n'est détecté.
+            {% else %}Aucun wifi détecté sur cette machine : le QR code donne le réseau ci-dessous.{% endif %}
+            Sans mot de passe, le réseau est donné comme ouvert.</div>
         <form method="post" action="/settings/wifi">
             <div class="field">
                 <label for="wifi_ssid">Nom du réseau</label>

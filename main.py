@@ -40,7 +40,7 @@ import backup
 import passwords
 import pdf_journal
 import invitation
-from config import get_ikommunicate_url, get_ikommunicate_host, save_config, is_configured, get_recent_hosts, remember_host, forget_host, get_wifi
+from config import get_ikommunicate_url, get_ikommunicate_host, save_config, is_configured, get_recent_hosts, remember_host, forget_host, get_wifi, detect_wifi, wifi_du_bord
 
 # NAUTIBOOK_DB : une autre base que logbook.db, pour regarder une copie dans
 # l'app sans toucher la vraie (essai d'un import, par exemple) :
@@ -4913,7 +4913,7 @@ async def create_crew(
 
 # ── Inviter un équipier ──
 # Deux QR codes plutôt qu'une adresse dictée (03/12/2026) : le wifi du bord
-# (config.yaml, Réglages) puis l'adresse de NautiBook. Déclarée avant
+# (celui du Pi, lu par nmcli, sinon config.yaml, Réglages : wifi_du_bord) puis l'adresse de NautiBook. Déclarée avant
 # /crew/{crew_id}. Le wifi ne s'affiche qu'à qui est connecté : le Mousse
 # anonyme peut venir d'ailleurs que du bord (Tailscale).
 
@@ -4979,7 +4979,7 @@ async def _invitation(request: Request) -> dict:
     async with connect() as db:
         db.row_factory = aiosqlite.Row
         ship = await _fetch_ship(db, get_current_ship_id(request))
-    wifi = get_wifi() if _template_user(request) else None
+    wifi = await asyncio.to_thread(wifi_du_bord) if _template_user(request) else None
     return {"ship": dict(ship) if ship else None, "url": url, "url_autre": url_autre, "wifi": wifi}
 
 
@@ -9617,6 +9617,7 @@ async def settings_form(
             "copies": copies,
             "copies_erreur": copies_erreur,
             "wifi": get_wifi() or {},
+            "wifi_detecte": await asyncio.to_thread(detect_wifi),
             "signalk": signalk if signalk in ("ok", "erreur") else "",
             "signalk_message": message_signalk,
         },
