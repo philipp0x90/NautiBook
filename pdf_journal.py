@@ -31,16 +31,17 @@ from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_RIGHT
-from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas as rl_canvas
 from reportlab.platypus import (CondPageBreak, KeepTogether, Paragraph,
                                 SimpleDocTemplate, Spacer, Table, TableStyle)
 
-PAGE = landscape(A4)
+PAGE = A4   # portrait (demande de l'utilisateur, 03/12/2026 ; paysage auparavant)
 MARGE = 12 * mm
 LARGEUR = PAGE[0] - 2 * MARGE
+LIBELLE_FICHE = 205   # colonne des libellés de la fiche du navire
 
 ENCRE = colors.HexColor("#1a2b3c")
 GRIS = colors.HexColor("#6b7b8c")
@@ -111,6 +112,11 @@ CONVENTIONS = (
     "STW : vitesse surface. Prof. : profondeur sous la surface. Mesures relevées sur les instruments "
     "du bord (SignalK) au moment de la ligne, sauf saisie manuelle."
 )
+# Espaces insécables avant les deux-points et dans les termes de deux mots :
+# « COG : » restait en bout de ligne, « route fond » à la suivante.
+for _terme in ("route fond", "vitesse fond", "vitesse surface", "heure locale", "par rapport"):
+    CONVENTIONS = CONVENTIONS.replace(_terme, _terme.replace(" ", "\u00a0"))
+CONVENTIONS = CONVENTIONS.replace(" : ", "\u00a0: ")
 CONVENTIONS_EN = (
     "Dates: day/month/year. Times: ship's local time. Positions: degrees and decimal minutes (WGS 84). "
     "Apparent (AWS/AWA) and true (TWS/TWA) wind: speed in knots, angle off the bow, negative to port. "
@@ -253,16 +259,18 @@ class _Pages(rl_canvas.Canvas):
         super().save()
 
     def _dessiner_pied(self, total):
-        gauche, milieu = self._pied
-        y = MARGE - 6 * mm
+        # Deux lignes : en portrait, « Publié par … / Issued on … » centré
+        # chevauchait le nom du navire à gauche.
+        gauche, dessous = self._pied
+        y = MARGE - 7 * mm
         self.setStrokeColor(FILET)
         self.setLineWidth(0.5)
-        self.line(MARGE, y + 9, PAGE[0] - MARGE, y + 9)
+        self.line(MARGE, y + 17, PAGE[0] - MARGE, y + 17)
         self.setFont("Helvetica", 7)
         self.setFillColor(GRIS)
-        self.drawString(MARGE, y, gauche)
-        self.drawCentredString(PAGE[0] / 2, y, milieu)
-        self.drawRightString(PAGE[0] - MARGE, y, f"Page {self._pageNumber} / {total}")
+        self.drawString(MARGE, y + 8, gauche)
+        self.drawRightString(PAGE[0] - MARGE, y + 8, f"Page {self._pageNumber} / {total}")
+        self.drawString(MARGE, y, dessous)
 
 
 def _grille_libelles(paires, largeur_libelle, lg):
@@ -356,7 +364,7 @@ def _section_navire(d, f, lg):
             (("Adresse", "Address"), o.get("address")),
             (("E-mail", "Email"), o.get("email")),
             (("Téléphone", "Phone"), o.get("phone")),
-        ], 175, lg), Spacer(1, 6)]
+        ], LIBELLE_FICHE, lg), Spacer(1, 6)]
     assurance = [
         (("Compagnie d'assurance", "Insurer"), ship.get("insurance_company")),
         (("N° de police", "Policy number"), ship.get("insurance_policy")),
@@ -365,13 +373,11 @@ def _section_navire(d, f, lg):
         (("Date de fin", "Expiry date"),
          f["datefr"](ship["insurance_end"]) if ship.get("insurance_end") else None),
     ]
-    demi = (LARGEUR - 20) / 2
-    droite.append(_grille_libelles(assurance, 175, lg))
-    bloc = Table([[_grille_libelles(identite, 185, lg), droite]],
-                 colWidths=[demi + 20, demi], hAlign="LEFT")
-    bloc.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"),
-                              ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
-    return [Paragraph(lg.t("Navire", "Vessel"), S["h2"]), bloc]
+    # En portrait, une seule colonne : l'identité, puis les propriétaires et
+    # l'assurance (côte à côte en paysage, les libellés n'y tenaient plus).
+    droite.append(_grille_libelles(assurance, LIBELLE_FICHE, lg))
+    return [Paragraph(lg.t("Navire", "Vessel"), S["h2"]),
+            _grille_libelles(identite, LIBELLE_FICHE, lg), Spacer(1, 6), *droite]
 
 
 def _section_equipage(d, f, lg):
@@ -391,7 +397,7 @@ def _section_equipage(d, f, lg):
                        _p(f["datefr"](m["disembark_date"]) if m.get("disembark_date") else "", "petit")])
     return out + [_tableau([("Nom", "Name"), ("Fonction à bord", "Role on board"),
                             ("Embarquement", "Boarding"), ("Débarquement", "Disembarking")],
-                           lignes, [200, 130, 100, 100], lg)]
+                           lignes, [LARGEUR - 337, 137, 100, 100], lg)]
 
 
 def _section_escales(d, f, lg):
@@ -411,7 +417,7 @@ def _section_escales(d, f, lg):
                        _p(f["datefr"](s["departure_date"]) if s.get("departure_date") else "", "petit")])
     return out + [_tableau([("Lieu", "Place"), ("Type", "Type"), ("Arrivée", "Arrival"),
                             ("Départ", "Departure")],
-                           lignes, [300, 140, 90, 90], lg)]
+                           lignes, [LARGEUR - 300, 120, 90, 90], lg)]
 
 
 def _section_conventions(lg):
@@ -424,13 +430,13 @@ def _section_lexique(lg):
     """Lexique / Glossary : toutes les valeurs des listes de l'app (mer,
     visibilité, voiles, allure — LINE_CHOICES de main.py), pas seulement celles
     de la croisière, avec leur traduction (demande de l'utilisateur,
-    02/12/2026). Une rubrique par colonne, quatre côte à côte, pour que le
-    lexique tienne sur une page ; il ne se coupe pas. Une valeur employée dans
+    02/12/2026). Deux colonnes de deux rubriques, pour que le lexique tienne
+    sur une page ; il ne se coupe pas. Une valeur employée dans
     le document mais absente des listes (reprise de FileMaker) s'ajoute à la
     fin de sa rubrique."""
-    ecart = 12
-    largeur = (LARGEUR - ecart * (len(VOCABULAIRE) - 1)) / len(VOCABULAIRE)
-    colonnes = []
+    ecart = 14
+    largeur = (LARGEUR - ecart) / 2
+    rubriques = {}
     for cle, ((rub_fr, rub_en), traductions) in VOCABULAIRE.items():
         termes = list(traductions) + sorted(v for v in lg.vus[cle] if v not in traductions)
         lignes = [[Paragraph(lg.t(rub_fr, rub_en), S["petit_gras"]), ""]]
@@ -451,14 +457,54 @@ def _section_lexique(lg):
         ]
         style += [("BACKGROUND", (0, k), (-1, k), FOND_ALTERNE) for k in range(2, len(lignes), 2)]
         mini.setStyle(TableStyle(style))
-        colonnes.append(mini)
-    cadre = Table([colonnes], colWidths=[largeur + (ecart if k < len(colonnes) - 1 else 0)
-                                         for k in range(len(colonnes))], hAlign="LEFT")
+        rubriques[cle] = mini
+    # En portrait, deux colonnes de deux rubriques, appariées pour être de
+    # même hauteur : mer et allure (9 + 9 termes), voiles et visibilité (13 + 4).
+    colonnes = [[rubriques["sea_state"], Spacer(1, 8), rubriques["points_of_sail"]],
+                [rubriques["sails"], Spacer(1, 8), rubriques["visibility"]]]
+    cadre = Table([colonnes], colWidths=[largeur + ecart, largeur], hAlign="LEFT")
     cadre.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"),
                                ("LEFTPADDING", (0, 0), (-1, -1), 0),
                                ("RIGHTPADDING", (0, 0), (-1, -1), ecart),
                                ("RIGHTPADDING", (-1, 0), (-1, 0), 0)]))
     return [KeepTogether([Paragraph(lg.t("Lexique", "Glossary"), S["h2"]), cadre])]
+
+
+def _tableau_jour(entetes, entrees, largeurs, lg):
+    """Les lignes d'un jour : chacune sur une rangée, ses notes (s'il y en a)
+    sur la rangée suivante, de la colonne AWS à la colonne GPS, encadrées. Le fond
+    alterne par ligne du journal, notes comprises."""
+    donnees = [[Paragraph(lg.b(*e), S["entete_col"]) for e in entetes]]
+    style = [
+        ("BACKGROUND", (0, 0), (-1, 0), FOND_TITRE),
+        ("LINEBELOW", (0, 0), (-1, 0), 0.6, BLEU),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 2.5),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 2.5),
+        ("TOPPADDING", (0, 0), (-1, -1), 2),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+    ]
+    for k, (cases, notes) in enumerate(entrees):
+        debut = len(donnees)
+        donnees.append(cases)
+        if notes:
+            # Mise en évidence (les notes se perdaient dans le tableau,
+            # 03/12/2026) : en italique, du corps des mesures, dans un cadre
+            # noir de la colonne AWS à la colonne GPS (choix de l'utilisateur,
+            # après un filet bleu, un intitulé « Note : » et toute la largeur).
+            donnees.append([""] + [_p(f"<i>{notes}</i>", "petit")] + [""] * (len(entetes) - 2))
+            style += [("SPAN", (1, debut + 1), (-2, debut + 1)),
+                      ("BOX", (1, debut + 1), (-2, debut + 1), 0.6, colors.black),
+                      ("LEFTPADDING", (1, debut + 1), (1, debut + 1), 5),
+                      ("TOPPADDING", (1, debut + 1), (1, debut + 1), 3),
+                      ("BOTTOMPADDING", (1, debut + 1), (1, debut + 1), 3)]
+        fin = len(donnees) - 1
+        style.append(("LINEBELOW", (0, fin), (-1, fin), 0.3, FILET))
+        if k % 2:
+            style.append(("BACKGROUND", (0, debut), (-1, fin), FOND_ALTERNE))
+    t = Table(donnees, colWidths=largeurs, repeatRows=1, hAlign="LEFT")
+    t.setStyle(TableStyle(style))
+    return t
 
 
 def _route(rt, f, lg):
@@ -503,25 +549,40 @@ def _route(rt, f, lg):
          _num(distance * 60 / duree_min, 1, "kn") if distance is not None and duree_min else None),
     ]
     entete += [Spacer(1, 4), _recap(recap, lg), Spacer(1, 6)]
-    out.append(KeepTogether(entete))
 
     if not lines:
-        out.append(_p(lg.t("Aucune ligne de bord enregistrée.", "No log entries."), "gris"))
+        out.append(KeepTogether(entete + [_p(lg.t("Aucune ligne de bord enregistrée.", "No log entries."), "gris")]))
     else:
+        # Un tableau par jour, chacun d'un seul tenant : un jour commencé sur
+        # une page ne finit pas sur la suivante (demande de l'utilisateur,
+        # 03/12/2026) — sauf s'il est plus long qu'une page, où il se coupe,
+        # titres de colonnes répétés. Le premier jour reste avec le titre et le
+        # récapitulatif de la route.
         # La date est dans le titre : la colonne ne donne que l'heure, sauf
         # sur la première ligne d'un autre jour que le départ (route de nuit),
         # où la date revient, sans quoi l'heure serait ambiguë.
-        corps, jour = [], depart or None
+        # En portrait, les notes d'une ligne passent dessous, sur toute la
+        # largeur, au lieu d'une dernière colonne.
+        entetes = [("Heure", "Time"), ("AWS<br/>AWA", "AWS<br/>AWA"),
+                   ("TWS<br/>TWA", "TWS<br/>TWA"), ("Mer<br/>Visibilité", "Sea<br/>Visibility"),
+                   ("T° mer<br/>Pression", "Sea temp.<br/>Pressure"), ("SOG<br/>STW", "SOG<br/>STW"),
+                   ("Cap<br/>COG", "Heading<br/>COG"), ("Voiles<br/>Allure", "Sails<br/>Point of sail"),
+                   ("Loch<br/>Trip", "Log<br/>Trip"), ("Prof.", "Depth"), ("GPS", "GPS"),
+                   ("Position<br/>observée", "Observed<br/>position")]
+        largeurs = [38, 35, 35, 50, 44, 34, 38, 62, 44, 28, 66, None]
+        jours, jour = [], depart or None
         for ln in lines:
             ts = str(ln.get("timestamp") or "").replace("T", " ")
             quand = _heure(ts)
-            if ts[:10] and ts[:10] != jour:
-                jour = ts[:10]
-                quand = f"<b>{f['datefr'](ts[:10])}</b><br/>{quand}"
+            if not jours or (ts[:10] and ts[:10] != jour):
+                if ts[:10] and ts[:10] != jour:
+                    jour = ts[:10]
+                    quand = f"<b>{f['datefr'](ts[:10])}</b><br/>{quand}"
+                jours.append([])
             pos = (f"{f['lat'](ln['position_lat'])}<br/>{f['lon'](ln['position_lon'])}"
                    if ln.get("position_lat") is not None and ln.get("position_lon") is not None else TIRET)
             prof = _num(ln.get("depth"), 1, "m")
-            corps.append([
+            jours[-1].append(([
                 _p(quand, "petit"),
                 _p(_deux(_num(ln.get("aws"), 1, "kn"), f["deg"](ln.get("awa")) if ln.get("awa") is not None else None), "petit"),
                 _p(_deux(_num(ln.get("tws"), 1, "kn"), f["deg"](ln.get("twa")) if ln.get("twa") is not None else None), "petit"),
@@ -536,22 +597,14 @@ def _route(rt, f, lg):
                 _p(_t(prof) or TIRET, "petit"),
                 _p(pos, "petit"),
                 _p(_t(ln.get("visual_pos")) or TIRET, "petit"),
-                _p(_t(ln.get("notes")), "petit"),
-            ])
-        entetes = [("Heure", "Time"), ("AWS<br/>AWA", "AWS<br/>AWA"),
-                   ("TWS<br/>TWA", "TWS<br/>TWA"), ("Mer<br/>Visibilité", "Sea<br/>Visibility"),
-                   ("T° mer<br/>Pression", "Sea temp.<br/>Pressure"), ("SOG<br/>STW", "SOG<br/>STW"),
-                   ("Cap<br/>COG", "Heading<br/>COG"), ("Voiles<br/>Allure", "Sails<br/>Point of sail"),
-                   ("Loch<br/>Trip", "Log<br/>Trip"), ("Prof.", "Depth"), ("GPS", "GPS"),
-                   ("Position<br/>observée", "Observed<br/>position"), ("Notes", "Notes")]
-        largeurs = [44, 40, 40, 54, 48, 38, 34, 64, 46, 32, 76, 66, None]
-        t = Table([[Paragraph(lg.b(*e), S["entete_col"]) for e in entetes]] + corps,
-                  colWidths=largeurs, repeatRows=1)
-        t.setStyle(_style_tableau(len(corps) + 1, serre=2.5))
-        out.append(t)
+            ], _t(ln.get("notes"))))
+        for k, entrees in enumerate(jours):
+            t = _tableau_jour(entetes, entrees, largeurs, lg)
+            out.append(KeepTogether(entete + [t]) if k == 0 else KeepTogether([Spacer(1, 4), t]))
 
     if rt.get("notes"):
-        out += [Spacer(1, 6), Paragraph("Notes", S["petit_gras"]), _p(_t(rt["notes"]), "texte")]
+        out += [Spacer(1, 6), Paragraph("Notes", ParagraphStyle("notes_titre", parent=S["petit_gras"], keepWithNext=1)),
+                _p(_t(rt["notes"]), "texte")]
     out.append(Spacer(1, 12))
     return out
 
@@ -575,7 +628,7 @@ def _signature(d, lg):
           _p(f"{lg.t('le', 'Date')} {pointilles}", "valeur"),
           _p(lg.t("Signature du skipper", "Skipper's signature"), "libelle")],
          ["", "", ""]],
-        colWidths=[220, 190, 220], rowHeights=[None, 22 * mm], hAlign="LEFT",
+        colWidths=[185, 185, LARGEUR - 370], rowHeights=[None, 22 * mm], hAlign="LEFT",
     )
     cases.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
