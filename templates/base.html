@@ -1681,16 +1681,22 @@ document.querySelectorAll('input[data-envoi-sortie]').forEach(function (champ) {
     }
     const cible = voulue || quittee;
     if (!cible || (!voulue && quittee === location.pathname) || location.hash) return;
-    const ligne = [...document.querySelectorAll('[onclick*="rowLink("]')].find(function (el) {
+    // Toutes les rangées qui mènent là : une ligne de bord en a deux (ou
+    // trois avec sa note) — surligner la première seule en laissait la
+    // moitié en bleu.
+    const rangees = [...document.querySelectorAll('[onclick*="rowLink("]')].filter(function (el) {
         const m = el.getAttribute('onclick').match(/rowLink\(event,\s*'([^']+)'/);
         if (!m) return false;
         try { return new URL(m[1], location.href).pathname === cible; } catch (e) { return false; }
     });
+    const ligne = rangees[0];
     if (!ligne || ligne.offsetParent === null) return;   // absente, ou masquée par un filtre
-    const placer = () => ligne.scrollIntoView({ block: 'center' });
+    const groupe = ligne.closest('tbody.log-line');
+    const surlignees = groupe ? [...groupe.querySelectorAll('tr')] : rangees;
+    const placer = () => (groupe || ligne).scrollIntoView({ block: 'center' });
     placer(); addEventListener('load', placer);
-    ligne.classList.add('ligne-retrouvee');
-    setTimeout(() => ligne.classList.remove('ligne-retrouvee'), 1800);
+    surlignees.forEach(el => el.classList.add('ligne-retrouvee'));
+    setTimeout(() => surlignees.forEach(el => el.classList.remove('ligne-retrouvee')), 1800);
 })();
 
 // Garder sa place après un enregistrement. Chaque modification sur place est

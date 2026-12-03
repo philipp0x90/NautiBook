@@ -9012,15 +9012,17 @@ async def _set_line_field(line_id: int, field: str, value: Optional[str]):
 @app.post("/logbook/{line_id}/field/{field}")
 async def update_line_field(line_id: int, field: str, value: Optional[str] = Form(None)):
     """Inline edit of one logbook-line column from the route page. A note
-    comes back to the Journal section rather than the top of the page."""
+    comes back to its line in the log table (#ligne-…), where it is shown
+    since 03/12/2026, rather than the top of the page."""
     url = await _set_line_field(line_id, field, value)
-    return RedirectResponse(url=url + ("#journal" if field == "notes" else ""), status_code=303)
+    return RedirectResponse(url=url + (f"#ligne-{line_id}" if field == "notes" else ""), status_code=303)
 
 
 @app.post("/logbook/note")
 async def add_line_note(line_id: int = Form(...), value: Optional[str] = Form(None)):
-    """Journal: annotate a line picked from the dropdown of unannotated ones."""
-    return RedirectResponse(url=await _set_line_field(line_id, "notes", value) + "#journal", status_code=303)
+    """« + Note sur une ligne »: annotate a line picked from the dropdown of
+    unannotated ones; back to that line in the log table."""
+    return RedirectResponse(url=await _set_line_field(line_id, "notes", value) + f"#ligne-{line_id}", status_code=303)
 
 
 # ── Recherche ─────────────────────────────────────────────────────────────────
