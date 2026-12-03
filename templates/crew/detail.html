@@ -93,6 +93,9 @@
     /* Même gabarit que « Supprimer cette fiche », juste dessous. */
     .nouvelle-adresse { display: flex; align-items: center; justify-content: center; width: 100%; height: 32px;
                         margin-top: 14px; border-radius: 8px; font-size: 14px; box-sizing: border-box; }
+    /* Le bleu d'accent des grands boutons (« Nouvelle croisière »), 03/12/2026. */
+    .nouvelle-adresse { background: var(--accent); color: #fff; }
+    .nouvelle-adresse:hover { background: var(--accent); color: #fff; filter: brightness(1.08); }
     .nouvelle-adresse + .supprimer-fiche { margin-top: 8px; }
     .supprimer-fiche { margin: 14px 0 0; }
     .supprimer-fiche .btn { width: 100%; height: 32px; border-radius: 8px; font-size: 14px;
@@ -425,11 +428,20 @@
                 {{ champ('nationality', 'Nationalité') }}
                 {{ champ('id_type', "Pièce d'identité") }}
                 {{ champ('id_number', 'Numéro') }}
+                {{ champ('id_expiry', "Valable jusqu'au") }}
             </div>
         </section>
         {% endif %}
     </div>
 </div>
+
+{# Une famille qui s'inscrit : une nouvelle fiche, préremplie avec l'adresse
+   de celle-ci seule (new_crew_form, ?adresse=). En bleu d'accent, au-dessus des
+   Embarquements (03/12/2026). Pour qui voit l'adresse ; le script des droits
+   cache le lien à qui ne peut pas créer de fiche. #}
+{% if peut(request, 'identite.voir') %}
+<a href="/crew/new?adresse={{ member.id }}" class="btn nouvelle-adresse">+ Nouvelle fiche à cette adresse</a>
+{% endif %}
 
 {# Ses croisières — l'autre versant de cruise_crew. Tous navires confondus,
    puisqu'un équipier n'est rattaché à aucun navire. Les embarquements se
@@ -483,13 +495,6 @@
     {% endif %}
 </div>
 
-{# Une famille qui s'inscrit : une nouvelle fiche, préremplie avec l'adresse
-   de celle-ci seule (new_crew_form, ?adresse=), juste au-dessus de
-   « Supprimer ». Pour qui voit l'adresse ; le script des droits cache le lien
-   à qui ne peut pas créer de fiche. #}
-{% if peut(request, 'identite.voir') %}
-<a href="/crew/new?adresse={{ member.id }}" class="btn btn-yellow nouvelle-adresse">+ Nouvelle fiche à cette adresse</a>
-{% endif %}
 
 {# Supprimer la fiche : ici, en bas, en grand (26/11/2026), plus par une
    croix dans la liste. Seulement pour qui a le droit (le script des droits

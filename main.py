@@ -971,6 +971,7 @@ async def init_db():
                 country TEXT,
                 id_type TEXT,
                 id_number TEXT,
+                id_expiry TEXT,
                 phone TEXT,
                 email TEXT,
                 photo_path TEXT,
@@ -1138,6 +1139,12 @@ async def _migrate(db):
     if "photo_crop" not in {row[1] for row in await cursor.fetchall()}:
         await db.execute("ALTER TABLE crew_members ADD COLUMN photo_crop TEXT")
         print("Migration: crew_members.photo_crop added")
+    # Date d'expiration de la pièce d'identité, pour la liste d'équipage
+    # remise aux autorités (03/12/2026).
+    cursor = await db.execute("PRAGMA table_info(crew_members)")
+    if "id_expiry" not in {row[1] for row in await cursor.fetchall()}:
+        await db.execute("ALTER TABLE crew_members ADD COLUMN id_expiry TEXT")
+        print("Migration: crew_members.id_expiry added")
 
     # « Surface » (longueur × bau) retirée de la fiche : une valeur qui se
     # recalcule, et que personne ne consultait. La colonne part avec ses
@@ -1952,7 +1959,7 @@ PERMISSIONS = {
 
 # Champs d'une fiche équipier rangés sous « identité, adresse » : ils suivent la
 # rubrique identite, les autres la rubrique equipiers.
-IDENTITY_FIELDS = ("birth_date", "birth_place", "nationality", "id_type", "id_number",
+IDENTITY_FIELDS = ("birth_date", "birth_place", "nationality", "id_type", "id_number", "id_expiry",
                    "street", "postal_code", "city", "country")
 
 # Adresse → rubrique. Première règle qui convient ; une adresse qu'aucune ne
@@ -1962,6 +1969,8 @@ SECTION_RULES = [
     (r"^/crew/\d+/become-admiral$", None),             # premier Amiral : libre
     (r"^/ship/(expenses|contacts)/import", "imports"),
     (r"^/cruises/import$", "imports"),
+    # La liste d'équipage donne l'identité de chacun : rubrique identite.
+    (r"^/cruises/\d+/liste-equipage\.pdf$", "identite"),
     (r"^/carnet/import(/|$)", "imports"),
     (r"^/ship/info/owners(/|$)", "proprietaires"),
     (r"^/ship/(info|documents|new)(/|$)", "navire"),
@@ -4878,6 +4887,7 @@ async def create_crew(
     country: Optional[str] = Form(None),
     id_type: Optional[str] = Form(None),
     id_number: Optional[str] = Form(None),
+    id_expiry: Optional[str] = Form(None),
     phone_code: Optional[str] = Form(None),
     phone: Optional[str] = Form(None),
     email: Optional[str] = Form(None),
@@ -4890,12 +4900,12 @@ async def create_crew(
         await db.execute(
             """INSERT INTO crew_members
                (first_name, last_name, gender, birth_date, birth_place, nationality,
-                street, postal_code, city, country, id_type, id_number, phone, email, photo_path)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                street, postal_code, city, country, id_type, id_number, id_expiry, phone, email, photo_path)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (first_name or None, last_name or None, gender or None, birth_date or None,
              birth_place or None, nationality or None, street or None, postal_code or None,
-             city or None, country or None, id_type or None, id_number or None, phone or None,
-             email or None, photo),
+             city or None, country or None, id_type or None, id_number or None, id_expiry or None,
+             phone or None, email or None, photo),
         )
         await db.commit()
     return RedirectResponse(url="/crew", status_code=303)
@@ -5100,6 +5110,7 @@ async def update_crew(
     country: Optional[str] = Form(None),
     id_type: Optional[str] = Form(None),
     id_number: Optional[str] = Form(None),
+    id_expiry: Optional[str] = Form(None),
     phone_code: Optional[str] = Form(None),
     phone: Optional[str] = Form(None),
     email: Optional[str] = Form(None),
@@ -5114,7 +5125,7 @@ async def update_crew(
             """UPDATE crew_members SET
                    first_name = ?, last_name = ?, gender = ?, birth_date = ?, birth_place = ?,
                    nationality = ?, street = ?, postal_code = ?, city = ?, country = ?,
-                   id_type = ?, id_number = ?, phone = ?, email = ?,
+                   id_type = ?, id_number = ?, id_expiry = ?, phone = ?, email = ?,
                    -- COALESCE : soumettre le formulaire sans toucher à la photo
                    -- ne doit pas effacer celle déjà enregistrée.
                    photo_path = COALESCE(?, photo_path),
@@ -5122,8 +5133,8 @@ async def update_crew(
                WHERE id = ?""",
             (first_name or None, last_name or None, gender or None, birth_date or None,
              birth_place or None, nationality or None, street or None, postal_code or None,
-             city or None, country or None, id_type or None, id_number or None, phone or None,
-             email or None, photo, photo, photo, crew_id),
+             city or None, country or None, id_type or None, id_number or None, id_expiry or None,
+             phone or None, email or None, photo, photo, photo, crew_id),
         )
         await db.commit()
     return RedirectResponse(url=f"/crew/{crew_id}", status_code=303)
@@ -5139,6 +5150,7 @@ CREW_FIELDS = {
         "street", "postal_code", "city", "country", "id_number", "email",
     )},
     "birth_date": "date",
+    "id_expiry": "date",
     "gender": "select",
     "id_type": "select",
 }
@@ -6139,7 +6151,9 @@ async def current_cruise(request: Request):
         itinerary_row = await cursor.fetchone()
         # Le nom du PDF bilingue, pour data-pdf-nom (le même que la route).
         cursor = await db.execute("SELECT name FROM ship_info WHERE id = ?", (cruise["ship_id"],))
-        nom_logbook = _nom_logbook(((await cursor.fetchone()) or [None])[0])
+        nom_navire = ((await cursor.fetchone()) or [None])[0]
+        nom_logbook = _nom_logbook(nom_navire)
+        lieu_signature = await _lieu_signature(db, cruise_id)
         next_start = await _next_start(db, cruise)
     response = templates.TemplateResponse(
         "cruises/detail.html",
@@ -6162,6 +6176,8 @@ async def current_cruise(request: Request):
             "recap": recap,
             "itinerary_id": itinerary_row[0] if itinerary_row else None,
             "nom_logbook": nom_logbook,
+            "nom_crew_list": _nom_crew_list(nom_navire),
+            "lieu_signature": lieu_signature,
         },
     )
     return _remember_cruise(response, cruise, True)
@@ -6553,7 +6569,9 @@ async def cruise_detail(request: Request, cruise_id: int, nouvelle: int = 0):
         itinerary_row = await cursor.fetchone()
         # Le nom du PDF bilingue, pour data-pdf-nom (le même que la route).
         cursor = await db.execute("SELECT name FROM ship_info WHERE id = ?", (cruise["ship_id"],))
-        nom_logbook = _nom_logbook(((await cursor.fetchone()) or [None])[0])
+        nom_navire = ((await cursor.fetchone()) or [None])[0]
+        nom_logbook = _nom_logbook(nom_navire)
+        lieu_signature = await _lieu_signature(db, cruise_id)
     response = templates.TemplateResponse(
         "cruises/detail.html",
         {
@@ -6577,6 +6595,8 @@ async def cruise_detail(request: Request, cruise_id: int, nouvelle: int = 0):
             "recap": recap,
             "itinerary_id": itinerary_row[0] if itinerary_row else None,
             "nom_logbook": nom_logbook,
+            "nom_crew_list": _nom_crew_list(nom_navire),
+            "lieu_signature": lieu_signature,
         },
     )
     return _remember_cruise(response, cruise, is_current)
@@ -6592,7 +6612,7 @@ def _nom_logbook(ship_name) -> str:
 
 
 @app.get("/cruises/{cruise_id}/journal-de-bord.pdf")
-async def cruise_journal_pdf(request: Request, cruise_id: int):
+async def cruise_journal_pdf(request: Request, cruise_id: int, lieu: str = "", date_signature: str = ""):
     """Le journal de bord de la croisière en PDF, bilingue français-anglais,
     pour l'assureur ou les autorités : navire, équipage, récapitulatif,
     escales, puis chaque route et ses lignes avec leurs notes. Il n'y a plus
@@ -6664,6 +6684,7 @@ async def cruise_journal_pdf(request: Request, cruise_id: int):
         "owners": owners,
         "cruise": dict(cruise), "recap": recap, "crew": aboard,
         "stopovers": stopovers, "routes": routes, "edite": datetime.now(),
+        **_fait_a_le(lieu, date_signature),
         # « Publié par … » au pied des pages : la personne connectée.
         "publie_par": " ".join(x for x in ((_template_user(request) or {}).get("first_name"),
                                            (_template_user(request) or {}).get("last_name")) if x) or None,
@@ -6678,6 +6699,89 @@ async def cruise_journal_pdf(request: Request, cruise_id: int):
         content=contenu, media_type="application/pdf",
         headers={
             # inline : le navigateur l'affiche ; le nom sert à l'enregistrement.
+            "Content-Disposition": f"inline; filename=\"{ascii_nom}\"; filename*=UTF-8''{quote(nom)}",
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
+def _fait_a_le(lieu: str, date_signature: str) -> dict:
+    """« Fait à … le … » sous la signature des deux PDF : ce que la fenêtre de
+    la page croisière a proposé et que l'utilisateur a pu corriger (03/12/2026).
+    Vide : les pointillés, à remplir à la main. Une date mal formée est ignorée."""
+    try:
+        le = date.fromisoformat(date_signature.strip()[:10]).isoformat() if date_signature.strip() else None
+    except ValueError:
+        le = None
+    return {"fait_a": lieu.strip()[:80] or None, "fait_le": le}
+
+
+async def _lieu_signature(db, cruise_id: int) -> str:
+    """Le lieu proposé pour « Fait à » : là où le bateau est arrivé en dernier
+    (la destination de la dernière route terminée), sinon le départ de la
+    croisière. Pas de nom de lieu depuis une position : rien en ligne en mer."""
+    cursor = await db.execute(
+        """SELECT destination_location FROM routes
+           WHERE cruise_id = ? AND COALESCE(end_time, '') <> '' AND COALESCE(destination_location, '') <> ''
+           ORDER BY COALESCE(start_time, created_at) DESC, id DESC LIMIT 1""",
+        (cruise_id,),
+    )
+    row = await cursor.fetchone()
+    if row:
+        return row[0].strip()
+    cursor = await db.execute(f"SELECT {CRUISE_FROM} FROM cruises c WHERE c.id = ?", (cruise_id,))
+    row = await cursor.fetchone()
+    return ((row[0] if row else None) or "").strip()
+
+
+def _nom_crew_list(ship_name) -> str:
+    """« 2026-12-03 SV Bebe Samba Crew list.pdf », sur le modèle du journal."""
+    return f"{date.today().isoformat()} SV {ship_name or 'Navire'} Crew list.pdf".replace("/", "-")
+
+
+@app.get("/cruises/{cruise_id}/liste-equipage.pdf")
+async def cruise_crew_list_pdf(request: Request, cruise_id: int, lieu: str = "", date_signature: str = ""):
+    """La liste d'équipage de la croisière en PDF, bilingue, pour les
+    capitaineries et les douanes (03/12/2026) : le navire, puis chacun avec
+    son identité (naissance, nationalité, pièce d'identité et sa validité) et
+    ses dates à bord, et la signature du skipper. Droit : identite.voir, par
+    SECTION_RULES — le journal de bord, lui, ne donne pas l'identité.
+    Mise en page : pdf_journal.liste_equipage."""
+    async with connect() as db:
+        db.row_factory = aiosqlite.Row
+        cursor = await db.execute(
+            f"SELECT c.*, {CRUISE_FROM} AS from_location, {CRUISE_TO} AS to_location"
+            " FROM cruises c WHERE c.id = ?",
+            (cruise_id,),
+        )
+        cruise = await cursor.fetchone()
+        if cruise is None:
+            raise HTTPException(status_code=404, detail="Cruise not found")
+        ship = await _fetch_ship(db, cruise["ship_id"])
+        cursor = await db.execute(
+            """SELECT cc.role, cc.embark_date, cc.disembark_date,
+                      m.first_name, m.last_name, m.gender, m.birth_date, m.birth_place,
+                      m.nationality, m.id_type, m.id_number, m.id_expiry
+               FROM cruise_crew cc JOIN crew_members m ON cc.crew_member_id = m.id
+               WHERE cc.cruise_id = ?
+               -- Le skipper d'abord, puis par nom.
+               ORDER BY cc.role <> 'skipper', m.last_name COLLATE NOCASE, m.first_name COLLATE NOCASE""",
+            (cruise_id,),
+        )
+        crew = [dict(m) for m in await cursor.fetchall()]
+    moi = _template_user(request) or {}
+    donnees = {
+        "ship": dict(ship) if ship else {}, "cruise": dict(cruise), "crew": crew,
+        "edite": datetime.now(), **_fait_a_le(lieu, date_signature),
+        "publie_par": " ".join(x for x in (moi.get("first_name"), moi.get("last_name")) if x) or None,
+    }
+    contenu = await asyncio.to_thread(pdf_journal.liste_equipage, donnees,
+                                      {"datefr": _datefr, "equipier": _equipier})
+    nom = _nom_crew_list(donnees["ship"].get("name"))
+    ascii_nom = unicodedata.normalize("NFKD", nom).encode("ascii", "ignore").decode().replace('"', "")
+    return Response(
+        content=contenu, media_type="application/pdf",
+        headers={
             "Content-Disposition": f"inline; filename=\"{ascii_nom}\"; filename*=UTF-8''{quote(nom)}",
             "Cache-Control": "private, no-store",
         },

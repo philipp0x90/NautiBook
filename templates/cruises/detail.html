@@ -30,7 +30,9 @@
        sur un écran tactile étroit (contre le zoom de Safari, qui ne joue que
        sous 16 px) — sur un vrai iPhone, le nom retombait à 16. */
     @media (max-width: 600px) { .cruise-header .cruise-name { font-size: 22px !important; } }
-    .cruise-num { justify-self: end; }
+    /* flex : sans lui, le bouton « Journal PDF » se posait sur la ligne de
+       base du texte et descendait de 2 px dans la barre (03/12/2026). */
+    .cruise-num { justify-self: end; display: flex; align-items: center; }
     /* Bouton « Journal PDF » à droite du bandeau, au gabarit des boutons des
        barres de titre (« ⇪ Importer » des Contacts). Téléphone : l'imprimante
        seule, comme eux (base.html, .section-bar .btn-lib). */
@@ -53,6 +55,9 @@
             justify-items: center;
         }
         .cruise-header .cruise-num { justify-self: end; }
+        /* Sur sa propre ligne, le bouton n'a plus à rogner la hauteur de la
+           barre : sans marge négative, il ne touche plus son bord bas. */
+        .cruise-header .cruise-pdf { margin: 0; }
         .cruise-header .cruise-mention { justify-self: center; }
     }
     /* Le nom de la croisière : même cadre qu'avant, mais saisissable. Il se lit
@@ -333,7 +338,7 @@
        data-pdf-nom nomme le fichier partagé (_nom_logbook). Il remplace le
        bouton du bas de page (03/12/2026). #}
     <div class="cruise-num" style="grid-area:num">
-        <a href="/cruises/{{ cruise.id }}/journal-de-bord.pdf" class="btn cruise-pdf"
+        <a href="/cruises/{{ cruise.id }}/journal-de-bord.pdf" class="btn cruise-pdf" data-signature
            data-pdf-nom="{{ nom_logbook }}" title="Journal de bord / logbook (PDF)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg><span class="btn-lib">Journal PDF</span></a>
     </div>
 </div>
@@ -446,13 +451,16 @@
 
 {# ── Cruise Map ── #}
 <div style="margin-bottom:16px;background:var(--card);border:1px solid #dde5ee;border-radius:8px;overflow:hidden">
-    <div style="padding:10px 16px;background:#f7fbfd;border-bottom:1px solid #dde5ee;display:flex;align-items:center;justify-content:space-between;cursor:pointer"
-         onclick="toggleCruiseMap()">
-        <span style="font-weight:700;font-size:14px">🗺 Carte de la croisière</span>
-        {# Temporaire, en attendant l'enregistrement automatique de la trace. #}
-        <a href="/cruises/{{ cruise.id }}/gpx/new" onclick="event.stopPropagation()"
-           style="font-size:12px;color:var(--accent);margin-left:auto;margin-right:14px">Importer des traces GPX</a>
-        <span id="cruise-map-label" class="carte-bascule">Afficher ▼</span>
+    {# Titre centré en petites capitales et son chevron, toute la bande
+       cliquable (.carte-tete, base.html — 03/12/2026). #}
+    <div class="carte-tete" id="cruise-map-tete" onclick="toggleCruiseMap()" role="button"
+         aria-expanded="false" aria-controls="cruise-map-wrap">
+        <span class="carte-titre">Carte de la croisière <svg class="carte-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+        <span class="carte-actions">
+            {# Temporaire, en attendant l'enregistrement automatique de la trace. #}
+            <a href="/cruises/{{ cruise.id }}/gpx/new" onclick="event.stopPropagation()"
+               style="font-size:12px;color:var(--accent)">Importer des traces GPX</a>
+        </span>
     </div>
     <div id="cruise-map-wrap" style="display:none">
         <div id="cruise-map" style="height:460px"></div>
@@ -473,16 +481,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function toggleCruiseMap() {
     const wrap  = document.getElementById('cruise-map-wrap');
-    const label = document.getElementById('cruise-map-label');
+    const tete  = document.getElementById('cruise-map-tete');
     const show  = wrap.style.display === 'none';
     wrap.style.display = show ? 'block' : 'none';
-    label.textContent  = show ? 'Masquer ▲' : 'Afficher ▼';
+    tete.classList.toggle('ouverte', show);
+    tete.setAttribute('aria-expanded', show);
     try { localStorage.setItem('nb-carte-affichee', show ? '1' : '0'); } catch (e) {}
     if (show && !cruiseMapReady) { buildCruiseMap(); cruiseMapReady = true; }
 }
 
 function buildCruiseMap() {
-    const map = L.map('cruise-map');
+    const map = carteTactile(L.map('cruise-map'));   // un doigt : la page ; deux : la carte
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -653,6 +662,15 @@ function buildCruiseMap() {
     <div class="meta" style="margin-bottom:12px">Aucun équipier embarqué.</div>
     {% endif %}
 
+    {# La liste d'équipage pour les autorités (cruise_crew_list_pdf) : elle
+       donne l'identité de chacun, d'où le droit identite.voir. #}
+    {% if aboard and peut(request, 'identite.voir') %}
+    <div style="text-align:right;margin-top:10px">
+        <a href="/cruises/{{ cruise.id }}/liste-equipage.pdf" class="btn btn-blue" data-signature style="display:inline-flex;align-items:center;gap:8px"
+           data-pdf-nom="{{ nom_crew_list }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Liste d'équipage (PDF)</a>
+    </div>
+    {% endif %}
+
     {% if available_crew %}
     {# L'équipier embarque à la date du jour (add_cruise_crew), modifiable
        ensuite sur sa ligne ; on ne fixe pas à l'avance quand il débarquera. #}
@@ -782,5 +800,66 @@ document.addEventListener('focusin', (e) => {
     const cellule = e.target.closest && e.target.closest('.date-cellule');
     if (cellule) cellule.classList.add('edition');
 });
+</script>
+
+{# « Fait à … le … » des deux PDF (journal de bord, liste d'équipage) :
+   proposés, pas imposés (03/12/2026) — le lieu où le bateau est arrivé en
+   dernier (_lieu_signature) et la date du jour, corrigeables, ou laissés en
+   blanc pour les remplir à la main. Un ⌘-clic garde le PDF sans la fenêtre. #}
+<dialog id="signature-pdf" class="signature-pdf">
+    <form method="dialog">
+        <h3>Ligne de signature</h3>
+        <label>Fait à
+            <input type="text" name="lieu" value="{{ lieu_signature or '' }}" autocomplete="off" placeholder="Lieu">
+        </label>
+        <label>le
+            <input type="date" name="date_signature">
+        </label>
+        <div class="signature-pdf-actions">
+            <button type="submit" value="annuler" class="btn">Annuler</button>
+            <button type="submit" value="blanc" class="btn">Laisser en blanc</button>
+            <button type="submit" value="creer" class="btn btn-blue">Créer le PDF</button>
+        </div>
+    </form>
+</dialog>
+<style>
+    .signature-pdf { border: 0; border-radius: 12px; padding: 20px 22px; width: min(400px, 92vw);
+                     box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+    .signature-pdf::backdrop { background: rgba(0,0,0,.45); }
+    .signature-pdf h3 { margin: 0 0 14px; font-size: 17px; color: #0f3a4a; }
+    .signature-pdf label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+    .signature-pdf input { display: block; width: 100%; margin-top: 4px; }
+    .signature-pdf-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+</style>
+<script>
+(function () {
+    const fenetre = document.getElementById('signature-pdf');
+    if (!fenetre || !fenetre.showModal) return;   // trop vieux navigateur : le PDF sans la fenêtre
+    const form = fenetre.querySelector('form');
+    let lien = null;
+    // Capture : avant la visionneuse de base.html, qui ouvrirait le PDF aussitôt.
+    document.addEventListener('click', function (e) {
+        const a = e.target.closest && e.target.closest('a[data-signature]');
+        if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        lien = a;
+        const j = new Date();
+        form.date_signature.value = j.getFullYear() + '-' + String(j.getMonth() + 1).padStart(2, '0')
+                                    + '-' + String(j.getDate()).padStart(2, '0');
+        fenetre.showModal();
+    }, true);
+    form.addEventListener('submit', function (e) {
+        const choix = e.submitter && e.submitter.value;
+        if (!lien || choix === 'annuler') return;
+        const params = new URLSearchParams();
+        if (choix === 'creer') {
+            if (form.lieu.value.trim()) params.set('lieu', form.lieu.value.trim());
+            if (form.date_signature.value) params.set('date_signature', form.date_signature.value);
+        }
+        const url = lien.href + (params.toString() ? '?' + params : '');
+        ouvrirPdf(url, lien.dataset.pdfNom);   // dans le geste : la nouvelle fenêtre n'est pas bloquée
+    });
+})();
 </script>
 {% endblock %}

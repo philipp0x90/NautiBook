@@ -26,6 +26,7 @@ navire, croisière, date d'édition, « page n / N »."""
 
 import io
 import re
+import unicodedata
 from datetime import date
 from xml.sax.saxutils import escape
 
@@ -153,9 +154,15 @@ class _Langue:
         return valeur
 
 
+class _Html(str):
+    """Du balisage déjà prêt (une valeur et sa traduction) : _t le laisse tel quel."""
+
+
 def _t(texte):
     """Texte saisi → texte sûr pour un Paragraph (balisage reportlab échappé),
     les retours à la ligne gardés, jamais plus d'une ligne vide d'affilée."""
+    if isinstance(texte, _Html):
+        return texte
     if texte is None or texte == "":
         return ""
     texte = re.sub(r"\n\s*\n(\s*\n)+", "\n\n", str(texte).replace("\r\n", "\n").strip())
@@ -335,7 +342,7 @@ def _section_navire(d, f, lg):
     identite = [
         (("Nom du navire", "Vessel name"), ship.get("name")),
         (("Port d'attache", "Port of registry"), ship.get("home_port")),
-        (("Pavillon", "Flag"), ship.get("flag")),
+        (("Pavillon", "Flag"), _en_anglais(ship.get("flag"), PAYS_EN)),
         (("Immatriculation", "Registration number"), ship.get("registration")),
         (("Registre", "Registry"), ship.get("registry")),
         (("MMSI", "MMSI"), ship.get("mmsi")),
@@ -609,7 +616,7 @@ def _route(rt, f, lg):
     return out
 
 
-def _signature(d, lg):
+def _signature(d, lg, objet=("du présent journal de bord", "this logbook")):
     """Fin du document : « Certifié conforme », lieu, date et case de signature
     du skipper de la croisière. Sans skipper désigné, le nom reste à écrire."""
     skipper = next((m for m in d["crew"] if m.get("role") == "skipper"), None)
@@ -619,13 +626,21 @@ def _signature(d, lg):
     else:
         nom, accord = "……………………………………………", "soussigné·e"
     phrases = [_p(f"Je {accord} {nom}, skipper de la croisière, certifie l'exactitude "
-                  "du présent journal de bord.", "valeur"),
+                  f"{objet[0]}.", "valeur"),
                Paragraph(f"<i>I, the undersigned {nom}, skipper of this cruise, certify that "
-                         "this logbook is accurate.</i>", S["gris"])]
+                         f"{objet[1]} is accurate.</i>", S["gris"])]
     pointilles = "……………………………………"
+    # Lieu et date proposés par la page croisière, corrigés au besoin
+    # (03/12/2026) ; vides, les pointillés à remplir à la main.
+    lieu = f"<b>{_t(d['fait_a'])}</b>" if d.get("fait_a") else pointilles
+    if d.get("fait_le"):
+        jour = date.fromisoformat(d["fait_le"])
+        le = (f"<b>{jour:%d/%m/%Y}</b> <font color='#6b7b8c'><i>({_date_en(d['fait_le'])})</i></font>")
+    else:
+        le = pointilles
     cases = Table(
-        [[_p(f"{lg.t('Fait à', 'Place')} {pointilles}", "valeur"),
-          _p(f"{lg.t('le', 'Date')} {pointilles}", "valeur"),
+        [[_p(f"{lg.t('Fait à', 'Place')} {lieu}", "valeur"),
+          _p(f"{lg.t('le', 'Date')} {le}", "valeur"),
           _p(lg.t("Signature du skipper", "Skipper's signature"), "libelle")],
          ["", "", ""]],
         colWidths=[185, 185, LARGEUR - 370], rowHeights=[None, 22 * mm], hAlign="LEFT",
@@ -672,32 +687,7 @@ def construire(d, f) -> bytes:
     #   Cruise Croatie 2026 – from July 4, 2026 to July 21, 2026, from … to …
     # Trajet et dates en toutes lettres : un tiret ne dit pas le sens à un
     # lecteur étranger, et 04/07 se lit 7 avril aux États-Unis.
-    debut, fin = c.get("start_time"), c.get("end_time")
-    dates_fr = dates_en = ""
-    if debut and fin:
-        dates_fr = f"du {f['datefr'](debut)} au {f['datefr'](fin)}"
-        dates_en = f"from {_date_en(debut)} to {_date_en(fin)}"
-    elif debut:
-        dates_fr, dates_en = f"depuis le {f['datefr'](debut)}", f"since {_date_en(debut)}"
-    lieux_fr, lieux_en = _trajet_explicite(c.get("from_location"), c.get("to_location"))
-    # La distance parcourue (loch des lignes) : tout ce qui reste du
-    # récapitulatif de la croisière, retiré du PDF (02/12/2026).
-    distance = _num(d["recap"].get("distance"), 1, "NM")
-    fr = f"Croisière <b>{_t(nom)}</b>" + (f" – {_t(dates_fr)}" if dates_fr else "") \
-        + (f" · {_t(lieux_fr)}" if lieux_fr else "") \
-        + (f" ({distance})" if distance else "")
-    en = f"Cruise <b>{_t(nom)}</b>" + (f" – {_t(dates_en)}" if dates_en else "") \
-        + (f", {_t(lieux_en)}" if lieux_en else "") \
-        + (f" ({distance})" if distance else "")
-    histoire = [
-        # Le nom en petites capitales (demande de l'utilisateur), « S/V » tel quel.
-        Paragraph(f"S/V {_petites_capitales(ship_name, S['navire_centre'].fontSize)}", S["navire_centre"]),
-        Paragraph(lg.t("Journal de bord", "Logbook"), S["titre_centre"]),
-        Spacer(1, 6),
-        Paragraph(fr, S["sous_titre_centre"]),
-        Paragraph(f"<font color='#6b7b8c'><i>{en}</i></font>", S["sous_titre_centre"]),
-        Spacer(1, 10),
-    ]
+    histoire = _entete(d, f, lg, ("Journal de bord", "Logbook"), avec_distance=True)
     histoire += _section_navire(d, f, lg)
     histoire += _section_equipage(d, f, lg)
     histoire += _section_escales(d, f, lg)
@@ -716,5 +706,253 @@ def construire(d, f) -> bytes:
     histoire += routes
     histoire += _signature(d, lg)
 
+    doc.build(histoire, canvasmaker=lambda *a, **k: _Pages(*a, pied=pied, **k))
+    return buf.getvalue()
+
+
+def _entete(d, f, lg, titre, avec_distance=False):
+    """L'en-tête centré de la première page, commun au journal et à la liste
+    d'équipage : « S/V » et le nom, le titre (fr, en), la croisière."""
+    c = d["cruise"]
+    ship_name = (d["ship"] or {}).get("name") or "Navire"
+    nom = c.get("name") or "Croisière"
+    debut, fin = c.get("start_time"), c.get("end_time")
+    dates_fr = dates_en = ""
+    if debut and fin:
+        dates_fr = f"du {f['datefr'](debut)} au {f['datefr'](fin)}"
+        dates_en = f"from {_date_en(debut)} to {_date_en(fin)}"
+    elif debut:
+        dates_fr, dates_en = f"depuis le {f['datefr'](debut)}", f"since {_date_en(debut)}"
+    lieux_fr, lieux_en = _trajet_explicite(c.get("from_location"), c.get("to_location"))
+    # La distance parcourue (loch des lignes) : tout ce qui reste du
+    # récapitulatif de la croisière, retiré du PDF (02/12/2026).
+    distance = _num(d["recap"].get("distance"), 1, "NM") if avec_distance else None
+    fr = f"Croisière <b>{_t(nom)}</b>" + (f" – {_t(dates_fr)}" if dates_fr else "") \
+        + (f" · {_t(lieux_fr)}" if lieux_fr else "") \
+        + (f" ({distance})" if distance else "")
+    en = f"Cruise <b>{_t(nom)}</b>" + (f" – {_t(dates_en)}" if dates_en else "") \
+        + (f", {_t(lieux_en)}" if lieux_en else "") \
+        + (f" ({distance})" if distance else "")
+    return [
+        # Le nom en petites capitales (demande de l'utilisateur), « S/V » tel quel.
+        Paragraph(f"S/V {_petites_capitales(ship_name, S['navire_centre'].fontSize)}", S["navire_centre"]),
+        Paragraph(lg.t(*titre), S["titre_centre"]),
+        Spacer(1, 6),
+        Paragraph(fr, S["sous_titre_centre"]),
+        Paragraph(f"<font color='#6b7b8c'><i>{en}</i></font>", S["sous_titre_centre"]),
+        Spacer(1, 10),
+    ]
+
+
+# ── Liste d'équipage ──
+# Pour les capitaineries et les douanes (03/12/2026) : une page, bilingue
+# comme le journal, avec l'identité de chacun — que le journal ne donne pas,
+# lui qui circule plus largement. main.py ne la sert qu'avec identite.voir.
+
+# Pavillon et nationalité traduits d'office en anglais (demande de
+# l'utilisateur, 03/12/2026) : le pavillon par le nom anglais du pays
+# (« Belge / Belgium »), la nationalité par l'adjectif (« Belge / Belgian »).
+# Le port d'attache, jamais : il s'écrit comme sur l'acte d'enregistrement.
+# Ce sont des textes libres : des tables écrites ici, rien en ligne (pas
+# d'internet en mer). Une valeur absente des tables reste telle quelle ; la
+# comparaison ignore casse et accents.
+# (pays, nationalité au masculin, country, nationality)
+PAYS_NATIONALITES = [
+    ("Afrique du Sud", "Sud-Africain", "South Africa", "South African"),
+    ("Albanie", "Albanais", "Albania", "Albanian"),
+    ("Algérie", "Algérien", "Algeria", "Algerian"),
+    ("Allemagne", "Allemand", "Germany", "German"),
+    ("Argentine", "Argentin", "Argentina", "Argentine"),
+    ("Australie", "Australien", "Australia", "Australian"),
+    ("Autriche", "Autrichien", "Austria", "Austrian"),
+    ("Belgique", "Belge", "Belgium", "Belgian"),
+    ("Bosnie-Herzégovine", "Bosnien", "Bosnia and Herzegovina", "Bosnian"),
+    ("Brésil", "Brésilien", "Brazil", "Brazilian"),
+    ("Bulgarie", "Bulgare", "Bulgaria", "Bulgarian"),
+    ("Canada", "Canadien", "Canada", "Canadian"),
+    ("Chine", "Chinois", "China", "Chinese"),
+    ("Chypre", "Chypriote", "Cyprus", "Cypriot"),
+    ("Croatie", "Croate", "Croatia", "Croatian"),
+    ("Danemark", "Danois", "Denmark", "Danish"),
+    ("Égypte", "Égyptien", "Egypt", "Egyptian"),
+    ("Espagne", "Espagnol", "Spain", "Spanish"),
+    ("Estonie", "Estonien", "Estonia", "Estonian"),
+    ("États-Unis", "Américain", "United States", "American"),
+    ("Finlande", "Finlandais", "Finland", "Finnish"),
+    ("France", "Français", "France", "French"),
+    ("Grèce", "Grec", "Greece", "Greek"),
+    ("Hongrie", "Hongrois", "Hungary", "Hungarian"),
+    ("Inde", "Indien", "India", "Indian"),
+    ("Irlande", "Irlandais", "Ireland", "Irish"),
+    ("Islande", "Islandais", "Iceland", "Icelandic"),
+    ("Israël", "Israélien", "Israel", "Israeli"),
+    ("Italie", "Italien", "Italy", "Italian"),
+    ("Japon", "Japonais", "Japan", "Japanese"),
+    ("Lettonie", "Letton", "Latvia", "Latvian"),
+    ("Liban", "Libanais", "Lebanon", "Lebanese"),
+    ("Lituanie", "Lituanien", "Lithuania", "Lithuanian"),
+    ("Luxembourg", "Luxembourgeois", "Luxembourg", "Luxembourgish"),
+    ("Macédoine du Nord", "Macédonien", "North Macedonia", "Macedonian"),
+    ("Malte", "Maltais", "Malta", "Maltese"),
+    ("Maroc", "Marocain", "Morocco", "Moroccan"),
+    ("Mexique", "Mexicain", "Mexico", "Mexican"),
+    ("Monaco", "Monégasque", "Monaco", "Monegasque"),
+    ("Monténégro", "Monténégrin", "Montenegro", "Montenegrin"),
+    ("Norvège", "Norvégien", "Norway", "Norwegian"),
+    ("Nouvelle-Zélande", "Néo-Zélandais", "New Zealand", "New Zealander"),
+    ("Pays-Bas", "Néerlandais", "Netherlands", "Dutch"),
+    ("Pologne", "Polonais", "Poland", "Polish"),
+    ("Portugal", "Portugais", "Portugal", "Portuguese"),
+    ("République tchèque", "Tchèque", "Czech Republic", "Czech"),
+    ("Roumanie", "Roumain", "Romania", "Romanian"),
+    ("Royaume-Uni", "Britannique", "United Kingdom", "British"),
+    ("Russie", "Russe", "Russia", "Russian"),
+    ("Serbie", "Serbe", "Serbia", "Serbian"),
+    ("Slovaquie", "Slovaque", "Slovakia", "Slovak"),
+    ("Slovénie", "Slovène", "Slovenia", "Slovenian"),
+    ("Suède", "Suédois", "Sweden", "Swedish"),
+    ("Suisse", "Suisse", "Switzerland", "Swiss"),
+    ("Tunisie", "Tunisien", "Tunisia", "Tunisian"),
+    ("Turquie", "Turc", "Turkey", "Turkish"),
+    ("Ukraine", "Ukrainien", "Ukraine", "Ukrainian"),
+]
+# Nationalités sans pays à elles dans la liste (le pavillon est britannique).
+AUTRES_NATIONALITES = [("Anglais", "United Kingdom", "English"), ("Écossais", "United Kingdom", "Scottish"),
+                       ("Gallois", "United Kingdom", "Welsh")]
+
+
+def _cle(texte):
+    return unicodedata.normalize("NFKD", (texte or "").strip()).encode("ascii", "ignore").decode().casefold()
+
+
+def _formes(masculin):
+    """Masculin et féminins possibles : la fiche garde ce qui a été choisi
+    (« Italienne », « Française »). Grec et Turc ont un féminin à part."""
+    return {masculin, masculin + "e", masculin + "ne",
+            {"Grec": "Grecque", "Turc": "Turque"}.get(masculin, masculin)}
+
+
+# Le pays anglais, depuis un pays ou une nationalité (pour le pavillon) ;
+# l'adjectif anglais, depuis une nationalité (pour l'équipage).
+PAYS_EN, NATIONALITE_EN = {}, {}
+for _pays, _nat, _country, _nationality in PAYS_NATIONALITES:
+    PAYS_EN[_cle(_pays)] = _country
+    for _f in _formes(_nat):
+        PAYS_EN.setdefault(_cle(_f), _country)
+        NATIONALITE_EN.setdefault(_cle(_f), _nationality)
+for _nat, _country, _nationality in AUTRES_NATIONALITES:
+    for _f in _formes(_nat):
+        PAYS_EN.setdefault(_cle(_f), _country)
+        NATIONALITE_EN.setdefault(_cle(_f), _nationality)
+
+
+def _en_anglais(valeur, table):
+    """« Belge / Belgium » (anglais en gris italique), ou la valeur seule quand
+    la table ne la connaît pas ou que l'anglais s'écrit pareil."""
+    if not valeur:
+        return None
+    en = table.get(_cle(valeur))
+    if en and _cle(en) != _cle(valeur):
+        return _Html(f"{_t(valeur.strip())} <font color='#6b7b8c'>/ <i>{_t(en)}</i></font>")
+    return valeur.strip()
+
+
+GENRES = {"Homme": "Male", "Femme": "Female", "Non-binaire": "Non-binary"}
+PIECES = {"Passeport": "Passport", "Carte d'identité": "Identity card"}
+
+
+def _section_navire_court(d, f, lg):
+    """Le navire en deux colonnes : de quoi l'identifier, sans les
+    propriétaires ni l'assurance."""
+    ship = d["ship"] or {}
+    gauche = [
+        (("Nom du navire", "Vessel name"), ship.get("name")),
+        (("Pavillon", "Flag"), _en_anglais(ship.get("flag"), PAYS_EN)),
+        (("Immatriculation", "Registration"), ship.get("registration")),
+        (("Port d'attache", "Port of registry"), ship.get("home_port")),
+    ]
+    droite = [
+        (("MMSI", "MMSI"), ship.get("mmsi")),
+        (("Indicatif", "Call sign"), ship.get("call_sign")),
+        (("Longueur hors-tout", "Length overall"), _num(ship.get("loa"), 2, "m")),
+        (("N° de série (HIN)", "HIN"), ship.get("engine_serial")),
+    ]
+    demi = LARGEUR / 2
+    bloc = Table([[_grille_libelles(gauche, 150, lg), _grille_libelles(droite, 150, lg)]],
+                 colWidths=[demi, demi], hAlign="LEFT")
+    bloc.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"),
+                              ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
+    return [Paragraph(lg.t("Navire", "Vessel"), S["h2"]), bloc]
+
+
+def _section_liste(d, f, lg):
+    out = [Paragraph(lg.t("Équipage", "Crew"), S["h2"])]
+    crew = d["crew"]
+    if not crew:
+        return out + [_p(lg.t("Aucun équipier enregistré sur cette croisière.",
+                              "No crew recorded for this cruise."), "gris")]
+
+    def traduit(valeur, table):
+        return lg.t(_t(valeur), table[valeur]) if valeur in table else _t(valeur)
+
+    def date(v):
+        return f["datefr"](v) if v else None
+
+    def deux(haut, bas):   # comme _deux, mais les valeurs sont déjà échappées
+        return f"{haut or TIRET}<br/>{bas or TIRET}"
+
+    lignes = []
+    for n, m in enumerate(crew, start=1):
+        # « MANSION Benoit » : le nom de famille en capitales, comme sur les
+        # pièces d'identité et les formulaires officiels.
+        nom = " ".join(x for x in ((m.get("last_name") or "").upper(), m.get("first_name")) if x)
+        fonction = ("Skipper" if m.get("role") == "skipper"
+                    else lg.t(_t(f["equipier"](m.get("gender")).capitalize()), "Crew"))
+        lignes.append([
+            _p(str(n), "petit"),
+            _p(f"<b>{_t(nom)}</b>", "petit"),
+            _p(deux(fonction, traduit(m.get("gender"), GENRES) if m.get("gender") else None), "petit"),
+            _p(deux(date(m.get("birth_date")), _t(m.get("birth_place"))), "petit"),
+            _p(_t(_en_anglais(m.get("nationality"), NATIONALITE_EN)) or TIRET, "petit"),
+            _p(deux(traduit(m.get("id_type"), PIECES) if m.get("id_type") else None,
+                     f"<b>{_t(m['id_number'])}</b>" if m.get("id_number") else None), "petit"),
+            _p(date(m.get("id_expiry")) or TIRET, "petit"),
+            _p(deux(date(m.get("embark_date")), date(m.get("disembark_date"))), "petit"),
+        ])
+    entetes = [("N°", "No."), ("Nom", "Name"), ("Fonction<br/>Genre", "Role<br/>Gender"),
+               ("Naissance<br/>Lieu", "Date of birth<br/>Place of birth"), ("Nationalité", "Nationality"),
+               ("Pièce d'identité<br/>Numéro", "Identity document<br/>Number"),
+               ("Valable jusqu'au", "Expiry date"), ("Embarquement<br/>Débarquement", "Boarding<br/>Disembarking")]
+    out.append(_tableau(entetes, lignes, [18, 96, 66, 60, 52, 116, 50, None], lg))
+    total = len(crew)
+    out += [Spacer(1, 5), _p(lg.t(f"{total} personne{'s' if total > 1 else ''} à bord, skipper compris.",
+                                  f"{total} person{'s' if total > 1 else ''} on board, skipper included."), "petit")]
+    return out
+
+
+def liste_equipage(d, f) -> bytes:
+    """d : ship, cruise, crew (embarquements avec l'identité de chacun : role,
+    embark_date, disembark_date, first_name, last_name, gender, birth_date,
+    birth_place, nationality, id_type, id_number, id_expiry), edite,
+    publie_par. f : les filtres d'affichage de main.py (datefr, equipier)."""
+    lg = _Langue()
+    ship_name = (d["ship"] or {}).get("name") or "Navire"
+    nom = d["cruise"].get("name") or "Croisière"
+    edite = d["edite"]
+    pied = (f"{ship_name} — Liste d'équipage / Crew list — {nom}",
+            f"Publié {('par ' + d['publie_par'] + ' ') if d.get('publie_par') else ''}"
+            f"le {edite:%d/%m/%Y à %H:%M} / Issued on {_date_en(edite.date().isoformat())} {edite:%H:%M}")
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buf, pagesize=PAGE, leftMargin=MARGE, rightMargin=MARGE,
+        topMargin=MARGE, bottomMargin=MARGE + 4 * mm,
+        title=f"Liste d'équipage / Crew list — {ship_name} — {nom}", author=ship_name,
+        subject="Liste d'équipage / Crew list", creator="NautiBook",
+    )
+    histoire = _entete(d, f, lg, ("Liste d'équipage", "Crew list"))
+    histoire += _section_navire_court(d, f, lg)
+    histoire += _section_liste(d, f, lg)
+    histoire += [Spacer(1, 6)]
+    histoire += _signature(d, lg, ("de la présente liste d'équipage", "this crew list"))
     doc.build(histoire, canvasmaker=lambda *a, **k: _Pages(*a, pied=pied, **k))
     return buf.getvalue()

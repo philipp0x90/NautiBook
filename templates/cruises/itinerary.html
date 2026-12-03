@@ -377,7 +377,7 @@
 <script>
 (function () {
     const peutModifier = {{ 'true' if peut_modifier else 'false' }};
-    const carte = L.map('itin-carte');   // zoom à la molette ou au pincement, comme Outils › Carte
+    const carte = carteTactile(L.map('itin-carte'));   // zoom à la molette ou au pincement, comme Outils › Carte
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 18
     }).addTo(carte);

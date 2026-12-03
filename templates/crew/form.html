@@ -174,7 +174,8 @@
                 <input type="text" name="birth_place" value="{{ member.birth_place or '' if edition else '' }}" placeholder="Bruxelles">
             </div>
         </div>
-        <div class="grid grille-une" style="grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px">
+        {# Deux colonnes : nationalité et type, numéro et validité (03/12/2026). #}
+        <div class="grid grille-une" style="grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px">
             <div>
                 <label>Nationalité</label>
                 {{ place_select('nationality', crew_nationalities, member.nationality if edition else none, nouveau='Nouvelle nationalité') }}
@@ -196,6 +197,10 @@
             <div>
                 <label>Numéro</label>
                 <input type="text" name="id_number" value="{{ member.id_number or '' if edition else '' }}">
+            </div>
+            <div>
+                <label>Valable jusqu'au</label>
+                <input type="date" name="id_expiry" value="{{ member.id_expiry[:10] if edition and member.id_expiry else '' }}">
             </div>
         </div>
     </section>

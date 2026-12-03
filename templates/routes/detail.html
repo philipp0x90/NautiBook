@@ -496,16 +496,19 @@
 
 {# ── Route Map ── #}
 <div id="carte" style="margin-top:16px;background:var(--card);border:1px solid #dde5ee;border-radius:8px;overflow:hidden">
-    <div style="padding:10px 16px;background:#f7fbfd;border-bottom:1px solid #dde5ee;display:flex;align-items:center;justify-content:space-between;cursor:pointer"
-         onclick="if (!event.target.closest('form')) toggleMap()">
-        <span style="font-weight:700;font-size:14px">🗺 Carte de la route</span>
-        {% if track_count %}
-        <form method="post" action="/routes/{{ route.id }}/track/remove" style="margin:0 14px 0 auto;display:flex"
-              onsubmit="return confirm('Effacer la trace de cette route ({{ track_count }} points) ? Les lignes du journal restent.')">
-            <button type="submit" style="background:none;border:none;padding:0;margin:0;font:inherit;font-size:12px;line-height:inherit;color:#c0392b;cursor:pointer">Effacer la trace</button>
-        </form>
-        {% endif %}
-        <span id="map-toggle-label" class="carte-bascule">Afficher ▼</span>
+    {# Titre centré en petites capitales et son chevron, toute la bande
+       cliquable (.carte-tete, base.html — 03/12/2026). #}
+    <div class="carte-tete" id="map-tete" onclick="if (!event.target.closest('form')) toggleMap()" role="button"
+         aria-expanded="false" aria-controls="map-wrap">
+        <span class="carte-titre">Carte de la route <svg class="carte-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+        <span class="carte-actions">
+            {% if track_count %}
+            <form method="post" action="/routes/{{ route.id }}/track/remove" style="margin:0;display:flex"
+                  onsubmit="return confirm('Effacer la trace de cette route ({{ track_count }} points) ? Les lignes du journal restent.')">
+                <button type="submit" style="background:none;border:none;padding:0;margin:0;font:inherit;font-size:12px;line-height:inherit;color:#c0392b;cursor:pointer">Effacer la trace</button>
+            </form>
+            {% endif %}
+        </span>
     </div>
     <div id="map-wrap" style="display:none">
         <div id="route-map" style="height:420px"></div>
@@ -525,16 +528,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function toggleMap() {
     const wrap  = document.getElementById('map-wrap');
-    const label = document.getElementById('map-toggle-label');
+    const tete  = document.getElementById('map-tete');
     const show  = wrap.style.display === 'none';
     wrap.style.display = show ? 'block' : 'none';
-    label.textContent  = show ? 'Masquer ▲' : 'Afficher ▼';
+    tete.classList.toggle('ouverte', show);
+    tete.setAttribute('aria-expanded', show);
     try { localStorage.setItem('nb-carte-affichee', show ? '1' : '0'); } catch (e) {}
     if (show && !mapReady) { buildMap(); mapReady = true; }
 }
 
 function buildMap() {
-    const map = L.map('route-map');
+    const map = carteTactile(L.map('route-map'));   // un doigt : la page ; deux : la carte
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',

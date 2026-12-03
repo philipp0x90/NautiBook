@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Carte nautique — NautiBook{% endblock %}
+{% block title %}Carte des croisières — NautiBook{% endblock %}
 
 {% block head %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -14,9 +14,12 @@
 
 {% block content %}
 
-<div style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 12px">
-    <span style="font-size:18px;font-weight:700">🗺 Carte nautique</span>
-    <a href="/cruises/list" class="btn btn-blue">Voir les croisières →</a>
+{# Titre centré en petites capitales, sans pictogramme, comme l'en-tête
+   des autres cartes (03/12/2026) ; le bouton à droite. #}
+<div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin:14px 0 12px">
+    <span></span>
+    <span class="carte-titre" style="font-size:18px">Carte des croisières</span>
+    <a href="/cruises/list" class="btn btn-blue" style="justify-self:end">Voir les croisières →</a>
 </div>
 
 <div id="global-map"></div>
