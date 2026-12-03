@@ -668,6 +668,9 @@ function buildMap() {
         {{ texte_journal('/routes/' ~ route.id ~ '/field/notes', route.notes,
                          "Notes libres — cliquer pour écrire…") }}
     </div>
+    {# Le Journal et les Notes passent tels quels dans le PDF du journal de
+       bord (pdf_journal.py) : rappel demandé par l'utilisateur, 03/12/2026. #}
+    <p style="margin:8px 0 0;font-size:13px;font-style:italic;color:var(--muted);text-align:center">Attention : Journal et Notes font partie de la version officielle du journal de bord.</p>
 </section>
 
 <script>
