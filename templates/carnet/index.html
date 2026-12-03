@@ -77,7 +77,13 @@
 
     /* Les publications. */
     .jour { margin: 6px 0 -6px; text-align: center; font-size: 13px; font-weight: 700; color: var(--muted);
-            text-transform: uppercase; letter-spacing: 1px; }
+            text-transform: uppercase; letter-spacing: 1px; scroll-margin-top: 24px; }
+    /* Le jour visé par ?jour= (bouton « Carnets » d'une route) : surligné un
+       instant, comme une ligne retrouvée dans une liste. */
+    .jour-vise { animation: jour-vise 2.4s ease-out; border-radius: 8px; }
+    @keyframes jour-vise { from { background: #fff6cc; } to { background: transparent; } }
+    .jour-absent { text-align: center; font-style: italic; }
+    .creer-jour { display: block; margin-top: 6px; font-style: normal; color: var(--accent); }
     .publication { display: grid; gap: 10px; }
     .pub-tete { display: flex; gap: 10px; align-items: center; }
     .pub-avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex: 0 0 38px; overflow: hidden;
@@ -168,12 +174,13 @@
    seulement à l'Amiral, seul à pouvoir les changer. #}
 {# data-debut : la position que prendra la première photo ajoutée (comme
    _store_carnet_photos), d'où le numéro de sa marque. #}
-{% macro composer(action, texte='', bouton='Publier', croisiere=none, existantes=none, horodatage=none) %}
+{% macro composer(action, texte='', bouton='Publier', croisiere=none, existantes=none, horodatage=none, jour=none) %}
 <form method="POST" action="{{ action }}" enctype="multipart/form-data" class="card composer"
       data-debut="{{ (existantes | map(attribute='position') | select('number') | max + 1) if existantes else 0 }}"
       {% if existantes is not none %}data-correction="1"{% endif %}
       data-avertir="{{ 'La correction n’est pas enregistrée.' if existantes is not none else 'Le texte n’est pas publié.' }}">
     <input type="hidden" name="back" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query else '' }}">
+    {% if jour %}<input type="hidden" name="jour" value="{{ jour }}">{% endif %}
     {# Mise en forme : les boutons posent les marques que le filtre
        mise_en_forme (main.py) interprète à l'affichage. #}
     <div class="barre-forme">
@@ -325,7 +332,21 @@
     {% endif %}
 
     {% for d in days %}
-    <div class="jour">{{ d.day | jourfr }} {{ d.day | datefr }}</div>
+    <div class="jour{{ ' jour-vise' if d.day == jour }}" id="jour-{{ d.day }}">{{ d.day | jourfr }} {{ d.day | datefr }}</div>
+    {% if d.absent %}
+    <div class="card meta jour-absent">Rien dans le carnet ce jour-là.
+        {# Écrire pour ce jour-là : un composeur de plus, daté du jour (à
+           20:00, carnet_new), qui s'ouvre sur place. #}
+        {% if peut(request, 'carnet.modifier') and d.day <= aujourdhui %}
+        <a href="#ecrire-{{ d.day }}" class="creer-jour" onclick="ouvrirJour(event, '{{ d.day }}')">Créer une entrée pour le {{ d.day | jourfr }} {{ d.day | datefr }} ?</a>
+        {% endif %}
+    </div>
+    {% if peut(request, 'carnet.modifier') and d.day <= aujourdhui %}
+    <div id="ecrire-{{ d.day }}" class="ecrire-jour" hidden>
+        {{ composer('/carnet/new', jour=d.day) }}
+    </div>
+    {% endif %}
+    {% endif %}
     {% for e in d.entries %}
     {% set auteur = my_crew_id and e.crew_member_id == my_crew_id %}
     {% set corrige = auteur or (utilisateur(request) and utilisateur(request).rank == 'amiral') %}
@@ -446,6 +467,45 @@
 </div>
 
 <script>
+// « Créer une entrée pour le … ? » (jour vide atteint par ?jour=) : ouvre le
+// composeur de ce jour-là sous le repère, curseur dans le texte.
+function ouvrirJour(event, jour) {
+    event.preventDefault();
+    const bloc = document.getElementById('ecrire-' + jour);
+    if (!bloc) return;
+    bloc.hidden = false;
+    event.currentTarget.hidden = true;
+    const texte = bloc.querySelector('textarea');
+    if (texte) texte.focus();
+}
+
+// Arrivée sur un jour (#jour-…, bouton « Carnets » d'une route) : le saut
+// d'ancre du navigateur se fait avant que les photos au-dessus aient leur
+// taille, puis elles poussent le jour hors de vue. On recale le jour en haut
+// de #defile à chaque photo chargée, pendant 4 s, tant qu'on n'a pas défilé.
+(function () {
+    if (!location.hash.startsWith('#jour-')) return;
+    const cible = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const defile = document.getElementById('defile');
+    if (!cible || !defile) return;
+    let actif = true;
+    function caler() {
+        if (!actif) return;
+        const ecart = cible.getBoundingClientRect().top - defile.getBoundingClientRect().top - 16;
+        if (Math.abs(ecart) > 1) defile.scrollTop += ecart;
+    }
+    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (type) {
+        defile.addEventListener(type, function () { actif = false; }, { once: true, passive: true });
+    });
+    document.querySelectorAll('#defile img').forEach(function (img) {
+        if (!img.complete) img.addEventListener('load', caler);
+    });
+    caler();
+    requestAnimationFrame(caler);
+    window.addEventListener('load', caler);
+    setTimeout(function () { caler(); actif = false; }, 4000);
+})();
+
 // ── Correction d'un commentaire ──────────────────────────────────────────────
 // ✎ remplace le texte par sa case ; la quitter enregistre s'il a changé (et
 // n'est pas vide), sinon la referme. Échap rend l'original et referme.

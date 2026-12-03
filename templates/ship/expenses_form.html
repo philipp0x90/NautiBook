@@ -29,15 +29,7 @@
                 "date montant" "objet objet" "categorie categorie" "fournisseur fournisseur"
                 "paye solde" "mode mode" "description description" "actions actions";
         }
-        /* « Comptes » et « Détail fournisseur » : deux rectangles de la
-           largeur des colonnes (Date / Montant, Payé / Solde), à la hauteur
-           des champs (29/11/2026) ; l'état de l'enregistrement passe dessous. */
-        .expense-form .actions { flex-wrap: wrap; column-gap: 16px; }
-        .expense-form .actions #depense-etat { order: 1; flex-basis: 100%; }
-        .expense-form .actions #depense-etat:empty { display: none; }
-        .expense-form .detail-fournisseur, .expense-form .retour-comptes { width: calc(50% - 8px); height: 48px; box-sizing: border-box;
-                                            display: inline-flex; align-items: center; justify-content: center;
-                                            border-radius: 8px; padding: 0 8px; }
+        .expense-form .detail-fournisseur, .expense-form .retour-comptes { height: 48px; border-radius: 14px; font-size: 17px; }
     }
     /* La description remplit sa case jusqu'en bas. */
     .expense-form [style*="grid-area:description"] { display: flex; flex-direction: column; }
@@ -74,6 +66,16 @@
         color: #9aa5b1; -webkit-text-fill-color: #9aa5b1; opacity: 1;
     }
     .expense-form .actions { display: flex; gap: 10px; margin-top: 4px; }
+    /* « Comptes » et « Détail fournisseur » : deux larges barres côte à côte,
+       comme « Carnet d'adresses » sur la fiche d'un contact (03/12/2026 ; sur
+       le téléphone depuis le 29/11/2026) ; l'état de l'enregistrement passe
+       dessous. */
+    .expense-form .actions:has(.retour-comptes) { flex-wrap: wrap; column-gap: 16px; }
+    .expense-form .actions #depense-etat { order: 1; flex-basis: 100%; }
+    .expense-form .actions #depense-etat:empty { display: none; }
+    .expense-form .detail-fournisseur, .expense-form .retour-comptes { flex: 1 1 0; height: 32px; box-sizing: border-box;
+                                        display: inline-flex; align-items: center; justify-content: center;
+                                        border-radius: 10px; padding: 0 8px; font-size: 14px; margin-left: 0 !important; }
 
     /* Le formulaire, puis ses documents dessous. */
     .expense-page { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }

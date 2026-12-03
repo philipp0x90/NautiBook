@@ -5,6 +5,13 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
+    /* « Ce jour-là dans le carnet… » sous le Journal : le bouton large de « Carnet d'adresses »
+       (fiche contact) et de « Liste des équipier·ères ». */
+    .bouton-carnets { display: flex; align-items: center; justify-content: center; width: 100%; height: 32px;
+                      margin: 14px 0 4px; box-sizing: border-box; border-radius: 10px; font-size: 14px; }
+    @media (max-width: 600px) {
+        .bouton-carnets { height: 48px; border-radius: 14px; font-size: 17px; }
+    }
     /* Lignes cachées du tableau défilant : fondus au-dessus (sous l'en-tête
        collé, dont le script mesure la hauteur) et en dessous. */
     .log-cadre { position: relative; }
@@ -676,6 +683,15 @@ function buildMap() {
        bord (pdf_journal.py) : rappel demandé par l'utilisateur, 03/12/2026. #}
     <p style="margin:8px 0 0;font-size:13px;font-style:italic;color:var(--muted);text-align:center">Attention : Journal et Notes font partie de la version officielle du journal de bord.</p>
 </section>
+
+{# « Ce jour-là dans le carnet… » : le carnet de voyage de la croisière, ouvert au jour du départ de
+   la route (entre la publication précédente et la suivante quand ce jour n'en
+   a pas) — demandé par l'utilisateur, 03/12/2026. #}
+{% if route.cruise_id and voit(request, '/carnet') %}
+{% set jour_route = (route.start_time or route.created_at or '')[:10] %}
+<a href="/carnet?croisiere={{ route.cruise_id }}{{ '&jour=' ~ jour_route if jour_route }}{{ '#jour-' ~ jour_route if jour_route }}"
+   class="btn btn-blue bouton-carnets">Ce jour-là dans le carnet…</a>
+{% endif %}
 
 <script>
 // Tableau des lignes : ouvert sur les dernières, fondus là où des lignes sont

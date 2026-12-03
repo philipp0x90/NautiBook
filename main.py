@@ -8367,8 +8367,10 @@ def _float_or_none(value):
 
 
 async def _store_carnet_photos(db, entry_id: int, files: List[UploadFile], lats, lons, takens,
-                               start: int = 0) -> int:
-    """Enregistre les photos d'une publication. Renvoie le nombre gardé."""
+                               start: int = 0, position_bateau: bool = True) -> int:
+    """Enregistre les photos d'une publication. Renvoie le nombre gardé.
+    position_bateau=False : une photo sans position n'en reçoit pas (une
+    publication d'un jour passé — le bateau n'est plus où elle a été prise)."""
     files = [f for f in files if f and f.filename][:CARNET_MAX_PHOTOS]
     if not files:
         return 0
@@ -8381,7 +8383,7 @@ async def _store_carnet_photos(db, entry_id: int, files: List[UploadFile], lats,
         lat = _float_or_none(lats[i] if i < len(lats) else None)
         lon = _float_or_none(lons[i] if i < len(lons) else None)
         source = "photo" if lat is not None and lon is not None else None
-        if source is None:
+        if source is None and position_bateau:
             if boat is None:
                 boat = await _boat_position() or ()
             if boat:
@@ -8397,7 +8399,8 @@ async def _store_carnet_photos(db, entry_id: int, files: List[UploadFile], lats,
 
 
 @app.get("/carnet", response_class=HTMLResponse)
-async def carnet(request: Request, croisiere: Optional[str] = None, edit: Optional[int] = None):
+async def carnet(request: Request, croisiere: Optional[str] = None, edit: Optional[int] = None,
+                 jour: Optional[str] = None):
     ship_id = get_current_ship_id(request)
     async with connect() as db:
         db.row_factory = aiosqlite.Row
@@ -8462,13 +8465,20 @@ async def carnet(request: Request, croisiere: Optional[str] = None, edit: Option
         if not days or days[-1]["day"] != day:
             days.append({"day": day, "entries": []})
         days[-1]["entries"].append(e)
+    # ?jour=AAAA-MM-JJ (le bouton « Carnets » d'une route, 03/12/2026) : la
+    # page s'ouvre sur ce jour (#jour-…). Sans entrée ce jour-là, un repère
+    # « Rien ce jour-là » prend sa place entre la précédente et la suivante
+    # (liste du plus récent au plus ancien).
+    if jour and re.fullmatch(r"\d{4}-\d{2}-\d{2}", jour) and all(d["day"] != jour for d in days):
+        rang = next((i for i, d in enumerate(days) if d["day"] < jour), len(days))
+        days.insert(rang, {"day": jour, "entries": [], "absent": True})
     user = _template_user(request)
     return templates.TemplateResponse(
         "carnet/index.html",
         {"request": request, "active_section": "gallery",
          "current_ship": dict(ship) if ship else None,
          "cruises": cruises, "current_cruise": current, "default_cruise": default, "selected": selected, "voir_tout": voir_tout,
-         "days": days, "editing": edit,
+         "days": days, "editing": edit, "jour": jour, "aujourdhui": date.today().isoformat(),
          "nouveaux": nouveaux, "nouveaux_ids": {k["id"] for k in nouveaux},
          "my_crew_id": user["crew_member_id"] if user else None,
          "max_photos": CARNET_MAX_PHOTOS, "max_bytes": DOC_MAX_BYTES},
@@ -8623,8 +8633,18 @@ async def carnet_import_confirm(request: Request):
 async def carnet_new(request: Request, text: Optional[str] = Form(None), cruise_id: Optional[str] = Form(None),
                      photo_files: List[UploadFile] = File(default=[]),
                      photo_lat: List[str] = Form(default=[]), photo_lon: List[str] = Form(default=[]),
-                     photo_taken: List[str] = Form(default=[]), back: Optional[str] = Form(None)):
+                     photo_taken: List[str] = Form(default=[]), back: Optional[str] = Form(None),
+                     jour: Optional[str] = Form(None)):
+    """jour (AAAA-MM-JJ, passé ou aujourd'hui) : une publication pour un jour
+    resté vide, depuis « Créer une entrée pour le … ? » du carnet (03/12/2026) ;
+    datée de 20:00, l'heure des entrées sans heure de l'import Diarly."""
     ship_id = get_current_ship_id(request)
+    try:
+        jour = date.fromisoformat(jour.strip()) if jour else None
+    except ValueError:
+        jour = None
+    if jour and jour > date.today():
+        jour = None
     user = _template_user(request)
     text = (text or "").strip() or None
     has_photo = any(f and f.filename for f in photo_files)
@@ -8640,13 +8660,14 @@ async def carnet_new(request: Request, text: Optional[str] = Form(None), cruise_
                 cid = None
         if cid is None:
             cid = await _default_cruise_id(db, ship_id)
-        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        now = f"{jour.isoformat()} 20:00:00" if jour else datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         cursor = await db.execute(
             "INSERT INTO carnet_entries (ship_id, cruise_id, crew_member_id, text, created_at) VALUES (?, ?, ?, ?, ?)",
             (ship_id, cid, user["crew_member_id"] if user else None, text, now),
         )
         entry_id = cursor.lastrowid
-        kept = await _store_carnet_photos(db, entry_id, photo_files, photo_lat, photo_lon, photo_taken)
+        kept = await _store_carnet_photos(db, entry_id, photo_files, photo_lat, photo_lon, photo_taken,
+                                          position_bateau=jour is None)
         if not text and not kept:
             await db.execute("DELETE FROM carnet_entries WHERE id = ?", (entry_id,))
         await db.commit()
