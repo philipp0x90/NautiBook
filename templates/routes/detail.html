@@ -53,9 +53,9 @@
                           font-size: 16px; font-weight: 700; font-variant: small-caps; text-transform: none; letter-spacing: .5px; }
     .j-pdf { text-align: center; font-size: 12px; font-style: italic; color: var(--muted); margin-bottom: 10px; }
     /* Sous-titres des deux sortes de notes, au style de l'ancien « Notes ». */
-    .j-sous-titre, .j-notes-titre { font-size: 12px; font-weight: 700; color: var(--muted); }
+    .j-sous-titre { font-size: 12px; font-weight: 700; color: var(--muted); }
     .j-sous-titre { display: flex; align-items: center; gap: 10px; min-height: 30px; margin-bottom: 2px; }
-    .j-notes-titre span { font-weight: 400; font-style: italic; }
+    .j-sous-titre span { font-weight: 400; font-style: italic; }
     /* « + Note sur une ligne » : discret, à droite de son sous-titre (il
        était un gros bouton jaune, « + Ajouter une note », jusqu'au 03/12/2026). */
     .j-bouton-ajout { margin-left: auto; border: 1px solid #cfe3ef; background: #f0f8fc; color: var(--accent);
@@ -66,16 +66,22 @@
     .bouton-carte { height: 40px; padding: 0 18px; box-sizing: border-box; display: inline-flex;
                     align-items: center; font-size: 14px; }
     .journal [hidden] { display: none !important; }
-    .j-notes { background: #f7fafc; border-radius: 8px; padding: 10px 12px; margin-top: 8px; }
-    .j-notes-titre { margin-bottom: 4px; }
+    /* Entre les deux parties, un filet et de l'air. */
+    .j-notes { margin-top: 18px; padding-top: 12px; border-top: 1px solid #dde5ee; }
+    @media (max-width: 640px) { .j-notes .j-quand:empty { display: none; } }
     /* Colonne de l'heure de la largeur de celle du tableau (--col-heure), la
        date d'un changement de jour y tient sur une ligne ; la position
        visuelle éventuelle passe à la ligne dessous, en petit. */
     .j-entree { display: grid; grid-template-columns: var(--col-heure) 1fr; gap: 10px; padding: 8px 0; border-top: 1px solid #edf2f7; }
     /* Ajout : la colonne de l'heure à la taille du menu, pas plus. */
     .j-ajout .j-entree { grid-template-columns: auto 1fr; }
-    .j-quand { font-size: 13px; font-weight: 700; padding-top: 4px; }
-    .j-quand span { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+    /* L'heure sur la même ligne que le texte de la note : la case de texte
+       a 1 px de bord + 3 px de marge, puis des lignes de 1,5 × 14 px = 21 px
+       (16 px forcés sur écran tactile : 24 px) ; l'heure prend la même
+       hauteur de ligne, la position et la date dessous gardant la leur. */
+    .j-quand { font-size: 13px; font-weight: 700; padding-top: 4px; line-height: 21px; }
+    @media (pointer: coarse) { .j-quand { line-height: 24px; } }
+    .j-quand span { display: block; font-weight: 400; color: var(--muted); font-size: 12px; line-height: 1.35; }
     .j-quand .time-date { font-size: 12px; line-height: 1; font-weight: 600; color: #c62828; margin-top: 0; }
     /* Heure et date centrées dans leur colonne, comme dans le tableau (pas
        sur téléphone, où l'heure passe au-dessus de la note). */
@@ -656,7 +662,7 @@ function buildMap() {
     <h4 class="j-titre">Journal et notes</h4>
     <div class="j-pdf">publiés dans le journal de bord</div>
 
-    <div class="j-sous-titre">Notes des lignes du journal
+    <div class="j-sous-titre">Notes des lignes de journal
         {% if blank_lines %}
         <button type="button" class="j-bouton-ajout"
                 onclick="document.getElementById('j-ajout').hidden = false; document.querySelector('#j-ajout textarea').focus(); this.hidden = true">
@@ -699,10 +705,15 @@ function buildMap() {
     <div class="meta" style="padding:4px 0 8px">Aucune note sur les lignes de cette route.</div>
     {% endif %}
 
+    {# Notes de la route : présentées comme la partie du dessus (même
+       sous-titre, texte dans la colonne des notes), un filet entre les deux —
+       plus de cadre gris (choix de l'utilisateur, 03/12/2026). #}
     <div class="j-notes">
-        <div class="j-notes-titre">Notes de la route <span>— une note générale sur toute l'étape</span></div>
+        <div class="j-sous-titre">Notes de la route</div>
+        <div class="j-entree"><div class="j-quand"></div>
         {{ texte_journal('/routes/' ~ route.id ~ '/field/notes', route.notes,
                          "Notes libres — cliquer pour écrire…") }}
+        </div>
     </div>
 </section>
 
