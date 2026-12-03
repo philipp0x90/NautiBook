@@ -313,10 +313,11 @@ def _tableau(entetes, lignes, largeurs, lg):
     return t
 
 
-def _recap(lignes, lg, largeurs=(120, 120, 120, 150)):
+def _recap(lignes, lg, largeurs=(88, 80, 80, 52)):
     """Récapitulatif : départ, arrivée, différence — comme sur l'écran. Le
-    libellé de chaque ligne est une paire (fr, en)."""
-    entetes = [("", ""), ("Départ", "Departure"), ("Arrivée", "Arrival"), ("Différence", "Difference")]
+    libellé de chaque ligne est une paire (fr, en). Colonnes serrées et
+    dernière sans titre (demande de l'utilisateur, 03/12/2026)."""
+    entetes = [("", ""), ("Départ", "Departure"), ("Arrivée", "Arrival"), ("", "")]
     corps = [[_p(lg.b(*lib), "petit_gras")] + [_p(_t(v), "petit") for v in vals] for lib, *vals in lignes]
     return _tableau(entetes, corps, list(largeurs), lg)
 
@@ -492,7 +493,7 @@ def _route(rt, f, lg):
     recap = [
         (("Date et heure", "Date and time"), _date_heure(rt.get("start_time"), f),
          _date_heure(rt.get("end_time"), f),
-         f"{duree_min // 60}:{duree_min % 60:02d}" if duree_min is not None else None),
+         f"{duree_min // 60:02d}h{duree_min % 60:02d}" if duree_min is not None else None),   # 07h37
         (("Loch", "Log"), _num(min(lochs), 1, "NM") if lochs else None,
          _num(max(lochs), 1, "NM") if len(lochs) > 1 else None,
          _num(distance, 1, "NM")),

@@ -48,7 +48,7 @@
     {# La machine et la base servies (main.py, MACHINE) : laquelle répond, et
        si c'est la base habituelle ou une copie lancée pour un essai. #}
     <p class="version">Serveur : {{ machine.nom }}{% if machine.genre and machine.genre not in machine.nom %} ({{ machine.genre }}){% endif %}{% if machine.dev %}, <b>serveur de développement</b>{% endif %}{% if request.url.port %}, port {{ request.url.port }}{% endif %}<br>
-    Base : {% if base_normale %}{{ base.name }}{% else %}<b>{{ base }}</b> (une copie, pas la base habituelle){% endif %}</p>
+    Database : {% if base_normale %}{{ base.name }}{% else %}<b>{{ base }}</b> (une copie, pas la base habituelle){% endif %}</p>
 </div>
 
 {% endblock %}
