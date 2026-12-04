@@ -828,6 +828,17 @@
         .tiroir-titre { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 20px; box-sizing: border-box;
                         font-size: 17px; font-weight: 600; color: #08204e; text-decoration: none; }
         .tiroir-titre svg { width: 24px; height: 24px; flex: none; }
+        /* Titre d'une section repliable : un bouton, chevron à droite (▸ plié,
+           ▾ ouvert), dessiné comme les flèches de .fiche-nav. */
+        button.tiroir-titre { width: 100%; border: 0; background: none; font: inherit; font-size: 17px; font-weight: 600;
+                              text-align: left; cursor: pointer; }
+        button.tiroir-titre::after { content: ""; margin-left: auto; width: 8px; height: 8px; flex: none;
+                                     border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+                                     transform: rotate(-45deg); transition: transform .15s; opacity: .6; }
+        button.tiroir-titre[aria-expanded="true"]::after { transform: rotate(45deg); }
+        button.tiroir-titre .nav-pastille { margin-left: auto; margin-right: 10px; }
+        button.tiroir-titre:has(.nav-pastille)::after { margin-left: 0; }
+        button.tiroir-titre:active { background: #e8f4f9; }
         .tiroir-titre .nav-pastille { position: static; margin-left: auto; box-shadow: none; }
         .tiroir-section.active .tiroir-titre { color: var(--accent-dark); box-shadow: inset 4px 0 var(--accent-dark); }
         .tiroir-sous a { display: flex; align-items: center; min-height: 44px; padding: 0 20px 0 58px;
@@ -865,6 +876,31 @@
         .bornes-une-ligne { grid-template-columns: 1fr; }
         .bornes-une-ligne .bornes-cote { justify-content: center; gap: 2px 8px; }
         .bornes-point { color: var(--muted); font-weight: 700; }
+        /* Ses trois morceaux (jour · départ · arrivée) : chacun d'un bloc, et
+           au téléphone tenu en hauteur chacun sur sa ligne, sans les points
+           (souhait de l'utilisateur, 04/12/2026). */
+        .bornes-morceau { display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 2px 8px; }
+        /* Les lignes Départ et Arrivée en colonnes communes — étiquette,
+           heure, « de » / « à », lieu — pour que tout s'aligne de l'une à
+           l'autre ; le jour sur toute la largeur, au-dessus. display: contents
+           fait des morceaux et de leurs groupes de simples cases de la grille. */
+        @media (max-width: 600px) {
+            .bornes-une-ligne .bornes-cote { display: grid; grid-template-columns: repeat(4, auto);
+                                              justify-content: center; align-items: baseline; gap: 2px 8px; }
+            .bornes-une-ligne .bornes-point { display: none; }
+            .bornes-une-ligne .bornes-morceau:first-child { grid-column: 1 / -1; align-items: baseline; }
+            /* Étiquettes (13 px) et valeurs (16 px) assises sur la même ligne
+               de base, et non centrées : leurs bas de lettres s'alignent. */
+            .bornes-une-ligne .bornes-morceau:not(:first-child),
+            .bornes-une-ligne .bornes-morceau .bornes-groupe { display: contents; }
+            .bornes-une-ligne .bornes-label { justify-self: start; }
+        }
+        /* Téléphone : les cases y passent à 16 px (plus haut) ; le nom du jour,
+           du texte, les suit, sans quoi « vendredi » restait à 13 px à côté
+           d'une date en 16 (04/12/2026). */
+        @media (max-width: 560px) and (pointer: coarse) {
+            .bornes-compact .bornes-jour { font-size: 16px; }
+        }
         .bornes-date.bornes-heure { width: 4.4em; }
         /* Pages route et croisière : sous chaque titre (« Départ », « Arrivée »),
            la date et le lieu centrés sur lui. */
@@ -1885,8 +1921,8 @@ function legendeCarte(map, items, titre) {
 // Menu du téléphone (☰) : un panneau qui glisse depuis la droite, construit
 // ici à partir des onglets et de leurs menus déroulants — déjà filtrés selon
 // le rang par le serveur (voit) —, puis Réglages, Aide et À propos. Une
-// section qui a un menu montre son titre et toutes ses pages ; sans menu, le
-// titre est le lien. Refermé par ✕, un toucher à côté, Échap, ou au retour
+// section qui a un menu se replie sous son titre (accordéon, seule celle de
+// la page ouverte) ; sans menu, le titre est le lien. Refermé par ✕, un toucher à côté, Échap, ou au retour
 // sur la page (pageshow : Safari la garde en mémoire, menu ouvert).
 (function () {
     const bouton = document.querySelector('.topbar-menu');
@@ -1922,12 +1958,34 @@ function legendeCarte(map, items, titre) {
         const a = li.querySelector(':scope > a'), menu = li.querySelector(':scope > .dropdown-menu');
         const section = document.createElement('div');
         section.className = 'tiroir-section' + (li.classList.contains('active') ? ' active' : '');
-        const t = titre(menu ? document.createElement('div') : lien(a), a.querySelector('svg'),
+        const t = titre(menu ? document.createElement('button') : lien(a), a.querySelector('svg'),
                         a.querySelector('.nav-lib').textContent);
         const pastille = a.querySelector('.nav-pastille');
         if (pastille) t.append(pastille.cloneNode(true));
         section.append(t);
-        if (menu) section.append(sousListe(menu.querySelectorAll('a')));
+        if (menu) {
+            // Accordéon : le titre ouvre ou replie ses pages ; seule la section
+            // de la page affichée est ouverte d'emblée, et en ouvrir une
+            // replie les autres (04/12/2026 : le menu devenait trop long).
+            t.type = 'button';
+            t.classList.add('tiroir-plie');
+            const sous = sousListe(menu.querySelectorAll('a'));
+            sous.id = 'tiroir-sous-' + panneau.children.length;
+            t.setAttribute('aria-controls', sous.id);
+            const ouvert = li.classList.contains('active');
+            t.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
+            sous.hidden = !ouvert;
+            t.addEventListener('click', function () {
+                const ouvrir = sous.hidden;
+                panneau.querySelectorAll('.tiroir-plie').forEach(function (b) {
+                    b.setAttribute('aria-expanded', 'false');
+                    document.getElementById(b.getAttribute('aria-controls')).hidden = true;
+                });
+                sous.hidden = !ouvrir;
+                t.setAttribute('aria-expanded', ouvrir ? 'true' : 'false');
+            });
+            section.append(sous);
+        }
         panneau.append(section);
     });
     const fin = document.createElement('div');
