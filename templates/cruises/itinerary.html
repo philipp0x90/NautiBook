@@ -16,7 +16,7 @@
     .itin td { text-align: center; vertical-align: top; padding: 1px 4px; font-variant-numeric: tabular-nums; }
     .itin tbody tr:not(.repos) td.jour, .itin tbody tr:not(.repos) td.date, .itin td.temps { padding-top: 7px; }
     .itin td.suppr { padding-top: 4px; }
-    .itin td.jour { color: #7d8fa3; font-weight: 700; font-size: 12px; }
+    .itin td.jour { color: var(--discret); font-weight: 700; font-size: 12px; }
     .itin td.date { text-align: left; }
     .itin td.lieu, .itin td.remarques { text-align: left; }
     /* Remarques : la colonne prend la place qui reste ; le texte s'enroule sur
@@ -30,23 +30,23 @@
         cursor: text; white-space: pre-line;
         display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
     }
-    .itin td.remarques .remarque-apercu:hover { border-color: #cfe3ef; background: #f8fbfd; }
-    .itin td.remarques .remarque-apercu.vide { color: #9aa8b6; }
+    .itin td.remarques .remarque-apercu:hover { border-color: var(--filet-survol); background: var(--fond-ligne); }
+    .itin td.remarques .remarque-apercu.vide { color: var(--discret-clair); }
     .itin td.remarques [hidden] { display: none !important; }   /* hidden doit l'emporter sur les display ci-dessus */
     .itin td.remarques textarea {
         display: block; width: 100%; min-height: 24px; margin: 1px 0; padding: 2px 5px; resize: none; overflow: hidden;
         font: inherit; line-height: 1.35; background: transparent; border: 1px solid transparent; border-radius: 5px;
     }
-    .itin td.remarques textarea:hover { border-color: #cfe3ef; background: #f8fbfd; }
-    .itin td.remarques textarea:focus { border-color: var(--accent); background: #fff; outline: none; }
+    .itin td.remarques textarea:hover { border-color: var(--filet-survol); background: var(--fond-ligne); }
+    .itin td.remarques textarea:focus { border-color: var(--accent); background: var(--card); outline: none; }
     .itin thead th.remarques { text-align: left; padding-left: 9px; }
     .itin form { margin: 0; }
     .itin input, .itin select {
         height: 24px; padding: 0 5px; margin: 1px 0; font: inherit;
         background: transparent; border: 1px solid transparent; border-radius: 5px;
     }
-    .itin input:hover, .itin select:hover { border-color: #cfe3ef; background: #f8fbfd; }
-    .itin input:focus, .itin select:focus { border-color: var(--accent); background: #fff; outline: none; }
+    .itin input:hover, .itin select:hover { border-color: var(--filet-survol); background: var(--fond-ligne); }
+    .itin input:focus, .itin select:focus { border-color: var(--accent); background: var(--card); outline: none; }
     .itin td.lieu input { width: 100%; min-width: 150px; }
     /* Départ calé à droite, contre la distance et la durée qui le suivent ;
        son titre aussi. */
@@ -59,7 +59,7 @@
     /* Statut : couleur selon l'état, pour voir d'un coup d'œil ce qui reste
        à réserver. */
     .itin select.statut-a-reserver { color: #b45309; font-weight: 600; }
-    .itin select.statut-reserve { color: #166534; font-weight: 600; }
+    .itin select.statut-reserve { color: var(--vert-texte); font-weight: 600; }
     /* iPad (880 px) : cases et marges resserrées pour tenir dans la largeur. */
     @media (max-width: 1000px) {
         .itin { font-size: 12px; }
@@ -71,16 +71,16 @@
         .itin input.nombre { width: 40px; }
         .itin input.nuits { width: 34px; }
     }
-    .itin tr.repos td { color: #9aa8b6; font-style: italic; background: #fafcfd; }
+    .itin tr.repos td { color: var(--discret-clair); font-style: italic; background: var(--fond-encart); }
     .itin tr.repos td.jour { font-style: normal; }
     /* « relâche à … » au milieu de la place laissée par les cases vides. */
     .itin tr.repos td.relache { text-align: center; }
     /* Signature en bas de page : petite, grise, photos rondes de 18 px. */
     .itin-signature { margin-top: 22px; text-align: center; font-size: 12px; color: var(--muted); }
-    .itin-signature b { color: #445; font-weight: 600; }
+    .itin-signature b { color: var(--texte-moyen); font-weight: 600; }
     .itin-signature .sep { margin: 0 8px; }
     .signe-avatar { display: inline-block; width: 18px; height: 18px; border-radius: 50%; overflow: hidden;
-                    vertical-align: -4px; margin: 0 2px; background: #dde5ee; }
+                    vertical-align: -4px; margin: 0 2px; background: var(--filet); }
     /* En-tête collé (même seuil que .tableau-colle, base.html) : sous la barre
        bleue, sur le fond de la page ; les titres du tableau se collent sous
        lui. Plus bas que 701 px, rien ne se colle, comme ailleurs. */
@@ -92,10 +92,10 @@
     /* En-tête : ← croisière préc., le nom au centre, croisière suiv. → */
     .itin-tete { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin-bottom: 12px; }
     .itin-tete .nom { display: flex; flex-direction: column; align-items: center; gap: 0;
-                      font-size: 17px; font-weight: 700; color: #0f3a4a; }
+                      font-size: 17px; font-weight: 700; color: var(--encre); }
     .barre-mention { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 2px;
                      opacity: .9; line-height: 1.2; }
-    .itin-tete .nom .totaux { white-space: nowrap; font-size: 14px; font-weight: 600; color: #0f3a4a; }
+    .itin-tete .nom .totaux { white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--encre); }
     .itin-tete .nom a { color: inherit; text-decoration: none; }
     .itin-reglages { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
                      margin-bottom: 10px; font-size: 13px; color: var(--muted); }
@@ -104,31 +104,31 @@
        visible (sans lui, rien ne dit qu'il faut en saisir une) ; la case date,
        transparente, le recouvre et reçoit le clic. */
     .date-lettres { position: relative; display: inline-flex; margin: 0; }
-    .date-lettres .texte { background: #fff; border: 1px solid #cfe3ef; border-radius: 5px; padding: 2px 8px;
-                           font-weight: 700; color: #0f3a4a; white-space: nowrap; }
+    .date-lettres .texte { background: var(--card); border: 1px solid var(--filet-survol); border-radius: 5px; padding: 2px 8px;
+                           font-weight: 700; color: var(--encre); white-space: nowrap; }
     .date-lettres:hover .texte { border-color: var(--accent); }
     .date-lettres input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
                           padding: 0; margin: 0; border: 0; }
-    .itin-reglages .champ-date b { color: #0f3a4a; }
+    .itin-reglages .champ-date b { color: var(--encre); }
     .itin-tete .nom input { font: inherit; border: 1px solid transparent; border-radius: 5px; background: transparent; padding: 1px 6px; }
-    .itin-tete .nom input:hover { border-color: #cfe3ef; background: #f8fbfd; }
-    .itin-tete .nom input { font-size: 17px; font-weight: 700; color: #0f3a4a; text-align: center; width: auto; max-width: 340px; }
+    .itin-tete .nom input:hover { border-color: var(--filet-survol); background: var(--fond-ligne); }
+    .itin-tete .nom input { font-size: 17px; font-weight: 700; color: var(--encre); text-align: center; width: auto; max-width: 340px; }
     .fleches-itin { font-size: 17px; font-weight: 700; }
     .itin-lien { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     /* Le choix affiché centré dans le menu (text-align-last : Chrome et Safari). */
     .itin-lien select { width: auto; padding: 2px 6px; font-size: 13px; text-align: center; text-align-last: center; }
     .itin-reglages #vitesse { width: 52px; padding: 2px 4px; font: inherit; font-weight: 700; text-align: center;
-                           color: #0f3a4a; border: 1px solid #cfe3ef; border-radius: 5px; }
+                           color: var(--encre); border: 1px solid var(--filet-survol); border-radius: 5px; }
     /* Carte de l'itinéraire, sous le tableau. */
     .itin-carte-bloc { margin-top: 16px; }
     .itin-carte-bloc h3 { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--titre); font-variant: small-caps; text-transform: none; letter-spacing: .5px; }
-    #itin-carte { height: 420px; border-radius: 8px; border: 1px solid #dde5ee; }
+    #itin-carte { height: 420px; border-radius: 8px; border: 1px solid var(--filet); }
     .itin-carte-etat { font-size: 13px; color: var(--muted); margin-top: 6px; }
     .itin-manquants { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-size: 13px; }
     .itin-manquants button { font-size: 12px; }
-    .itin-manquants button.actif { background: var(--accent); color: #fff; }
+    .itin-manquants button.actif { background: var(--accent); color: var(--sur-couleur); }
     /* Numéro d'une étape sur la carte. */
-    .itin-num { background: #0f3a4a; color: #fff; border: 2px solid #fff; border-radius: 50%; width: 24px; height: 24px;
+    .itin-num { background: var(--encre); color: var(--sur-couleur); border: 2px solid #fff; border-radius: 50%; width: 24px; height: 24px;
                 display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
                 box-shadow: 0 1px 3px rgba(0,0,0,.35); }
     .itin-num.manuel { background: var(--accent); }
@@ -159,7 +159,7 @@
    droite — un itinéraire sans croisière, à préparer avant de la créer —, ou
    son double invisible, pour garder le titre centré. #}
 <div class="section-bar section-bar-collee">
-    <a href="/cruises/itinerary/list" class="btn" style="min-width:160px;text-align:center;margin:-10px 0;background:#5bc8e0;color:#fff;box-shadow:0 0 0 1px #fff">← <span class="btn-lib">Liste des itinéraires</span></a>
+    <a href="/cruises/itinerary/list" class="btn" style="min-width:160px;text-align:center;margin:-10px 0;background:var(--bandeau);color:var(--sur-couleur);box-shadow:0 0 0 1px #fff">← <span class="btn-lib">Liste des itinéraires</span></a>
     {# Sous le titre, la mention : projet (sans croisière) ou croisière en cours. #}
     <div class="section-bar-title">Itinéraire
         {% if itinerary %}

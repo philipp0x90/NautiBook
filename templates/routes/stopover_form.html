@@ -28,7 +28,7 @@
     /* « Croisière : nom » et « Route : lieux », chaque ligne centrée d'un
        bloc ; les deux étiquettes, en texte simple, à la même taille (16 px). */
     .escale-contexte-ligne { display: block; }
-    .escale-etiquette { color: #333; font-weight: 400; font-size: 16px; }
+    .escale-etiquette { color: var(--texte-gris); font-weight: 400; font-size: 16px; }
     .escale-contexte a:hover { text-decoration: underline; }
     .escale-section h3 { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--titre); font-variant: small-caps; text-transform: none; letter-spacing: .5px; }
     /* Deux champs côte à côte. min-width: 0 sur les cellules et les champs :
@@ -43,16 +43,16 @@
     .escale-types { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
     .escale-types input { position: absolute; opacity: 0; width: 1px; height: 1px; }
     .escale-types label { margin: 0; cursor: pointer; padding: 6px 18px; border-radius: 8px; font-size: 14px;
-                          font-weight: 600; color: #33415c; background: #f0f4f8; border: 1px solid #dde5ee; }
-    .escale-types input:checked + label { background: var(--accent); border-color: var(--accent); color: #fff; }
+                          font-weight: 600; color: var(--texte-moyen); background: var(--bg); border: 1px solid var(--filet); }
+    .escale-types input:checked + label { background: var(--accent); border-color: var(--accent); color: var(--sur-couleur); }
     .escale-types input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
     /* Nombre de nuits : au bout de la ligne des types, à droite. */
-    .escale-nuits { margin-left: auto; font-size: 14px; font-weight: 600; color: #0f3a4a; white-space: nowrap; text-align: right; }
+    .escale-nuits { margin-left: auto; font-size: 14px; font-weight: 600; color: var(--encre); white-space: nowrap; text-align: right; }
     .escale-nuits-total { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
     .escale-carte textarea { font: inherit; font-size: 14px; }
     /* Nom du jour de la date, à côté de son libellé (un champ date ne peut pas
        l'afficher lui-même). */
-    .escale-jour { font-weight: 600; color: #0f3a4a; }
+    .escale-jour { font-weight: 600; color: var(--encre); }
     /* Position : degrés, minutes décimales, hémisphère, comme le journal. */
     .dmm-row { display: flex; gap: 4px; align-items: center; }
     .dmm-row input { min-width: 0; }
@@ -242,13 +242,13 @@
 
     <div class="escale-boutons">
         {% if nouveau %}
-        <a href="/routes/{{ stopover.route_id }}" class="btn" style="background:#eee;color:#333">Annuler</a>
+        <a href="/routes/{{ stopover.route_id }}" class="btn" style="background:var(--gris-clair);color:var(--texte-gris)">Annuler</a>
         <button type="submit" class="btn btn-primary">Enregistrer</button>
         {% else %}
         {# Modification : chaque champ quitté s'enregistre (script plus bas),
            sans bouton ; l'état s'affiche ici. #}
         <span class="meta" id="escale-etat" style="align-self:center"></span>
-        <a href="/cruises/stopovers" class="btn" style="background:#eee;color:#333">Escales</a>
+        <a href="/cruises/stopovers" class="btn" style="background:var(--gris-clair);color:var(--texte-gris)">Escales</a>
         {% endif %}
     </div>
 

@@ -7,12 +7,12 @@
        active (« background: #fff », base.html) effaçait l'icône, ou la
        répétait sur toute la largeur. */
     .date-calendrier { padding-right: 38px; cursor: pointer;
-        background: #f8fafc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232b79c6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E") no-repeat right 10px center / 20px 20px; }
-    .date-calendrier:focus { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232b79c6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E") no-repeat right 10px center / 20px 20px; }
+        background: var(--fond-encart) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232b79c6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E") no-repeat right 10px center / 20px 20px; }
+    .date-calendrier:focus { background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232b79c6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E") no-repeat right 10px center / 20px 20px; }
     .date-calendrier::-webkit-calendar-picker-indicator { opacity: 0; }
     /* La date en toutes lettres, à côté du libellé : la case, elle, reste
        telle que le navigateur la dessine. */
-    .date-lettres-texte { font-weight: 700; color: #0f3a4a; }
+    .date-lettres-texte { font-weight: 700; color: var(--encre); }
     /* Une hauteur commune aux cases : vide, Safari dessine la case date plus
        haute qu'une case de texte. Sans l'apparence native, elle se plie à la
        hauteur donnée, la date à gauche ; l'icône (fond) reste. */
@@ -63,7 +63,7 @@
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
             <button type="submit" class="primary nc-creer" style="height:44px;width:100%;margin:0;border-radius:8px">Créer la croisière</button>
             <a href="/cruises/list" class="btn nc-annuler"
-               style="height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#eee;color:#333">Annuler</a>
+               style="height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--gris-clair);color:var(--texte-gris)">Annuler</a>
         </div>
     </form>
 </div>

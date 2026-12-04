@@ -8,7 +8,7 @@
                                                      font-weight: 400; text-transform: none; letter-spacing: 0; }
     .filtres-contacts select { width: 100%; min-width: 0; padding: 4px 8px; font-size: 13px; height: 30px; }
     /* Pas de liseré bleu au choix d'une option : un filtre n'est pas un champ de saisie. */
-    .filtres-contacts select:focus { outline: none; background: #f8fafc; }
+    .filtres-contacts select:focus { outline: none; background: var(--fond-encart); }
     .filtres-contacts .compte { font-size: 13px; color: var(--muted); white-space: nowrap; }
     /* Cases modifiables sur place : du texte au repos, un cadre au survol. */
     .ligne-contact td { padding-top: 2px; padding-bottom: 2px; }
@@ -18,8 +18,8 @@
         border: 1px solid transparent; border-radius: 5px;
     }
     .ligne-contact .case select { -webkit-appearance: none; appearance: none; cursor: pointer; }
-    .ligne-contact .case input:hover, .ligne-contact .case select:hover { border-color: #cfe3ef; background: #f8fbfd; }
-    .ligne-contact .case input:focus, .ligne-contact .case select:focus { border-color: var(--accent); background: #fff; outline: none; }
+    .ligne-contact .case input:hover, .ligne-contact .case select:hover { border-color: var(--filet-survol); background: var(--fond-ligne); }
+    .ligne-contact .case input:focus, .ligne-contact .case select:focus { border-color: var(--accent); background: var(--card); outline: none; }
     .ligne-contact td.lu { padding-left: 10px; white-space: nowrap; }
 
     /* Téléphone : le tableau ne montrait que ses deux premières colonnes,
@@ -41,7 +41,7 @@
         .filtres-contacts select { height: 36px; font-size: 15px; }
         .tableau-colle tbody tr.ligne-contact { display: grid; grid-template-columns: 1fr 1fr auto; column-gap: 8px; row-gap: 2px;
                                   grid-template-areas: "soc soc suppr" "nom nom suppr" "cat pays pays";
-                                  background: var(--card); border: 1px solid #dde5ee; border-radius: 8px;
+                                  background: var(--card); border: 1px solid var(--filet); border-radius: 8px;
                                   padding: 10px 12px; margin-bottom: 8px; font-size: 15px; }
         .tableau-colle tbody tr.ligne-contact[hidden] { display: none; }
         .tableau-colle tbody td { display: block; padding: 0 !important; border: 0 !important; background: none; white-space: normal; }
@@ -53,7 +53,7 @@
         .c-suppr { grid-area: suppr; align-self: center; }
         .ligne-contact .case input, .ligne-contact .case select { min-width: 0; font-size: 14px; color: var(--muted);
                                                                    border-color: #e6edf3; padding: 4px 8px; }
-        .c-suppr .btn { width: 30px; height: 30px; padding: 0 !important; border-radius: 50%; background: #fee2e2; color: #991b1b; }
+        .c-suppr .btn { width: 30px; height: 30px; padding: 0 !important; border-radius: 50%; background: var(--rouge-fond); color: var(--rouge-texte); }
     }
 </style>
 {% endblock %}
@@ -64,7 +64,7 @@
    .section-bar-right, dont le fond translucide ferait une pastille autour.
    Marges verticales négatives : les boutons ne grandissent pas la barre. #}
 <div class="section-bar section-bar-collee">
-    <a href="/ship/contacts/import" class="btn" style="min-width:180px;text-align:center;margin:-10px 0;background:#5bc8e0;color:#fff;box-shadow:0 0 0 1px #fff">⇪ <span class="btn-lib">Importer</span></a>
+    <a href="/ship/contacts/import" class="btn" style="min-width:180px;text-align:center;margin:-10px 0;background:var(--bandeau);color:var(--sur-couleur);box-shadow:0 0 0 1px #fff">⇪ <span class="btn-lib">Importer</span></a>
     <div class="section-bar-title">Carnet d'adresses</div>
     <span class="btn" style="min-width:180px;margin:-10px 0;visibility:hidden" aria-hidden="true">⇪ <span class="btn-lib">Importer</span></span>
 </div>

@@ -10,13 +10,13 @@
     .contact-carte { padding: 12px 16px 8px; }
     .contact-carte h3, .contact-titre {
         margin: 0 0 6px; text-align: center; font-size: 16px; font-weight: 700; color: var(--titre); font-variant: small-caps; text-transform: none; letter-spacing: .5px; }
-    .ligne { display: flex; align-items: center; gap: 12px; padding: 3px 0; border-bottom: 1px solid #eef3f7; margin: 0; }
+    .ligne { display: flex; align-items: center; gap: 12px; padding: 3px 0; border-bottom: 1px solid var(--filet-pale); margin: 0; }
     .ligne:last-child { border-bottom: 0; }
-    .ligne .libelle { flex: 0 0 auto; color: #556; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+    .ligne .libelle { flex: 0 0 auto; color: var(--texte-moyen); font-size: 14px; display: flex; align-items: center; gap: 6px; }
     .valeur { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end;
               border: 1px solid transparent; border-radius: 6px; }
-    .valeur:hover { border-color: #cfe3ef; background: #f8fbfd; }
-    .valeur:focus-within { border-color: var(--accent); background: #fff; }
+    .valeur:hover { border-color: var(--filet-survol); background: var(--fond-ligne); }
+    .valeur:focus-within { border-color: var(--accent); background: var(--card); }
     .valeur input, .valeur select {
         width: 100%; min-width: 0; padding: 4px 6px; background: transparent; border: 0;
         font: inherit; font-size: 14px; font-weight: 600; text-align: right; text-align-last: right;
@@ -27,11 +27,11 @@
     /* Raccourci à côté du libellé : appeler, écrire, ouvrir le site. Le clic
        dans la valeur, lui, sert à la modifier. */
     .raccourci { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
-                 border-radius: 50%; background: #e8f4f9; color: var(--accent); text-decoration: none; font-size: 12px; }
-    .raccourci:hover { background: var(--accent); color: #fff; }
+                 border-radius: 50%; background: var(--bleu-pale); color: var(--accent); text-decoration: none; font-size: 12px; }
+    .raccourci:hover { background: var(--accent); color: var(--sur-couleur); }
     /* Appeler, écrire : bouton bleu au bout de la ligne (macro ligne). */
     .contact-action { flex: none; display: inline-flex; align-items: center; justify-content: center;
-                      width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; }
+                      width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--sur-couleur); }
     .contact-action svg { width: 16px; height: 16px; }
     .contact-action:hover { filter: brightness(1.1); }
     /* CP, localité et pays sur une seule ligne, chacun son formulaire, le
@@ -52,20 +52,20 @@
        zone de texte qui s'étire avec le texte. */
     .notes-apercu {
         padding: 0 8px; margin: 4px 0; line-height: 1.35; border: 1px solid transparent; border-radius: 6px;
-        color: #333; font-size: 14px; cursor: text; white-space: pre-line;
+        color: var(--texte-gris); font-size: 14px; cursor: text; white-space: pre-line;
         display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden;
     }
-    .notes-apercu:hover { border-color: #cfe3ef; background: #f8fbfd; }
+    .notes-apercu:hover { border-color: var(--filet-survol); background: var(--fond-ligne); }
     .notes-apercu a { color: var(--accent); }
     .notes-apercu.vide { color: #b8c4d0; }
     .notes-apercu[hidden], .contact-notes[hidden] { display: none !important; }
     .contact-notes {
-        display: block; width: 100%; min-height: 24px; padding: 2px 8px; color: #333; font: inherit; font-size: 14px;
+        display: block; width: 100%; min-height: 24px; padding: 2px 8px; color: var(--texte-gris); font: inherit; font-size: 14px;
         line-height: 1.35; background: transparent; border: 1px solid transparent; border-radius: 6px;
         resize: none; overflow: hidden;
     }
-    .contact-notes:hover { border-color: #cfe3ef; background: #f8fbfd; }
-    .contact-notes:focus { border-color: var(--accent); background: #fff; outline: none; }
+    .contact-notes:hover { border-color: var(--filet-survol); background: var(--fond-ligne); }
+    .contact-notes:focus { border-color: var(--accent); background: var(--card); outline: none; }
     .contact-notes::placeholder { color: #b8c4d0; }
     .achats-titre { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 8px 0 6px; }
     .achats-titre span { font-size: 12px; color: var(--muted); }
@@ -103,25 +103,25 @@
         .achats-table thead { display: none; }
         .achats-table tbody tr { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; row-gap: 2px;
                                  grid-template-areas: "date paye" "objet solde" "cat suppr" "mode suppr";
-                                 background: var(--card); border: 1px solid #dde5ee; border-radius: 8px;
+                                 background: var(--card); border: 1px solid var(--filet); border-radius: 8px;
                                  padding: 9px 12px; margin-bottom: 8px; font-size: 15px; }
         .achats-table tbody td { display: block; padding: 0 !important; border: 0 !important; background: none; }
         .achats-table tbody td:nth-child(1) { grid-area: date; font-size: 13px; color: var(--muted); }
         .achats-table tbody td:nth-child(2) { grid-area: objet; font-weight: 600; }
         .achats-table tbody td:nth-child(3) { grid-area: cat; font-size: 13px; color: var(--muted); }
         .achats-table tbody td:nth-child(4) { grid-area: paye; font-weight: 700; font-size: 16px; }
-        .achats-table tbody td:nth-child(5) { grid-area: solde; font-size: 13px; color: #9a3412; font-weight: 600; }
+        .achats-table tbody td:nth-child(5) { grid-area: solde; font-size: 13px; color: var(--orange-texte); font-weight: 600; }
         .achats-table tbody td:nth-child(5)::before { content: "reste dû "; font-weight: 400; }
         .achats-table tbody td.solde-nul { visibility: hidden; }
         .achats-table tbody td:nth-child(6) { grid-area: mode; font-size: 13px; color: var(--muted); }
         .achats-table tbody td:nth-child(7) { grid-area: suppr; align-self: center; }
         .achats-table tbody td:nth-child(7) .btn { width: 30px; height: 30px; padding: 0 !important; border-radius: 50%; }
         .achats-table tfoot tr { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; padding: 8px 12px;
-                                 background: #fff; border-radius: 8px; box-shadow: inset 0 2px 0 #5bc8e0; }
+                                 background: var(--card); border-radius: 8px; box-shadow: inset 0 2px 0 var(--bandeau); }
         .achats-table tfoot td { display: block; padding: 0 !important; border: 0; }
         .achats-table tfoot td:first-child { font-size: 16px; font-weight: 700; }
         .achats-table tfoot td:nth-child(2) { margin-left: auto; font-size: 18px; font-weight: 800; }
-        .achats-table tfoot td:nth-child(3) { flex: 1 0 100%; text-align: right; color: #9a3412; font-size: 14px; font-weight: 600; }
+        .achats-table tfoot td:nth-child(3) { flex: 1 0 100%; text-align: right; color: var(--orange-texte); font-size: 14px; font-weight: 600; }
         .achats-table tfoot td:nth-child(3)::before { content: "reste dû "; font-weight: 400; }
         .achats-table tfoot td:nth-child(n+4), .achats-table tfoot td.solde-nul { display: none; }
     }
@@ -190,7 +190,7 @@
 <div class="section-bar section-bar-collee">
     {% if peut(request, 'comptes.voir') %}
     <a href="/ship/expenses{{ '?ligne=/ship/expenses/' ~ purchases[-1].id if purchases }}" class="btn barre-retour"
-       style="min-width:160px;text-align:center;margin:-10px 0;background:#5bc8e0;color:#fff;box-shadow:0 0 0 1px #fff"
+       style="min-width:160px;text-align:center;margin:-10px 0;background:var(--bandeau);color:var(--sur-couleur);box-shadow:0 0 0 1px #fff"
        title="{{ 'Ouvrir les comptes sur la dernière dépense chez ce fournisseur' if purchases else 'Ouvrir les comptes' }}">← <span class="btn-lib">Comptes</span></a>
     {% else %}
     <span class="btn barre-retour" style="min-width:160px;margin:-10px 0;visibility:hidden" aria-hidden="true">← <span class="btn-lib">Comptes</span></span>
@@ -308,7 +308,7 @@
                         <form method="POST" action="/ship/expenses/{{ p.id }}/delete" style="margin:0"
                               onsubmit="return confirm('Supprimer cette dépense ?')">
                             <input type="hidden" name="retour" value="/ship/contacts/{{ contact.id }}">
-                            <button type="submit" class="btn" style="background:#fee2e2;color:#991b1b;padding:2px 10px;font-size:12px"
+                            <button type="submit" class="btn" style="background:var(--rouge-fond);color:var(--rouge-texte);padding:2px 10px;font-size:12px"
                                     title="Supprimer cette dépense">✕</button>
                         </form>
                         {% endif %}

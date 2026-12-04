@@ -16,9 +16,9 @@
        les champs et leur aide (30/11/2026), comme dans les autres fiches
        (_documents.html). */
     .doc-ajout .meta { flex-basis: 100%; margin-top: -4px; }
-    .doc-ajout .btn-geant { flex-basis: 100%; background: #f5c842; color: #1f2937; }
-    .doc-type { font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 8px; color: #fff; }
-    .doc-type.doc-pdf { background: #c0392b; }
+    .doc-ajout .btn-geant { flex-basis: 100%; background: var(--jaune); color: var(--sur-jaune); }
+    .doc-type { font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 8px; color: var(--sur-couleur); }
+    .doc-type.doc-pdf { background: var(--rouge-jour); }
     .doc-type.doc-img { background: #2980b9; }
     /* Validité : le champ date se lit comme du texte, bordé au survol. */
     .validite { display: flex; align-items: center; gap: 6px; }
@@ -26,9 +26,9 @@
         width: auto; padding: 2px 6px; font: inherit; background: transparent;
         border: 1px solid transparent; border-radius: 4px;
     }
-    .validite input:hover { border-color: #cfe3ef; background: #fff; }
+    .validite input:hover { border-color: var(--filet-survol); background: var(--card); }
     .validite.bientot input { color: #b45309; font-weight: 700; }
-    .validite.expire input { color: #b91c1c; font-weight: 700; }
+    .validite.expire input { color: var(--rouge-fonce); font-weight: 700; }
     /* Date vide : Safari y montre la date du jour (en gris) comme indication —
        on aurait dit une vraie date, sans ✕ pour l'effacer. Masquée hors saisie,
        remplacée par un tiret posé sur la case. */
@@ -39,19 +39,19 @@
     .validite input[type=date].date-vide:not(:focus)::-webkit-datetime-edit-day-field,
     .validite input[type=date].date-vide:not(:focus)::-webkit-datetime-edit-month-field,
     .validite input[type=date].date-vide:not(:focus)::-webkit-datetime-edit-year-field { color: transparent; }
-    .validite .tiret { display: none; position: absolute; left: 8px; color: #9aa8b6; pointer-events: none; }
+    .validite .tiret { display: none; position: absolute; left: 8px; color: var(--discret-clair); pointer-events: none; }
     .validite input.date-vide:not(:focus) ~ .tiret { display: inline; }
-    .validite-effacer { background: none; border: 0; padding: 0 2px; cursor: pointer; font-size: 12px; color: #9aa8b6; }
-    .validite-effacer:hover { color: #991b1b; }
-    .validite-badge { font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 8px; color: #fff; }
+    .validite-effacer { background: none; border: 0; padding: 0 2px; cursor: pointer; font-size: 12px; color: var(--discret-clair); }
+    .validite-effacer:hover { color: var(--rouge-texte); }
+    .validite-badge { font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 8px; color: var(--sur-couleur); }
     .validite.bientot .validite-badge { background: #d97706; }
-    .validite.expire .validite-badge { background: #dc2626; }
+    .validite.expire .validite-badge { background: var(--rouge); }
     .doc-validite { display: flex; align-items: center; gap: 6px; margin: 0; white-space: nowrap; }
     .doc-validite input { width: auto; }
     /* Fichier glissé sur la fiche : un cadre pointillé pendant le survol,
        comme les documents d'une dépense (_documents.html). */
-    .docs-survol { outline: 2px dashed var(--accent); outline-offset: -6px; background: #e8f4f9; }
-    .doc-depose { flex-basis: 100%; color: #0f3a4a; font-weight: 600; }
+    .docs-survol { outline: 2px dashed var(--accent); outline-offset: -6px; background: var(--bleu-pale); }
+    .doc-depose { flex-basis: 100%; color: var(--encre); font-weight: 600; }
     /* Téléphone : chaque document en petite fiche plutôt qu'en rangée de
        cinq colonnes, qui débordait à droite — le titre, son type et ✕ sur
        la première ligne, puis « Valable du » et « jusqu'au » chacun sur la
@@ -61,7 +61,7 @@
         .docs-table, .docs-table tbody { display: block; }
         .docs-table tr { display: grid; grid-template-columns: 1fr auto auto; align-items: center; column-gap: 10px;
                          grid-template-areas: "titre type suppr" "du du du" "au au au";
-                         padding: 8px 0; border-bottom: 1px solid #eef3f7; }
+                         padding: 8px 0; border-bottom: 1px solid var(--filet-pale); }
         .docs-table td { padding: 0; border: 0; }
         .docs-table td:nth-child(1) { grid-area: titre; }
         .docs-table td:nth-child(2) { grid-area: type; }
@@ -133,7 +133,7 @@
                 <form method="POST" action="{{ base }}/{{ d.id }}/delete"
                       onsubmit="return confirm('Retirer « {{ (d.title or 'ce document') | replace("'", "’") }} » {{ de }} ?')">
                     <button type="submit" class="btn" title="Retirer ce document {{ de }}" aria-label="Supprimer"
-                            style="background:#fee2e2;color:#991b1b;width:26px;height:26px;padding:0;font-size:12px;border-radius:50%">✕</button>
+                            style="background:var(--rouge-fond);color:var(--rouge-texte);width:26px;height:26px;padding:0;font-size:12px;border-radius:50%">✕</button>
                 </form>
             </td>
         </tr>

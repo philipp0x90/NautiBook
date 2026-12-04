@@ -8,24 +8,24 @@
     .import-steps h3 { margin: 0 0 8px; font-size: 15px; }
     .import-steps ul { margin: 6px 0 0; padding-left: 20px; font-size: 14px; }
     .import-steps li { margin: 3px 0; }
-    .import-error { background: #fee2e2; color: #991b1b; border-radius: 8px; padding: 10px 14px; }
+    .import-error { background: var(--rouge-fond); color: var(--rouge-texte); border-radius: 8px; padding: 10px 14px; }
     .import-table tr.same td { color: var(--muted); }
-    .import-table tr.error td { background: #fef2f2; }
+    .import-table tr.error td { background: var(--rouge-fond); }
     .statut { font-size: 12px; font-weight: 600; border-radius: 10px; padding: 1px 8px; white-space: nowrap; }
-    .statut.new { background: #dcfce7; color: #166534; }
-    .statut.update { background: #e0f2fe; color: #075985; }
-    .statut.same { background: #eee; color: #555; }
-    .statut.error { background: #fee2e2; color: #991b1b; }
+    .statut.new { background: var(--vert-fond); color: var(--vert-texte); }
+    .statut.update { background: var(--bleu-info-fond); color: var(--bleu-info); }
+    .statut.same { background: var(--gris-clair); color: var(--texte-moyen); }
+    .statut.error { background: var(--rouge-fond); color: var(--rouge-texte); }
     .remarque { font-size: 12px; color: var(--muted); }
-    .remarque.erreur { color: #991b1b; }
-    .remarque.ajout { color: #075985; }
+    .remarque.erreur { color: var(--rouge-texte); }
+    .remarque.ajout { color: var(--bleu-info); }
 </style>
 {% endblock %}
 
 {% block content %}
 
 <div class="section-bar colonne" style="max-width:1100px">
-    <div class="section-bar-left"><a href="/ship/contacts" style="color:#fff;text-decoration:none">← Contacts</a></div>
+    <div class="section-bar-left"><a href="/ship/contacts" style="color:var(--sur-couleur);text-decoration:none">← Contacts</a></div>
     <div class="section-bar-title">Importer des contacts</div>
     <div class="section-bar-left" style="visibility:hidden" aria-hidden="true">← Contacts</div>
 </div>
@@ -78,7 +78,7 @@
             <strong>{{ nb_new }}</strong> nouveau{{ 'x' if nb_new > 1 else '' }} contact{{ 's' if nb_new > 1 else '' }},
             <strong>{{ nb_upd }}</strong> à compléter
             {%- if nb_same %}, {{ nb_same }} déjà à jour{% endif %}
-            {%- if nb_err %}, <span style="color:#991b1b">{{ nb_err }} en erreur (ignorée{{ 's' if nb_err > 1 else '' }})</span>{% endif %}.
+            {%- if nb_err %}, <span style="color:var(--rouge-texte)">{{ nb_err }} en erreur (ignorée{{ 's' if nb_err > 1 else '' }})</span>{% endif %}.
         </div>
 
         <div style="overflow-x:auto;margin-top:12px">
@@ -126,8 +126,8 @@
                 </button>
             </form>
             {% endif %}
-            <a href="/ship/contacts/import" class="btn" style="background:#eee;color:#333">Choisir un autre fichier</a>
-            <a href="/ship/contacts" class="btn" style="background:#eee;color:#333">Annuler</a>
+            <a href="/ship/contacts/import" class="btn" style="background:var(--gris-clair);color:var(--texte-gris)">Choisir un autre fichier</a>
+            <a href="/ship/contacts" class="btn" style="background:var(--gris-clair);color:var(--texte-gris)">Annuler</a>
         </div>
     </section>
     {% endif %}

@@ -30,7 +30,7 @@
     .filtre-comptes select.annee { min-width: 90px; }
     .filtre-comptes select { width: 100%; min-width: 150px; padding: 4px 8px; font-size: 13px; height: 30px; }
     /* Pas de liseré bleu au choix d'une option : un filtre n'est pas un champ de saisie. */
-    .filtre-comptes select:focus { outline: none; background: #f8fafc; }
+    .filtre-comptes select:focus { outline: none; background: var(--fond-encart); }
     .filtre-comptes .compte { font-size: 13px; color: var(--muted); white-space: nowrap; }
 
     /* Flèches de tri : deux petits triangles empilés à droite du titre. */
@@ -77,7 +77,7 @@
     /* Mac, iPad : le total presque au ras du bas de l'écran — la marge du bas
        de page (.wrap, 20 px) ramenée à 6 px sur cette page. */
     @media (min-width: 601px) { .wrap { padding-bottom: 6px; } }
-    .comptes-import { margin: -10px 0; background: #5bc8e0; color: #fff; box-shadow: 0 0 0 1px #fff; white-space: nowrap; }
+    .comptes-import { margin: -10px 0; background: var(--bandeau); color: var(--sur-couleur); box-shadow: 0 0 0 1px #fff; white-space: nowrap; }
 
     /* Téléphone : les huit colonnes ne tiennent pas. Chaque dépense devient
        une petite fiche — date et montant en tête, l'objet (et son trombone),
@@ -112,7 +112,7 @@
                                                 -webkit-overflow-scrolling: touch; }
         .comptes-scroll thead tr:nth-child(2)::-webkit-scrollbar { display: none; }
         .comptes-scroll thead tr:nth-child(2) th { flex: none; }
-        .comptes-scroll thead tr:nth-child(2) th { font-size: 11px; background: #fff; border: 1px solid #dde5ee !important;
+        .comptes-scroll thead tr:nth-child(2) th { font-size: 11px; background: var(--card); border: 1px solid var(--filet) !important;
                                                    border-radius: 8px; padding: 2px 4px 2px 10px !important; text-align: left !important; }
         .comptes-scroll thead tr:nth-child(2) th.col-trombone,
         .comptes-scroll thead tr:nth-child(2) th:nth-last-child(-n+2) { display: none; }
@@ -123,7 +123,7 @@
            à droite, à cheval sur les deux dernières lignes. */
         .comptes-scroll tbody tr.ligne-depense { display: grid; grid-template-columns: auto 1fr auto; column-gap: 8px; row-gap: 2px;
                                   grid-template-areas: "date trombone montant" "objet objet solde" "cat cat suppr" "four four suppr";
-                                  background: var(--card); border: 1px solid #dde5ee; border-radius: 8px;
+                                  background: var(--card); border: 1px solid var(--filet); border-radius: 8px;
                                   padding: 9px 12px; margin-bottom: 8px; }
         .comptes-scroll tbody tr.ligne-depense[hidden] { display: none; }
         .comptes-scroll tbody td { display: block; padding: 0 !important; border: 0 !important; background: none; }
@@ -134,13 +134,13 @@
         .ligne-depense .col-trombone .trombone svg { width: 20px; height: 20px; }
         .c-cat { grid-area: cat; font-size: 13px; color: var(--muted); }
         .c-four { grid-area: four; font-size: 13px; color: var(--muted); }
-        .c-solde { grid-area: solde; font-size: 13px; color: #9a3412; font-weight: 600; align-self: center; }
+        .c-solde { grid-area: solde; font-size: 13px; color: var(--orange-texte); font-weight: 600; align-self: center; }
         .c-solde::before { content: "reste dû "; font-weight: 400; }
         .c-solde.solde-nul { visibility: hidden; }
         .c-suppr { grid-area: suppr; justify-self: end; align-self: center; }
         .comptes-suppr { width: 30px; height: 30px; padding: 0 !important; border-radius: 50%; }
         /* Le total, collé en bas : libellé, montant, puis ce qui reste dû. */
-        .comptes-scroll tfoot { position: sticky; bottom: 0; z-index: 2; background: #fff; box-shadow: inset 0 2px 0 #5bc8e0; }
+        .comptes-scroll tfoot { position: sticky; bottom: 0; z-index: 2; background: var(--card); box-shadow: inset 0 2px 0 var(--bandeau); }
         /* Le total, lisible d'un coup d'œil : libellé et montant en grand,
            ce qui reste dû dessous, à droite. */
         .comptes-scroll tfoot tr { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; padding: 10px 14px 12px; }
@@ -148,14 +148,14 @@
         .comptes-scroll .data-table tfoot td { position: static; box-shadow: none; padding: 0 !important; border: 0; }
         .comptes-scroll tfoot td[colspan], .comptes-scroll tfoot td:empty { display: none; }
         .comptes-scroll tfoot #total-montant { margin-left: auto; font-weight: 800; font-size: 20px; }
-        .comptes-scroll tfoot #total-solde { flex: 1 0 100%; text-align: right; color: #9a3412; font-size: 15px; font-weight: 600; margin-top: 2px; }
+        .comptes-scroll tfoot #total-solde { flex: 1 0 100%; text-align: right; color: var(--orange-texte); font-size: 15px; font-weight: 600; margin-top: 2px; }
         .comptes-scroll tfoot #total-solde::before { content: "reste dû "; }
     }
     .comptes-scroll tfoot td {
-        position: sticky; bottom: 0; z-index: 2; background: #fff;
+        position: sticky; bottom: 0; z-index: 2; background: var(--card);
         /* border-collapse ne colle pas les bordures avec la cellule : le trait
            au-dessus des totaux est redessiné en ombre. */
-        box-shadow: inset 0 2px 0 #5bc8e0;
+        box-shadow: inset 0 2px 0 var(--bandeau);
     }
 </style>
 {% endblock %}
@@ -289,7 +289,7 @@
                     {% if not e.stopover_id %}
                     <form method="POST" action="/ship/expenses/{{ e.id }}/delete"
                           onsubmit="return confirm('Supprimer cette dépense ?')">
-                        <button type="submit" class="btn comptes-suppr" style="background:#fee2e2;color:#991b1b;padding:2px 10px;font-size:12px">✕</button>
+                        <button type="submit" class="btn comptes-suppr" style="background:var(--rouge-fond);color:var(--rouge-texte);padding:2px 10px;font-size:12px">✕</button>
                     </form>
                     {% endif %}
                 </td>

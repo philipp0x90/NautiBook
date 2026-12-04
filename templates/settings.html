@@ -11,7 +11,7 @@
     .settings-title {
         font-size: 22px;
         font-weight: 800;
-        color: #1a1a2e;
+        color: var(--texte);
         margin-bottom: 6px;
     }
     .settings-subtitle {
@@ -21,7 +21,7 @@
     }
     .settings-section {
         background: var(--card);
-        border: 1px solid #dde5ee;
+        border: 1px solid var(--filet);
         border-radius: 14px;
         padding: 28px 28px 24px;
         margin-bottom: 24px;
@@ -29,7 +29,7 @@
     .settings-section-title {
         font-size: 15px;
         font-weight: 700;
-        color: #1a1a2e;
+        color: var(--texte);
         margin-bottom: 4px;
     }
     .settings-section-desc {
@@ -50,25 +50,25 @@
     .field input {
         width: 100%;
         padding: 10px 13px;
-        border: 1.5px solid #dde5ee;
+        border: 1.5px solid var(--filet);
         border-radius: 9px;
         font-size: 14px;
-        background: #f8fafc;
+        background: var(--fond-encart);
     }
     /* Libellé écrit comme une phrase, pas en petites capitales. */
-    .field label.label-phrase { display: block; font-size: 14px; font-weight: 400; color: #1a1a2e; margin: 10px 0 8px;
+    .field label.label-phrase { display: block; font-size: 14px; font-weight: 400; color: var(--texte); margin: 10px 0 8px;
                                 text-transform: none; letter-spacing: 0; }
     /* « Adresses récentes : » sur sa ligne, puis une adresse par ligne, à la
        largeur de son texte (03/12/2026) ; sur téléphone, toute la largeur. */
     .adresses-recentes { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 10px; font-size: 13px; }
     .adresses-titre { color: var(--muted); margin-right: 2px; }
-    .adresse-puce { display: inline-flex; align-items: stretch; border: 1.5px solid #cfe3ef; border-radius: 8px;
-                    background: #f2f9fc; overflow: hidden; }
-    .adresse-puce button { border: none; background: none; font: inherit; cursor: pointer; color: #0f3a4a; }
+    .adresse-puce { display: inline-flex; align-items: stretch; border: 1.5px solid var(--filet-survol); border-radius: 8px;
+                    background: var(--bleu-tres-pale); overflow: hidden; }
+    .adresse-puce button { border: none; background: none; font: inherit; cursor: pointer; color: var(--encre); }
     .adresse-choisir { padding: 4px 4px 4px 12px; font-weight: 600; }
     .adresse-choisir small { font-weight: 400; color: var(--muted); margin-left: 4px; }
     .adresse-oublier { padding: 4px 10px 4px 6px; color: var(--muted) !important; }
-    .adresse-puce button:hover { background: #e2f2f8; }
+    .adresse-puce button:hover { background: var(--bleu-pale); }
     /* Téléphone (03/12/2026) : chaque adresse sur toute la largeur —
        l'adresse à gauche, ✕ au bout, 44 px de haut pour le doigt. */
     @media (max-width: 600px) {
@@ -83,7 +83,7 @@
     .field input:focus {
         outline: none;
         border-color: var(--accent);
-        background: #fff;
+        background: var(--card);
     }
     .field-hint {
         font-size: 12px;
@@ -100,7 +100,7 @@
     .btn-save {
         padding: 10px 26px;
         background: var(--accent);
-        color: #fff;
+        color: var(--sur-couleur);
         font-size: 14px;
         font-weight: 700;
         border: none;
@@ -111,28 +111,28 @@
     .btn-save:hover { background: var(--accent-dark); }
     .badge-ok {
         font-size: 12px;
-        color: #16a34a;
+        color: var(--vert);
         font-weight: 600;
     }
     .badge-missing {
         font-size: 12px;
-        color: #dc2626;
+        color: var(--rouge);
         font-weight: 600;
     }
     /* Second bouton du formulaire, en retrait par rapport à « Enregistrer » :
        c'est une vérification, pas l'action principale. */
     .btn-test {
         padding: 10px 20px;
-        background: #fff;
+        background: var(--card);
         color: var(--accent-dark);
         font-size: 13px;
         font-weight: 700;
-        border: 1.5px solid #dde5ee;
+        border: 1.5px solid var(--filet);
         border-radius: 10px;
         cursor: pointer;
         transition: border-color 0.15s, background 0.15s;
     }
-    .btn-test:hover { border-color: var(--accent); background: #f8fafc; }
+    .btn-test:hover { border-color: var(--accent); background: var(--fond-encart); }
     /* Téléphone (03/12/2026) : trois boutons sur une ligne n'y tenaient
        qu'à moitié, de hauteurs inégales. « Enregistrer » sur toute la
        largeur, 52 px (le geste principal), les deux autres dessous, côte à
@@ -151,23 +151,23 @@
         font-size: 12px;
         line-height: 1.55;
     }
-    .test-ok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d; }
-    .test-err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+    .test-ok { background: var(--vert-fond-pale); border: 1px solid var(--vert-filet); color: var(--vert-texte); }
+    .test-err { background: var(--rouge-fond); border: 1px solid var(--rouge-filet); color: var(--rouge-fonce); }
     /* Le bloc de sauvegarde dans le pied de page. Détaché du filet du footer
        par une marge, pour ne pas se lire comme la signature. */
     .footer-backup { margin-top: 18px; }
     .btn-backup {
         padding: 9px 22px;
-        background: #fff;
+        background: var(--card);
         color: var(--accent-dark);
         font-size: 13px;
         font-weight: 700;
-        border: 1.5px solid #dde5ee;
+        border: 1.5px solid var(--filet);
         border-radius: 10px;
         cursor: pointer;
         transition: border-color 0.15s, background 0.15s;
     }
-    .btn-backup:hover { border-color: var(--accent); background: #f8fafc; }
+    .btn-backup:hover { border-color: var(--accent); background: var(--fond-encart); }
     .footer-backup-hint {
         font-size: 12px;
         color: var(--muted);
@@ -190,23 +190,23 @@
     .restauration p { margin: 10px 0; }
     .restauration .num { text-align: right; }
     .btn-restaurer { padding: 3px 10px; font-size: 12px; border-radius: 8px; cursor: pointer;
-                     background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; }
-    .btn-restaurer:hover { background: #ffedd5; }
+                     background: var(--orange-fond); color: var(--orange-texte); border: 1px solid var(--orange-filet); }
+    .btn-restaurer:hover { background: var(--orange-fond-fort); }
     .btn-effacer { padding: 3px 9px; font-size: 12px; border-radius: 8px; cursor: pointer; margin-left: 4px;
-                   background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+                   background: var(--rouge-fond); color: var(--rouge-texte); border: 1px solid var(--rouge-filet); }
     .restauration td:last-child { white-space: nowrap; }
-    .backup-ok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d; }
-    .backup-err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+    .backup-ok { background: var(--vert-fond-pale); border: 1px solid var(--vert-filet); color: var(--vert-texte); }
+    .backup-err { background: var(--rouge-fond); border: 1px solid var(--rouge-filet); color: var(--rouge-fonce); }
     /* Taille de l'affichage : quatre crans, chacun écrit à sa taille. */
     .zoom-choix { display: flex; flex-wrap: wrap; gap: 10px; }
-    .zoom-cran { flex: 1 1 0; min-width: 90px; min-height: 76px; border: 2px solid #dde5ee; border-radius: 10px; background: #fff;
-                 color: #1a1a2e; cursor: pointer; padding: 8px 6px;
+    .zoom-cran { flex: 1 1 0; min-width: 90px; min-height: 76px; border: 2px solid var(--filet); border-radius: 10px; background: var(--card);
+                 color: var(--texte); cursor: pointer; padding: 8px 6px;
                  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
     .zoom-lettres { font-weight: 700; line-height: 1; }
-    .zoom-valeur { color: #718096; }
+    .zoom-valeur { color: var(--muted); }
     .zoom-cran.choisi .zoom-valeur { color: var(--accent); }
-    .zoom-cran:hover { border-color: #cfe3ef; background: #f0f8fc; }
-    .zoom-cran.choisi { border-color: var(--accent); background: #e8f2fb; color: var(--accent); }
+    .zoom-cran:hover { border-color: var(--filet-survol); background: var(--bleu-survol); }
+    .zoom-cran.choisi { border-color: var(--accent); background: var(--bleu-pale); color: var(--accent); }
 </style>
 {% endblock %}
 
@@ -252,6 +252,32 @@
                 }
             });
         });
+    })();
+    </script>
+
+    {# Apparence : propre à l'appareil, comme la taille (nbTheme, base.html).
+       S'applique aussitôt, sans recharger. #}
+    <div class="settings-section" id="apparence">
+        <div class="settings-section-title">Apparence</div>
+        <div class="zoom-choix" role="group" aria-label="Apparence">
+            {% for valeur, nom, detail in [('auto', 'Automatique', 'comme l’appareil'), ('clair', 'Clair', 'fond blanc'), ('sombre', 'Sombre', 'pour la nuit')] %}
+            <button type="button" class="zoom-cran theme-cran" data-theme-choix="{{ valeur }}">
+                <span class="zoom-lettres" style="font-size:17px">{{ nom }}</span>
+                <span class="zoom-valeur" style="font-size:12px">{{ detail }}</span>
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+    <script>
+    (function () {
+        const crans = document.querySelectorAll('.theme-cran');
+        const marquer = function () {
+            crans.forEach(function (b) { b.classList.toggle('choisi', b.dataset.themeChoix === nbTheme()); });
+        };
+        crans.forEach(function (b) {
+            b.addEventListener('click', function () { nbTheme(b.dataset.themeChoix); marquer(); });
+        });
+        marquer();
     })();
     </script>
 

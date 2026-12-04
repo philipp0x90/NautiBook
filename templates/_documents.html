@@ -17,27 +17,27 @@
     .docs-section { margin-top: 16px; }
     .docs-section h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 16px; font-weight: 700; color: var(--titre); font-variant: small-caps; text-transform: none; letter-spacing: .5px; }
     .docs-section table { margin-bottom: 12px; }
-    .doc-type { font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 8px; color: #fff; }
-    .doc-type.doc-pdf { background: #c0392b; }
+    .doc-type { font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 8px; color: var(--sur-couleur); }
+    .doc-type.doc-pdf { background: var(--rouge-jour); }
     /* Image : sa vignette, à la place d'une pastille « Image ». */
     .doc-vignette { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; display: block;
-                    border: 1px solid #dde5ee; background: #f0f4f8; }
+                    border: 1px solid var(--filet); background: var(--bg); }
     /* Titre d'un document : du texte au repos, un champ au survol. */
     .doc-titre { margin: 0; }
     .doc-titre input {
         width: 100%; height: 28px; padding: 2px 6px; font: inherit; font-weight: 600; background: transparent;
         border: 1px solid transparent; border-radius: 5px;
     }
-    .doc-titre input:hover { border-color: #cfe3ef; background: #f8fbfd; }
-    .doc-titre input:focus { border-color: var(--accent); background: #fff; outline: none; }
+    .doc-titre input:hover { border-color: var(--filet-survol); background: var(--fond-ligne); }
+    .doc-titre input:focus { border-color: var(--accent); background: var(--card); outline: none; }
     /* Fichiers glissés sur la section : un cadre pointillé pendant le survol. */
-    .docs-section.survol { outline: 2px dashed var(--accent); outline-offset: -6px; background: #e8f4f9; }
+    .docs-section.survol { outline: 2px dashed var(--accent); outline-offset: -6px; background: var(--bleu-pale); }
     /* Appareil photo à côté du titre : choisir ou prendre des photos, qui
        suivent le chemin d'un dépôt (réduites, puis envoyées). */
-    .doc-photo { background: #e8f4f9; color: #0f3a4a; cursor: pointer; margin: 0; flex: none;
+    .doc-photo { background: var(--bleu-pale); color: var(--encre); cursor: pointer; margin: 0; flex: none;
                  width: 32px; height: 32px; display: inline-flex; align-items: center;
                  justify-content: center; border-radius: 50%; }
-    .doc-photo:hover { background: #d6ecf5; }
+    .doc-photo:hover { background: var(--bleu-pale-fort); }
     .doc-photo .icone-photo { width: 18px; height: 18px; display: block; }
     .doc-ajout { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .doc-ajout input[type=text] { flex: 3 1 260px; min-width: 0; height: 32px; }
@@ -46,7 +46,7 @@
        un grand bouton (.btn-geant-liste) sur toute la largeur, sous le choix
        des fichiers ; jaune, la couleur des ajouts dans une fiche. */
     .doc-ajout .meta { flex-basis: 100%; margin-top: -4px; }
-    .doc-ajout .btn-geant { flex-basis: 100%; background: #f5c842; color: #1f2937; }
+    .doc-ajout .btn-geant { flex-basis: 100%; background: var(--jaune); color: var(--sur-jaune); }
 </style>
 {% set doc_aide = "PDF ou image (ou photo prise sur place), max. " ~ (doc_max_bytes // 1048576) ~ " Mo — ou glisser les fichiers ici" %}
 <section class="card docs-section {{ classe }}" id="documents">
@@ -81,7 +81,7 @@
                     <form method="POST" action="{{ base }}/documents/{{ d.id }}/{{ retirer }}" style="margin:0"
                           onsubmit="return confirm('Retirer « {{ (d.title or 'ce document') | replace("'", "’") }} » {{ de }} ?')">
                         <button type="submit" class="btn" title="Retirer ce document {{ de }}" aria-label="Supprimer"
-                                style="background:#fee2e2;color:#991b1b;width:26px;height:26px;padding:0;font-size:12px;border-radius:50%">✕</button>
+                                style="background:var(--rouge-fond);color:var(--rouge-texte);width:26px;height:26px;padding:0;font-size:12px;border-radius:50%">✕</button>
                     </form>
                 </td>
             </tr>
@@ -114,7 +114,7 @@
         <input type="file" name="document_file" form="{{ form_id }}" accept="image/*,application/pdf,{{ doc_accept }}"
                multiple hidden data-photo-reduite="2000"
                onchange="verifierDocument(this); const n = [...this.files].map(f => f.name); const l = this.parentNode.querySelector('.doc-choisis'); l.textContent = n.length ? (n.length > 1 ? n.length + ' fichiers choisis : ' : 'Fichier choisi : ') + n.join(', ') : ''; l.hidden = !n.length">
-        <div class="meta doc-choisis" hidden style="color:#0f3a4a;font-weight:600"></div>
+        <div class="meta doc-choisis" hidden style="color:var(--encre);font-weight:600"></div>
         <div class="meta">Enregistré avec la fiche ; d'autres pourront s'ajouter ensuite. {{ doc_aide }}</div>
         <button type="button" class="btn-geant btn-geant-liste"
                 onclick="this.parentNode.querySelector('input[type=file]').click()">

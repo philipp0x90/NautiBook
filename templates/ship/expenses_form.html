@@ -55,7 +55,7 @@
     /* Le solde est calculé, pas saisi : il ne doit pas passer pour un champ
        vide à remplir. */
     .expense-form #solde {
-        background: #e8f4f9; border-color: transparent; color: inherit;
+        background: var(--bleu-pale); border-color: transparent; color: inherit;
         font-weight: 600; opacity: 1;
     }
     /* Champs figés (dépense d'escale : ce qui vient de l'escale) : grisés.
@@ -98,7 +98,7 @@
    Pas plus large que la fiche dessous (980 px + 2 × 16 de marge + 2 × 1 de
    trait = 1014) : sur un grand écran, la barre dépassait seule à droite. #}
 <div class="section-bar expense-colonne" style="max-width:1014px;box-sizing:border-box">
-    <a href="/ship/expenses" class="btn" style="min-width:160px;text-align:center;margin:-10px 0;background:#5bc8e0;color:#fff;box-shadow:0 0 0 1px #fff">← <span class="btn-lib">Comptes</span></a>
+    <a href="/ship/expenses" class="btn" style="min-width:160px;text-align:center;margin:-10px 0;background:var(--bandeau);color:var(--sur-couleur);box-shadow:0 0 0 1px #fff">← <span class="btn-lib">Comptes</span></a>
     <div class="section-bar-title">{{ titre }}</div>
     <span class="btn" style="min-width:160px;margin:-10px 0;visibility:hidden" aria-hidden="true">← <span class="btn-lib">Comptes</span></span>
 </div>
@@ -107,7 +107,7 @@
    référence. La fiche se lit ici, champs figés, et se modifie là-bas. #}
 {% set verrou = edition and entry.stopover_id %}
 {% if verrou %}
-<div class="card expense-colonne" style="max-width:980px;margin-bottom:14px;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#f0f6fc">
+<div class="card expense-colonne" style="max-width:980px;margin-bottom:14px;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--bleu-survol)">
     <img src="/icons/escale.png" alt="" style="width:28px;height:28px">
     {# L'explication en infobulle : au survol sur le Mac, au toucher sur
        l'iPad et l'iPhone (qui n'ont pas de survol), où le bouton ⓘ l'affiche. #}
@@ -229,11 +229,11 @@
         {% if edition %}
         {# Modification : chaque champ quitté s'enregistre (script plus bas),
            sans bouton ; l'état s'affiche ici. #}
-        <a href="/ship/expenses" class="btn retour-comptes" style="background:#eee;color:#333">Comptes</a>
+        <a href="/ship/expenses" class="btn retour-comptes" style="background:var(--gris-clair);color:var(--texte-gris)">Comptes</a>
         <span class="meta" id="depense-etat" style="align-self:center"></span>
         {% else %}
         <button type="submit" class="btn btn-primary">Enregistrer</button>
-        <a href="/ship/expenses" class="btn" style="background:#eee;color:#333">Annuler</a>
+        <a href="/ship/expenses" class="btn" style="background:var(--gris-clair);color:var(--texte-gris)">Annuler</a>
         {% endif %}
         {# La fiche du fournisseur, à droite, quand il est dans le carnet
            (expenses.supplier retient son nom : société, à défaut contact).

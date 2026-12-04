@@ -9,7 +9,7 @@
                     box-sizing: border-box; padding: 0 16px; border-radius: 10px; font-size: 14px; font-weight: 600; }
     /* Le navire actif : au dessin de « Dupliquer » (fond blanc, contour et
        texte bleus), plutôt qu'un vert pâle. */
-    .choix-navire.actif { background: #fff; color: var(--accent); border: 1.5px solid var(--accent); }
+    .choix-navire.actif { background: var(--card); color: var(--accent); border: 1.5px solid var(--accent); }
     @media (max-width: 600px) {
         .choix-navire { height: 48px; border-radius: 14px; font-size: 17px; }
     }
@@ -61,7 +61,7 @@
     </div>
     {% endfor %}
 
-    <a href="/ship/new" class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:120px;border:2px dashed #dde5ee;text-decoration:none;color:var(--muted);cursor:pointer">
+    <a href="/ship/new" class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:120px;border:2px dashed var(--filet);text-decoration:none;color:var(--muted);cursor:pointer">
         <div style="font-size:28px">＋</div>
         <div style="font-weight:600">Nouveau navire</div>
     </a>

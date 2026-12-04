@@ -19,13 +19,13 @@
     /* Ligne de la croisière en cours. Le survol garde un effet propre : la
        règle de base .data-table tr:hover td est aussi spécifique que celle-ci,
        d'où la variante :hover ci-dessous — ce <style> passe après base.html. */
-    .cruise-current td { background: #e8f7fb; font-weight: 600; }
-    .cruise-current:hover td { background: #d9f0f9; }
+    .cruise-current td { background: var(--tableau-survol); font-weight: 600; }
+    .cruise-current:hover td { background: var(--bleu-pale-fort); }
     .cruise-current td:first-child { border-left: 3px solid var(--accent); }
     /* Repère lisible même sans couleur (impression, contraste faible). */
     .chip-current {
         margin-left: 8px; padding: 1px 8px; border-radius: 10px;
-        background: var(--accent); color: #fff;
+        background: var(--accent); color: var(--sur-couleur);
         font-size: 11px; font-weight: 700; text-transform: none;
         letter-spacing: 0.5px; white-space: nowrap;
     }
@@ -39,7 +39,7 @@
     }
     .ordre-titre { display: flex; align-items: center; justify-content: center; gap: 12px; }
     .ordre-fleches { display: inline-flex; gap: 2px; margin: -10px 0; }   /* ne grandit pas la barre */
-    .ordre-fleches a { color: #fff; opacity: .45; text-decoration: none; font-size: 14px; padding: 4px 5px;
+    .ordre-fleches a { color: var(--sur-couleur); opacity: .45; text-decoration: none; font-size: 14px; padding: 4px 5px;
                        border-radius: 5px; line-height: 1; }
     .ordre-fleches a:hover { opacity: .9; background: rgba(255,255,255,.18); }
     .ordre-fleches a.actif { opacity: 1; }
@@ -157,7 +157,7 @@
 
 {# Pied de page : l'import d'une croisière de l'ancienne solution FileMaker. #}
 {% if voit(request, '/cruises/import') %}
-<div style="margin-top:28px;padding-top:16px;border-top:1px solid #dde5ee;display:flex;justify-content:center">
+<div style="margin-top:28px;padding-top:16px;border-top:1px solid var(--filet);display:flex;justify-content:center">
     <a href="/cruises/import" class="btn btn-blue">Importer croisière (csv)</a>
 </div>
 {% endif %}

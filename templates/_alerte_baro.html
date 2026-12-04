@@ -22,9 +22,9 @@
                           padding: 4px 10px; font-size: 14px; cursor: pointer; opacity: .85; }
     .alerte-baro .actions { display: flex; align-items: center; gap: 16px; }
     .alerte-baro.hausse { background: #fef3c7; color: #78350f; border-left-color: #d97706; }
-    .alerte-baro.chute1 { background: #fee2e2; color: #7f1d1d; border-left-color: #dc2626; }
-    .alerte-baro.chute2 { color: #fff; border-left-color: #450a0a; font-size: 16px;
-                          background: repeating-linear-gradient(135deg, #991b1b 0 14px, #8a1717 14px 28px); }
+    .alerte-baro.chute1 { background: var(--rouge-fond); color: var(--rouge-alerte); border-left-color: var(--rouge); }
+    .alerte-baro.chute2 { color: var(--sur-couleur); border-left-color: #450a0a; font-size: 16px;
+                          background: repeating-linear-gradient(135deg, var(--rouge-texte) 0 14px, #8a1717 14px 28px); }
     .alerte-baro.chute2 .icone { font-size: 26px; }
     @media (max-width: 600px) {
         .alerte-baro { padding: 8px 14px; font-size: 14px; }

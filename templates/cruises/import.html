@@ -7,8 +7,8 @@
     .import-steps h3 { margin: 0 0 8px; font-size: 15px; }
     .import-steps ol, .import-steps ul { margin: 6px 0 0; padding-left: 22px; font-size: 14px; }
     .import-steps li { margin: 4px 0; }
-    .import-error { background: #fee2e2; color: #991b1b; border-radius: 8px; padding: 10px 14px; }
-    .import-ok { background: #dcfce7; color: #166534; border-radius: 8px; padding: 10px 14px; }
+    .import-error { background: var(--rouge-fond); color: var(--rouge-texte); border-radius: 8px; padding: 10px 14px; }
+    .import-ok { background: var(--vert-fond); color: var(--vert-texte); border-radius: 8px; padding: 10px 14px; }
     .import-steps details { font-size: 13px; margin-top: 8px; }
     .import-steps details summary { cursor: pointer; color: var(--accent); }
     .import-steps code { font-size: 12px; }
@@ -27,7 +27,7 @@
        téléphone il se réduit à « ← » (base.html, .btn-lib), et le titre
        tient sur une ligne au lieu de quatre. Son double invisible, à
        droite, garde le titre centré. #}
-    <a href="/cruises/list" class="btn" style="min-width:140px;text-align:center;margin:-10px 0;background:#5bc8e0;color:#fff;box-shadow:0 0 0 1px #fff">← <span class="btn-lib">Croisières</span></a>
+    <a href="/cruises/list" class="btn" style="min-width:140px;text-align:center;margin:-10px 0;background:var(--bandeau);color:var(--sur-couleur);box-shadow:0 0 0 1px #fff">← <span class="btn-lib">Croisières</span></a>
     <div class="section-bar-title">Importer une croisière (csv)</div>
     <span class="btn" style="min-width:140px;margin:-10px 0;visibility:hidden" aria-hidden="true">← <span class="btn-lib">Croisières</span></span>
 </div>
@@ -63,7 +63,7 @@
                     {% if c.remarques %}<details><summary>{{ c.remarques | length }} remarque{{ 's' if c.remarques | length > 1 }}</summary>
                     <ul>{% for m in c.remarques %}<li>{{ m }}</li>{% endfor %}</ul></details>{% endif %}
                 {% elif c.saute %}<span style="color:var(--muted)">{{ c.nom }} ({{ c.debut.strftime('%d/%m/%Y') }}) : sautée, {{ c.saute }}.</span>
-                {% else %}<span style="color:#b91c1c">{{ c.nom }} ({{ c.debut.strftime('%d/%m/%Y') }}) : {{ c.erreur }} Rien n'est importé pour elle.</span>{% endif %}
+                {% else %}<span style="color:var(--rouge-fonce)">{{ c.nom }} ({{ c.debut.strftime('%d/%m/%Y') }}) : {{ c.erreur }} Rien n'est importé pour elle.</span>{% endif %}
             </li>
         {% endfor %}
         </ul>

@@ -34,16 +34,16 @@
     /* Une ligne : le libellé à gauche, la valeur alignée à droite. */
     .ligne {
         display: flex; align-items: center; gap: 12px;
-        padding: 3px 0; border-bottom: 1px solid #eef3f7; margin: 0;
+        padding: 3px 0; border-bottom: 1px solid var(--filet-pale); margin: 0;
     }
     .ligne:last-child { border-bottom: 0; }
-    .ligne > span.libelle { flex: 1; color: #556; font-size: 14px; }
+    .ligne > span.libelle { flex: 1; color: var(--texte-moyen); font-size: 14px; }
     .valeur {
         display: flex; align-items: center; justify-content: flex-end;
         min-width: 150px; border: 1px solid transparent; border-radius: 6px;
     }
-    .valeur:hover { border-color: #cfe3ef; background: #f8fbfd; }
-    .valeur:focus-within { border-color: var(--accent); background: #fff; }
+    .valeur:hover { border-color: var(--filet-survol); background: var(--fond-ligne); }
+    .valeur:focus-within { border-color: var(--accent); background: var(--card); }
     .valeur input {
         width: 100%; padding: 4px 6px; background: transparent; border: 0;
         font: inherit; font-weight: 600; text-align: right;
@@ -64,24 +64,24 @@
     }
     /* Échéances : même règle que les documents. */
     .valeur.bientot input { color: #b45309; }
-    .valeur.expire input { color: #b91c1c; }
-    .echeance { font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 8px; color: #fff; margin-left: 6px; white-space: nowrap; }
+    .valeur.expire input { color: var(--rouge-fonce); }
+    .echeance { font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 8px; color: var(--sur-couleur); margin-left: 6px; white-space: nowrap; }
     .echeance.bientot { background: #d97706; }
-    .echeance.expire { background: #dc2626; }
+    .echeance.expire { background: var(--rouge); }
 
     .fiche-resume { font-size: 14px; font-weight: 500; opacity: 0.9; margin-top: 2px; }
     /* Dans sa carte, les notes se présentent comme les valeurs : sans cadre au
        repos, bordées au survol, blanches pendant la saisie. */
     .champ-divers {
-        width: 100%; min-height: 120px; padding: 6px 8px; margin-bottom: 8px; color: #333;
+        width: 100%; min-height: 120px; padding: 6px 8px; margin-bottom: 8px; color: var(--texte-gris);
         font: inherit; background: transparent; border: 1px solid transparent;
         border-radius: 6px; resize: vertical;
     }
     /* Téléphone : pas sept lignes vides sous une note d'une ligne ; la case
        grandit avec le texte (data-grandit, base.html). */
     @media (max-width: 600px) { .champ-divers { min-height: 4.5em; } }
-    .champ-divers:hover { border-color: #cfe3ef; background: #f8fbfd; }
-    .champ-divers:focus { border-color: var(--accent); background: #fff; outline: none; }
+    .champ-divers:hover { border-color: var(--filet-survol); background: var(--fond-ligne); }
+    .champ-divers:focus { border-color: var(--accent); background: var(--card); outline: none; }
     /* Photo du navire : bandeau sous la barre, recadré à sa hauteur. */
     .photo-navire-cadre { margin: 0 0 16px; }
     .photo-navire label { position: relative; display: block; cursor: pointer; border-radius: 8px; overflow: hidden; margin: 0; }
@@ -89,7 +89,7 @@
     .photo-navire img { display: block; width: 100%; height: 240px; object-fit: cover; }
     .photo-navire .changer {
         position: absolute; left: 0; right: 0; bottom: 0; padding: 6px; font-size: 12px; text-align: center;
-        color: #fff; background: rgba(15, 58, 74, .65); opacity: 0; transition: opacity .15s;
+        color: var(--sur-couleur); background: rgba(15, 58, 74, .65); opacity: 0; transition: opacity .15s;
     }
     .photo-navire label:hover .changer { opacity: 1; }
     .photo-navire .vide {
@@ -106,7 +106,7 @@
     .photo-navire-actions .lien { background: none; border: 0; padding: 0; cursor: pointer; font-size: 12px; color: var(--accent); }
     .photo-navire-actions .lien:hover { text-decoration: underline; }
     .photo-navire-retirer { margin: 0; }
-    .photo-navire-retirer button { background: none; border: 0; padding: 0; cursor: pointer; font-size: 12px; color: #991b1b; }
+    .photo-navire-retirer button { background: none; border: 0; padding: 0; cursor: pointer; font-size: 12px; color: var(--rouge-texte); }
     .photo-navire-retirer button:hover { text-decoration: underline; }
     /* Carte Propriétaire(s) : un nom par ligne, la part et le ✕ à droite. */
     .proprio a.libelle { flex: 1; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; }
@@ -120,10 +120,10 @@
         .proprio .valeur { min-width: 0; }
         .proprio .valeur input { width: 3.6em; }
     }
-    .proprio-retirer { background: #fee2e2; color: #991b1b; width: 24px; height: 24px; padding: 0;
+    .proprio-retirer { background: var(--rouge-fond); color: var(--rouge-texte); width: 24px; height: 24px; padding: 0;
                        font-size: 11px; border: 0; border-radius: 50%; cursor: pointer; }
     .proprio-ajout { display: flex; margin: 6px 0 0; }
-    .proprio-ajout select { font: inherit; font-size: 13px; color: var(--muted); border: 1px dashed #cfe3ef;
+    .proprio-ajout select { font: inherit; font-size: 13px; color: var(--muted); border: 1px dashed var(--filet-survol);
                             border-radius: 6px; padding: 4px 6px; background: transparent; }
 </style>
 {% endblock %}

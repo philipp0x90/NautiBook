@@ -15,13 +15,13 @@
     <a href="https://www.windy.com/{{ pos }}?wind,{{ '%.3f'|format(lat) }},{{ '%.3f'|format(lon) }},8"
        target="_blank" rel="noopener" class="btn"
        title="Ouvrir windy.com sur cette position (abonnement Premium)"
-       style="min-width:190px;text-align:center;margin:-10px 0;background:#5bc8e0;color:#fff;box-shadow:0 0 0 1px #fff">↗ <span class="btn-lib">Ouvrir dans Windy</span></a>
+       style="min-width:190px;text-align:center;margin:-10px 0;background:var(--bandeau);color:var(--sur-couleur);box-shadow:0 0 0 1px #fff">↗ <span class="btn-lib">Ouvrir dans Windy</span></a>
 </div>
 
 {# La carte prend la hauteur de l'écran, moins le menu (--topbar-h, mesuré par
    base.html) et environ 155 px pour la barre, la légende et le pied de page ;
    jamais moins de 420 px. 100dvh : sur iPad, sans la barre d'adresse de Safari. #}
-<div style="border-radius:12px;overflow:hidden;border:1px solid #dde5ee;margin-bottom:12px">
+<div style="border-radius:12px;overflow:hidden;border:1px solid var(--filet);margin-bottom:12px">
     <iframe
         width="100%"
         class="carte-meteo"

@@ -15,7 +15,7 @@
     .pleins td { text-align: center; font-variant-numeric: tabular-nums; }
     .pleins td.qte { text-align: right; padding-right: 6px; }
     .pleins td.suppr { padding-left: 10px; }
-    .pleins td.calc { color: #0f3a4a; }
+    .pleins td.calc { color: var(--encre); }
     .pleins td.conso { font-weight: 700; }
     .pleins .appoint { font-weight: 400; font-style: italic; color: var(--muted); font-size: 12px; }
     /* Glissière Plein / Appoint : une case à cocher (cochée = plein) habillée
@@ -32,12 +32,12 @@
     }
     .glissiere .piste {
         position: absolute; inset: 0; border-radius: 4px; background: #f59e0b;
-        color: #fff; font-size: 9px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase;
+        color: var(--sur-couleur); font-size: 9px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase;
         line-height: 16px; transition: background .15s;
     }
     .glissiere .piste::before {
         content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px;
-        border-radius: 3px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .15s;
+        border-radius: 3px; background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .15s;
     }
     .glissiere .plein, .glissiere .appoint-txt { position: absolute; top: 0; bottom: 0; text-align: center; }
     .glissiere .plein { left: 0; right: 14px; display: none; }
@@ -46,12 +46,12 @@
     .glissiere input:checked + .piste::before { left: calc(100% - 14px); }
     .glissiere input:checked + .piste .plein { display: block; }
     .glissiere input:checked + .piste .appoint-txt { display: none; }
-    .glissiere input:focus-visible + .piste { outline: 2px solid var(--accent-dark, #0f3a4a); outline-offset: 1px; }
+    .glissiere input:focus-visible + .piste { outline: 2px solid var(--accent-dark, var(--encre)); outline-offset: 1px; }
     .glissiere input:disabled { cursor: default; }
     .glissiere input:disabled + .piste { opacity: .55; }
     .pleins td.type { padding-left: 0; vertical-align: middle; }
     .pleins td.type form { margin: 0; display: block; }
-    .pleins .incoherent { color: #b91c1c; font-size: 12px; font-weight: 600; }
+    .pleins .incoherent { color: var(--rouge-fonce); font-size: 12px; font-weight: 600; }
     /* Cases modifiables : du texte au repos, un cadre au survol. */
     .pleins .champ { display: flex; align-items: center; justify-content: center; gap: 2px; margin: 0; }
     .pleins td.qte .champ { justify-content: flex-end; }
@@ -66,8 +66,8 @@
     }
     .pleins input[type=date] { width: auto; padding: 0 4px; text-align: center; }
     .pleins input[type=date]::-webkit-date-and-time-value { text-align: center; }
-    .pleins input:hover { border-color: #cfe3ef; background: #f8fbfd; }
-    .pleins input:focus { border-color: var(--accent); background: #fff; outline: none; }
+    .pleins input:hover { border-color: var(--filet-survol); background: var(--fond-ligne); }
+    .pleins input:focus { border-color: var(--accent); background: var(--card); outline: none; }
     /* L'unité comme dans les colonnes calculées (« 1,990 € ») : même couleur,
        même corps, collée au nombre. */
     .pleins .unite { color: inherit; font-size: inherit; min-width: 0; text-align: left; }
@@ -94,7 +94,7 @@
         .pleins { font-size: 15px; }
         .pleins tr { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 8px; row-gap: 8px;
                      grid-template-areas: "date date tete" "hor qte mont" "prix heures conso";
-                     background: var(--card); border: 1px solid #dde5ee; border-radius: 8px;
+                     background: var(--card); border: 1px solid var(--filet); border-radius: 8px;
                      padding: 10px 12px; margin-bottom: 10px; }
         .pleins tbody td { padding: 0; border: 0; background: none; text-align: center; }
         /* display: grid l'emporterait sur l'attribut hidden : la ligne de
@@ -112,7 +112,7 @@
         .pleins td:nth-child(9) { grid-area: tete; justify-self: end; align-self: center; width: auto !important; }
         .pleins td:nth-child(n+2):nth-child(-n+8):not(:nth-child(4))::before {
             display: block; margin-bottom: 2px; font-size: 10.5px; font-weight: 700; letter-spacing: .5px;
-            text-transform: uppercase; color: #7d8fa3; }
+            text-transform: uppercase; color: var(--discret); }
         .pleins td:nth-child(2)::before { content: "Horamètre"; }
         .pleins td:nth-child(3)::before { content: "Litres"; }
         .pleins td:nth-child(5)::before { content: "Montant"; }
@@ -128,10 +128,10 @@
         .pleins input[type=date] { width: auto; text-align: left; font-weight: 700; }
         /* ✕ rose pâle et rond, comme dans les Comptes, les Escales, la To-Do. */
         .pleins td.suppr .btn { width: 30px; height: 30px; padding: 0 !important; border-radius: 50%;
-                                background: #fee2e2; color: #991b1b; }
+                                background: var(--rouge-fond); color: var(--rouge-texte); }
         .pleins .glissiere { top: 0; }
         /* Ligne de saisie : ses boutons à la place des chiffres calculés. */
-        .pleins tr.nouveau { background: #f7fafc; }
+        .pleins tr.nouveau { background: var(--fond-encart); }
         /* tbody : un cran de plus que la règle générale de la ligne de saisie,
            écrite plus bas, qui borde chaque case d'un trait. */
         .pleins tbody tr.nouveau td { background: none; border: 0; }
@@ -152,8 +152,8 @@
         .pleins tr.nouveau td:nth-child(6)::before { content: none; }
     }
     /* Ligne de saisie d'un nouveau plein : cases visibles d'emblée. */
-    .pleins tr.nouveau td { background: #f7fafc; border-bottom: 2px solid #dde5ee; }
-    .pleins tr.nouveau input { border-color: #d5e0ea; background: #fff; }
+    .pleins tr.nouveau td { background: var(--fond-encart); border-bottom: 2px solid var(--filet); }
+    .pleins tr.nouveau input { border-color: #d5e0ea; background: var(--card); }
     /* Enregistrer / Annuler : à la taille du doigt et espacés — sur l'iPad,
        la taille d'un bouton de tableau était trop petite et trop serrée. */
     .pleins tr.nouveau .btn { min-height: 40px; padding: 0 22px; font-size: 15px; margin: 8px 0; }
@@ -166,48 +166,48 @@
        négatives : il ne grandit pas la barre. */
     .aide-rond { display: inline-flex; align-items: center; justify-content: center;
                  width: 24px; height: 24px; margin: -10px 0; border: 2px solid #fff; border-radius: 50%;
-                 color: #fff; font-size: 15px; font-weight: 700; line-height: 1; text-decoration: none; }
+                 color: var(--sur-couleur); font-size: 15px; font-weight: 700; line-height: 1; text-decoration: none; }
     .aide-rond:hover { background: rgba(255,255,255,.2); }
     /* Réservoir : jauge, trois chiffres, puis le détail du calcul. */
-    .reservoir { background: var(--card); border: 1px solid #dde5ee; border-radius: 8px;
+    .reservoir { background: var(--card); border: 1px solid var(--filet); border-radius: 8px;
                  padding: 14px 18px; margin-bottom: 18px; }
-    .reservoir-titre { font-size: 12px; font-weight: 700; color: #7d8fa3; text-transform: uppercase;
+    .reservoir-titre { font-size: 12px; font-weight: 700; color: var(--discret); text-transform: uppercase;
                        letter-spacing: 1px; margin-bottom: 10px; }
     .reservoir-titre span { font-weight: 400; text-transform: none; letter-spacing: 0; }
     .jauge-ligne { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-    .jauge { flex: 1; min-width: 200px; height: 16px; background: #eef3f7; border-radius: 8px; overflow: hidden;
-             border: 1px solid #dde5ee; }
+    .jauge { flex: 1; min-width: 200px; height: 16px; background: var(--filet-pale); border-radius: 8px; overflow: hidden;
+             border: 1px solid var(--filet); }
     .jauge-niveau { height: 100%; border-radius: 8px 0 0 8px; }
     /* Couleur et hachures : .jauge-ok / .jauge-bas, dans base.html. */
-    .jauge-texte { font-size: 13px; font-weight: 600; color: #0f3a4a; white-space: nowrap; }
+    .jauge-texte { font-size: 13px; font-weight: 600; color: var(--encre); white-space: nowrap; }
     .reservoir-chiffres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0 10px;
                           text-align: center; }
-    .reservoir-chiffres .titre { font-size: 11px; font-weight: 700; color: #7d8fa3; text-transform: uppercase;
+    .reservoir-chiffres .titre { font-size: 11px; font-weight: 700; color: var(--discret); text-transform: uppercase;
                                  letter-spacing: 1px; }
-    .reservoir-chiffres .chiffre { font-size: 22px; font-weight: 700; color: #0f3a4a; margin-top: 4px; }
+    .reservoir-chiffres .chiffre { font-size: 22px; font-weight: 700; color: var(--encre); margin-top: 4px; }
     .reservoir-chiffres input { width: 52px; padding: 1px 4px; font: inherit; font-size: 12px; font-weight: 700;
-                                text-align: center; color: #0f3a4a; border: 1px solid #cfe3ef; border-radius: 5px; }
-    .reservoir-chiffres .vitesse { font-size: 12px; font-weight: 700; color: #7d8fa3; margin-top: 4px; }
+                                text-align: center; color: var(--encre); border: 1px solid var(--filet-survol); border-radius: 5px; }
+    .reservoir-chiffres .vitesse { font-size: 12px; font-weight: 700; color: var(--discret); margin-top: 4px; }
     /* Les valeurs d'abord (nowrap, largeur de leur texte) : un long libellé
        passe à la ligne plutôt que de casser une date ou un nom de route. */
     .reservoir-detail { display: grid; grid-template-columns: minmax(0, 1fr) auto; max-width: 460px; margin: 4px auto 0;
                         font-size: 13px; line-height: 1.35; }
-    .reservoir-detail dt, .reservoir-detail dd { margin: 0; padding: 5px 0; border-bottom: 1px solid #eef3f7; }
+    .reservoir-detail dt, .reservoir-detail dd { margin: 0; padding: 5px 0; border-bottom: 1px solid var(--filet-pale); }
     .reservoir-detail dt { color: var(--muted); padding-right: 12px; }
-    .reservoir-detail dd { text-align: right; font-weight: 600; color: #0f3a4a; white-space: nowrap; }
+    .reservoir-detail dd { text-align: right; font-weight: 600; color: var(--encre); white-space: nowrap; }
     .reservoir-detail dt:nth-last-of-type(1), .reservoir-detail dd:last-child { border-bottom: 0; }
     .reservoir-detail .source { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
     .reservoir-detail a { display: block; font-weight: 400; color: var(--accent); }
-    .reservoir-alerte { background: #fff7ed; border: 1px solid #fdba74; color: #7c2d12; border-radius: 8px;
+    .reservoir-alerte { background: var(--orange-fond); border: 1px solid #fdba74; color: #7c2d12; border-radius: 8px;
                         padding: 10px 14px; margin: 4px 0 12px; font-size: 14px; line-height: 1.5; }
     .reservoir-alerte strong { display: block; margin-bottom: 2px; }
     .reservoir-alerte a { color: inherit; }
     /* Bilan : trois pavés sous le tableau, comme le pied de l'écran d'origine. */
     .bilan { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; margin-top: 18px; }
-    .bilan > div { background: var(--card); border: 1px solid #dde5ee; border-radius: 8px;
+    .bilan > div { background: var(--card); border: 1px solid var(--filet); border-radius: 8px;
                    padding: 10px 18px; text-align: center; min-width: 170px; }
-    .bilan .titre { font-size: 11px; font-weight: 700; color: #7d8fa3; text-transform: uppercase; letter-spacing: 1px; }
-    .bilan .chiffre { font-size: 20px; font-weight: 700; color: #0f3a4a; margin-top: 4px; }
+    .bilan .titre { font-size: 11px; font-weight: 700; color: var(--discret); text-transform: uppercase; letter-spacing: 1px; }
+    .bilan .chiffre { font-size: 20px; font-weight: 700; color: var(--encre); margin-top: 4px; }
     .bilan .detail { font-size: 11px; color: var(--muted); margin-top: 2px; }
 </style>
 {% endblock %}
@@ -380,7 +380,7 @@ function autonomieMilles() {
                 <td colspan="4" style="text-align:left">
                     <button type="submit" form="nouveau-plein" class="btn btn-primary">Enregistrer</button>
                     {% if fills %}
-                    <button type="button" class="btn" style="background:#eee;color:#333"
+                    <button type="button" class="btn" style="background:var(--gris-clair);color:var(--texte-gris)"
                             onclick="document.getElementById('nouveau-plein').reset(); document.getElementById('ligne-nouveau-plein').hidden = true">Annuler</button>
                     {% endif %}
                 </td>

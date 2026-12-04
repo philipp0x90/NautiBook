@@ -9,6 +9,35 @@
        a préféré la taille normale. Ni le Mac (pointeur fin) ni l'iPhone
        (écran de moins de 700 points) ne sont concernés. #}
     <script>
+    // Apparence (Réglages › Apparence, 04/12/2026) : clair, sombre, ou
+    // « auto » (le réglage du système, suivi en direct). Propre à l'appareil
+    // (localStorage nb-theme), posée avant l'affichage pour éviter un éclair
+    // blanc. nbTheme(choix) l'enregistre et l'applique (page Réglages).
+    (function () {
+        const racine = document.documentElement;
+        const systeme = matchMedia('(prefers-color-scheme: dark)');
+        let choix = 'auto';
+        try { choix = localStorage.getItem('nb-theme') || 'auto'; } catch (e) {}
+        const appliquer = function () {
+            racine.dataset.theme = (choix === 'sombre' || (choix === 'auto' && systeme.matches)) ? 'sombre' : 'clair';
+        };
+        appliquer();
+        systeme.addEventListener('change', appliquer);
+        // Une page reprise du cache (retour depuis Réglages) relit le choix.
+        addEventListener('pageshow', function (e) {
+            if (!e.persisted) return;
+            try { choix = localStorage.getItem('nb-theme') || 'auto'; } catch (err) {}
+            appliquer();
+        });
+        window.nbTheme = function (nouveau) {
+            if (nouveau === undefined) return choix;
+            choix = nouveau;
+            try { if (choix === 'auto') localStorage.removeItem('nb-theme'); else localStorage.setItem('nb-theme', choix); } catch (e) {}
+            appliquer();
+        };
+    })();
+    </script>
+    <script>
     // Taille de l'affichage (Réglages › Taille de l'affichage, 04/12/2026) :
     // propre à l'appareil, posée avant que la page s'affiche.
     (function () {
@@ -100,7 +129,157 @@
             --bg: #f0f4f8;
             --card: #ffffff;
             --nav-active: #7dd3e8;
+            /* Palette (étape 1 du mode sombre, 04/12/2026) : chaque couleur
+               fréquente des pages passe par une variable, à sa valeur d'origine,
+               pour qu'un thème sombre n'ait qu'à les redéfinir. Les noms disent
+               l'usage, pas la teinte : le blanc est --card en fond, --sur-couleur
+               en texte sur un bandeau ou un bouton coloré. */
+            --sur-couleur: #fff;      /* texte sur fond coloré */
+            --texte: #1a1a2e;         /* textes foncés, du plus noir au plus doux */
+            --texte-gris: #333;
+            --texte-ardoise: #1f2937;
+            --encre: #0f3a4a;         /* bleu-vert sombre des en-têtes et liens forts */
+            --marine: #08204e;        /* bleu de l'ancre et du logo */
+            --discret: #7d8fa3;       /* textes et icônes secondaires */
+            --discret-clair: #9aa8b6;
+            --filet: #dde5ee;         /* bordures et séparations */
+            --filet-survol: #cfe3ef;
+            --filet-clair: #edf2f7;
+            --filet-pale: #eef3f7;
+            --gris-clair: #eee;
+            --bandeau: #5bc8e0;       /* bleu des barres de titre */
+            --bleu-pale: #e8f4f9;     /* fonds teintés : survol, sélection, encarts */
+            --bleu-tres-pale: #f2f9fc;
+            --bleu-survol: #f0f8fc;
+            --bleu-survol-rgb: 240, 248, 252;   /* les mêmes, en composantes : fondus en rgba() */
+            --bg-rgb: 240, 244, 248;
+            --fond-encart: #f8fafc;
+            --fond-ligne: #f8fbfd;
+            --fond-survol: #f7fbfd;
+            --rouge: #dc2626;         /* alertes et suppressions */
+            --rouge-fonce: #b91c1c;
+            --rouge-texte: #991b1b;
+            --rouge-fond: #fee2e2;
+            --vert-texte: #166534;
+            --vert-fond: #dcfce7;
+            --orange-texte: #9a3412;
+            --bleu-info: #075985;
+            --bleu-info-fond: #e0f2fe;
+            --texte-corps: #111;      /* le texte de la page */
+            --texte-moyen: #4b5563;
+            --fond-gris: #eef2f6;
+            --gris-bouton: #e5e9ee;
+            --surligne: #fff6cc;      /* ligne retrouvée au retour sur une liste */
+            --tableau-filet: #e0edf5;   /* grille du journal de bord */
+            --tableau-filet-fort: #d0e8f0;
+            --tableau-groupe: #3aaec8;   /* rangée des groupes (Vent, Navire…) */
+            --tableau-groupe-filet: #2b8fa7;
+            --tableau-sep: #b9dbe8;
+            --tableau-heure: #eaf6fb;   /* colonne de l’heure */
+            --tableau-survol: #e8f7fb;
+            --profondeur: #1a5fa3;
+            --rouge-jour: #c62828;   /* changement de jour, Effacer */
+            --vide: #c3ceda;   /* tiret des cases vides */
+            --rouge-filet: #fecaca;
+            --vert: #16a34a;
+            --vert-fond-pale: #f0fdf4;
+            --vert-filet: #bbf7d0;
+            --orange-fond: #fff7ed;
+            --orange-fond-fort: #ffedd5;
+            --orange-filet: #fed7aa;
+            --bouton-cyan: #3bbfe0;
+            --jaune: #f5c842;   /* boutons jaunes */
+            --sur-jaune: #1f2937;   /* texte sur jaune, foncé dans les deux thèmes */
+            --bleu-pale-fort: #d6ecf5;
+            --rouge-survol: #fca5a5;
+            --gris-photo: #e8eef3;   /* fond des vignettes en attente */
+            --surligne-fort: #fde68a;
+            --bulle: #f3f6f9;   /* bulles des commentaires */
+            --champ-lecture: #f1f5f8;
+            --bandeau-survol: #4bb8d0;
+            --rouge-alerte: #7f1d1d;   /* alerte de baisse du baromètre */
             font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+        }
+        /* ── Mode sombre (Réglages › Apparence, 04/12/2026) ──
+           html[data-theme="sombre"], posé avant l'affichage par le script de
+           <head> : selon le choix de l'appareil, ou le réglage du système en
+           « Automatique ». Seules les variables changent ; une couleur encore
+           écrite en dur dans une page y reste claire (à reprendre). Un bleu nuit
+           plutôt qu'un noir, et des textes adoucis : l'écran sert la nuit, à
+           bord. */
+        html[data-theme="sombre"] {
+            color-scheme: dark;       /* cases, menus et barres de défilement natifs en sombre */
+            --bg: #0e1620;
+            --card: #17212c;
+            --muted: #96a3b1;
+            --titre: #b3c0cd;
+            --accent: #4d94dc;
+            --accent-dark: #7db4ec;
+            --nav-active: #2a8aa3;
+            --sur-couleur: #fff;
+            --texte: #e3e9ef;
+            --texte-gris: #d2d9e0;
+            --texte-ardoise: #dde4ea;
+            --texte-corps: #e3e9ef;
+            --texte-moyen: #b8c2cc;
+            --encre: #a8d4e4;
+            --marine: #a9c8ee;
+            --discret: #8696a8;
+            --discret-clair: #6a7a8c;
+            --filet: #2b3946;
+            --filet-survol: #3c5366;
+            --filet-clair: #23303c;
+            --filet-pale: #23303c;
+            --gris-clair: #25313d;
+            --bandeau: #24788f;
+            --bleu-pale: #1c3241;
+            --bleu-tres-pale: #192834;
+            --bleu-survol: #1d2f3d;
+            --bleu-survol-rgb: 29, 47, 61;
+            --bg-rgb: 14, 22, 32;
+            --fond-encart: #1a2430;
+            --fond-ligne: #19232e;
+            --fond-survol: #1d2a37;
+            --fond-gris: #25313d;
+            --gris-bouton: #2a3642;
+            --surligne: #4a4220;
+            --rouge: #f87171;
+            --rouge-fonce: #f05252;
+            --rouge-texte: #fca5a5;
+            --rouge-fond: #3a1c20;
+            --vert-texte: #86efac;
+            --vert-fond: #15301f;
+            --orange-texte: #fdba74;
+            --bleu-info: #7dd3fc;
+            --bleu-info-fond: #0d2c3e;
+            --tableau-filet: #2a3946;
+            --tableau-filet-fort: #34495a;
+            --tableau-groupe: #1d6a80;
+            --tableau-groupe-filet: #175a6c;
+            --tableau-sep: #3a5568;
+            --tableau-heure: #1b2d3a;
+            --tableau-survol: #213748;
+            --profondeur: #7db4ec;
+            --rouge-jour: #f87171;
+            --vide: #4d5d6e;
+            --rouge-filet: #7f2a2a;
+            --vert: #4ade80;
+            --vert-fond-pale: #12261a;
+            --vert-filet: #1f5133;
+            --orange-fond: #3a2412;
+            --orange-fond-fort: #4a2d14;
+            --orange-filet: #7c4a1d;
+            --bouton-cyan: #1f7f99;
+            --jaune: #e0b43a;
+            --sur-jaune: #1f2937;
+            --bleu-pale-fort: #24404f;
+            --rouge-survol: #5a2328;
+            --gris-photo: #25313d;
+            --surligne-fort: #5c4a12;
+            --bulle: #1f2b37;
+            --champ-lecture: #1d2833;
+            --bandeau-survol: #2c8aa3;
+            --rouge-alerte: #fecaca;
         }
         /* Page en coque : le corps a la hauteur de l'écran et ne défile pas ;
            le menu en occupe le haut, et tout le reste défile dans .defile.
@@ -120,7 +299,7 @@
         /* Safari sur iPad/iPhone règle lui-même la taille du texte (text-size-
            adjust) et peut ignorer le zoom pour le texte : on le lui interdit. */
         html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-        body { margin: 0; background: var(--bg); color: #111; overflow: hidden;
+        body { margin: 0; background: var(--bg); color: var(--texte-corps); overflow: hidden;
                display: flex; flex-direction: column; }
         .defile { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
                   /* Le contenu reste hors de l'encoche et de la barre d'accueil de l'iPhone. */
@@ -137,7 +316,7 @@
                that repaint the topbar (the Gallery) override this variable too. */
             --topbar-bg: var(--card);
             background: var(--topbar-bg);
-            border-bottom: 1px solid #dde5ee;
+            border-bottom: 1px solid var(--filet);
             /* iPhone en paysage (viewport-fit=cover) : la barre va jusqu'aux
                bords de l'écran, ses icônes restant hors de l'encoche — deux
                bordures de sa couleur, de la largeur de la zone non sûre (0 ailleurs). */
@@ -156,7 +335,7 @@
             display: flex;
             justify-content: center;
             text-decoration: none;
-            color: #08204e;  /* the logo draws itself in currentColor */
+            color: var(--marine);  /* the logo draws itself in currentColor */
         }
         .topbar-logo svg { width: 36px; height: 36px; display: block; }
         /* Set here rather than as a fill="" attribute: var() is unreliable in SVG
@@ -177,7 +356,7 @@
             gap: 3px;
             min-width: 64px;
             padding: 6px 12px 4px;
-            color: #08204e;
+            color: var(--marine);
             text-decoration: none;
             border-bottom: 3px solid transparent;
             transition: color 0.12s;
@@ -189,14 +368,14 @@
         /* Pastille rouge sur l'icône d'un onglet (Carnets : nouveaux commentaires). */
         .nav-a-pastille { position: relative; }
         .nav-pastille { position: absolute; top: 1px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px;
-                        border-radius: 9px; background: #e11d48; color: #fff; font-size: 11px; font-weight: 700;
-                        line-height: 18px; text-align: center; box-shadow: 0 0 0 2px #fff; }
+                        border-radius: 9px; background: #e11d48; color: var(--sur-couleur); font-size: 11px; font-weight: 700;
+                        line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--card); }
 
 
         /* Légende repliable des cartes (legendeCarte, plus bas). */
         .legende-repliable { max-height: 55vh; overflow-y: auto; }
         .legende-bouton { display: block; margin-left: auto; padding: 2px 0 4px; border: 0; background: none;
-                          font: inherit; font-size: 13px; font-weight: 700; color: #0f3a4a; cursor: pointer; }
+                          font: inherit; font-size: 13px; font-weight: 700; color: var(--encre); cursor: pointer; }
         .legende-liste[hidden] { display: none; }
         /* Écran tactile (téléphone, iPad) : « Routes ▾ » en vrai bouton de
            40 px, comme « Afficher / Masquer » de la carte (01/12/2026). */
@@ -206,7 +385,7 @@
                               font-size: 15px; font-weight: 600; }
         }
         a.map-legend-row { color: inherit; text-decoration: none; border-radius: 4px; padding: 0 4px; margin: 0 -4px; }
-        a.map-legend-row:hover { background: #e8f4f9; color: var(--accent-dark); }
+        a.map-legend-row:hover { background: var(--bleu-pale); color: var(--accent-dark); }
         @media (max-width: 600px) { a.map-legend-row { min-height: 34px; } }
 
         /* Dropdown */
@@ -215,7 +394,7 @@
             left: 50%;
             transform: translateX(-50%);
             top: 100%;
-            background: #fff;
+            background: var(--card);
             border-radius: 10px;
             box-shadow: 0 8px 24px rgba(18,52,84,0.13);
             min-width: 160px;
@@ -227,7 +406,7 @@
         /* Menu de l'ancre (accueil) : calé à gauche, l'ancre étant au bord. */
         .logo-menu { position: relative; flex-shrink: 0; }
         .topbar-retour { display: none; background: none; border: 0; padding: 0 2px 0 6px; cursor: pointer;
-                         font-size: 34px; line-height: 1; color: #08204e; font-weight: 300; }
+                         font-size: 34px; line-height: 1; color: var(--marine); font-weight: 300; }
         .app-autonome .topbar-retour { display: block; }
         .logo-menu > .dropdown-menu { left: 6px; transform: none; }
         .dropdown-menu a {
@@ -235,7 +414,7 @@
             /* Un cran au-dessus des libellés des onglets (13 px), pas davantage :
                à 20 px, les sous-menus paraissaient démesurés. */
             padding: 6px 14px;
-            color: #1a1a2e;
+            color: var(--texte);
             font-size: 14px;
             font-weight: 500;
             text-decoration: none;
@@ -246,7 +425,7 @@
                s'élargit à la place, min-width n'étant qu'un minimum. */
             white-space: nowrap;
         }
-        .dropdown-menu a:hover { background: #e8f4f9; }
+        .dropdown-menu a:hover { background: var(--bleu-pale); }
 
         /* Chercher, compte, réglages : même forme que les onglets (icône et
            libellé), en bleu de l'ancre. */
@@ -260,7 +439,7 @@
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            color: #08204e;  /* le bleu de l'ancre, à l'autre bout de la barre */
+            color: var(--marine);  /* le bleu de l'ancre, à l'autre bout de la barre */
             text-decoration: none;
         }
         /* Le dessin suit la couleur du lien (currentColor pour le remplissage
@@ -284,8 +463,8 @@
         .section-bar {
             display: flex;
             align-items: center;
-            background: #5bc8e0;
-            color: #fff;
+            background: var(--bandeau);
+            color: var(--sur-couleur);
             padding: 8px 12px;
             border-radius: 8px;
             margin: 14px 0 20px;
@@ -304,7 +483,7 @@
             left: -18px; right: -18px; top: -15px; bottom: -6px; background: var(--bg);
         }
         .section-bar-collee::after {
-            content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 8px; background: #5bc8e0;
+            content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 8px; background: var(--bandeau);
         }
         /* Titres de colonnes collés sous le menu (et sous la barre collée de
            la page, --barre-h, s'il y en a une). Le cadre .tableau-colle
@@ -352,14 +531,14 @@
            contenu court (430 px de vide sous le mode d'emploi). */
 
         /* ── Common components ── */
-        .card { background: var(--card); padding: 16px; border-radius: 8px; border: 1px solid #dde5ee; }
+        .card { background: var(--card); padding: 16px; border-radius: 8px; border: 1px solid var(--filet); }
         label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 13px; color: var(--muted); }
         input, textarea, select {
-            width: 100%; padding: 7px 10px; border: 1px solid #dde5ee;
+            width: 100%; padding: 7px 10px; border: 1px solid var(--filet);
             border-radius: 6px; font-size: 14px; box-sizing: border-box;
-            background: #f8fafc;
+            background: var(--fond-encart);
         }
-        input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); background: #fff; }
+        input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); background: var(--card); }
         /* Texte qui grandit avec ce qu'on écrit (script plus bas), jusqu'aux
            deux tiers de l'écran : au-delà il défile. */
         textarea[data-grandit] { max-height: 66vh; overflow-y: auto; resize: vertical; }
@@ -367,12 +546,12 @@
            ses adresses web, courriels et téléphones cliquables, dans l'allure
            d'une zone de texte ; un clic hors lien la rouvre en saisie. */
         .texte-liens {
-            padding: 7px 10px; border: 1px solid #dde5ee; border-radius: 6px; background: #f8fafc;
+            padding: 7px 10px; border: 1px solid var(--filet); border-radius: 6px; background: var(--fond-encart);
             font: inherit; font-size: 14px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere;
             min-height: 3.2em; cursor: text;
         }
-        .texte-liens:hover { border-color: #cfe3ef; }
-        .texte-liens.vide { color: #9aa7b4; }
+        .texte-liens:hover { border-color: var(--filet-survol); }
+        .texte-liens.vide { color: var(--discret-clair); }
         .texte-liens a { color: var(--accent); }
         .texte-liens[hidden], textarea[data-liens][hidden] { display: none !important; }
         /* Œil des champs mot de passe, posé par le script plus bas. */
@@ -422,7 +601,7 @@
            pour la lecture d'écran. Première flèche ‹, dernière › (:last-child). */
         .fiche-nav { display: flex; align-items: center; justify-content: center; gap: 14px; }
         .fleches-bleues { display: inline-flex; align-items: center; justify-content: center; gap: 12px; }
-        .fiche-nav > a, .fiche-nav > .eteint { color: #fff; font-size: 26px; }
+        .fiche-nav > a, .fiche-nav > .eteint { color: var(--sur-couleur); font-size: 26px; }
         .fleches-bleues > a, .fleches-bleues > .eteint { color: var(--accent); }
         .fiche-nav > a, .fiche-nav > .eteint, .fleches-bleues > a, .fleches-bleues > .eteint {
             position: relative; display: inline-block; flex: 0 0 auto; width: .7em; height: 1em;
@@ -445,19 +624,19 @@
         .trombone:hover svg { filter: brightness(.9); }
         /* Arrondi 8 px, comme les champs (29/11/2026 : plus de pilules). */
         .btn { display: inline-block; padding: 5px 12px; border-radius: 8px; border: 0; cursor: pointer; font-size: 12px; font-weight: 600; text-decoration: none; }
-        .btn-blue { background: #3bbfe0; color: #fff; }
-        .btn-orange { background: #f47c3c; color: #fff; }
-        .btn-yellow { background: #f5c842; color: #333; }
-        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-blue { background: var(--bouton-cyan); color: var(--sur-couleur); }
+        .btn-orange { background: #f47c3c; color: var(--sur-couleur); }
+        .btn-yellow { background: var(--jaune); color: var(--sur-jaune); }
+        .btn-primary { background: var(--accent); color: var(--sur-couleur); }
         .btn:hover { opacity: 0.88; }
         /* « Arrivée » : une action qui clôt, pas un déplacement — encadrée sur
            fond blanc, l'ancre du logo devant, pour ne pas se confondre avec
            les boutons pleins Préc. / Suiv. Le bord est pris sur le padding,
            le bouton garde la hauteur des autres. */
-        .btn-arrivee { display: inline-flex; align-items: center; gap: 6px; background: #fff; color: var(--accent);
+        .btn-arrivee { display: inline-flex; align-items: center; gap: 6px; background: var(--card); color: var(--accent);
                        border: 1.5px solid var(--accent); padding: 3.5px 10.5px; }
         .btn-arrivee svg { width: 1.15em; height: 1.15em; flex: none; }
-        .btn-arrivee:hover { opacity: 1; background: var(--accent); color: #fff; }
+        .btn-arrivee:hover { opacity: 1; background: var(--accent); color: var(--sur-couleur); }
         /* iPhone : Safari agrandit la page dès qu'on touche une case dont le
            texte fait moins de 16 px, et ne la remet pas à l'échelle ensuite —
            la page déborde alors des deux côtés. 16 px partout sur un écran
@@ -483,11 +662,11 @@
         /* Variante centrée : le « + » dans la ligne du nom, tout centré. */
         .btn-geant-centre .btn-geant-texte { align-items: center; text-align: center; }
         .btn-geant-centre .btn-geant-nom { display: inline-flex; align-items: center; gap: 10px; }
-        .btn-geant-bleu { background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(43, 121, 198, .35); }
-        .btn-geant-jaune { background: #f5c842; color: #1f2937; min-height: 72px; box-shadow: 0 4px 14px rgba(180, 140, 20, .35); }
+        .btn-geant-bleu { background: var(--accent); color: var(--sur-couleur); box-shadow: 0 4px 14px rgba(43, 121, 198, .35); }
+        .btn-geant-jaune { background: var(--jaune); color: var(--sur-jaune); min-height: 72px; box-shadow: 0 4px 14px rgba(180, 140, 20, .35); }
         .btn-geant-jaune .btn-geant-nom { font-size: 22px; font-weight: 800; }
         .btn-geant-jaune .btn-geant-rappel { color: #4b4320; opacity: 1; }
-        .btn-geant-gris { background: #e5e9ee; color: #4b5563; min-height: 72px; }
+        .btn-geant-gris { background: var(--gris-bouton); color: var(--texte-moyen); min-height: 72px; }
         .btn-geant-gris .btn-geant-nom { font-size: 19px; font-weight: 800; }
         .btn-geant:hover { filter: brightness(1.05); }
         /* Large bouton secondaire (« Liste des croisières »…) : toute la
@@ -501,9 +680,9 @@
            « Afficher ▼ / Masquer ▲ ». Sur écran tactile, une bande d'au moins
            48 px, facile à viser. */
         .carte-tete { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
-                      padding: 10px 16px; background: #f7fbfd; border-bottom: 1px solid #dde5ee;
+                      padding: 10px 16px; background: var(--fond-survol); border-bottom: 1px solid var(--filet);
                       cursor: pointer; user-select: none; transition: background .15s; }
-        .carte-tete:hover { background: #e8f2fb; }
+        .carte-tete:hover { background: var(--bleu-pale); }
         /* Titres de carte, partout (03/12/2026, choix de l'utilisateur) :
            petites capitales 16 px en gris ardoise (--titre, moins dur que le
            noir), celles de .carte-titre — à la place des capitales grises
@@ -520,7 +699,7 @@
         /* « Utilisez deux doigts pour déplacer la carte » (carteTactile). */
         .carte-deux-doigts { position: absolute; inset: 0; z-index: 1000; display: flex; align-items: center;
                              justify-content: center; padding: 20px; text-align: center; pointer-events: none;
-                             background: rgba(15, 58, 74, .55); color: #fff; font-size: 18px; font-weight: 600;
+                             background: rgba(15, 58, 74, .55); color: var(--sur-couleur); font-size: 18px; font-weight: 600;
                              opacity: 0; transition: opacity .2s; }
         .carte-deux-doigts.visible { opacity: 1; }
         /* Téléphone, deux hauteurs de grands boutons (30/11/2026) : 52 px pour
@@ -566,8 +745,8 @@
             .btn-geant .btn-geant-nom { font-size: 18px; }
             .btn-geant-jaune .btn-geant-nom { font-size: 19px; }
         }
-        .btn-gris { background: #eef2f6; color: #374151; }
-        button.primary { background: var(--accent); color: #fff; padding: 9px 16px; border-radius: 8px; border: 0; cursor: pointer; font-size: 14px; font-weight: 600; }
+        .btn-gris { background: var(--fond-gris); color: var(--texte-moyen); }
+        button.primary { background: var(--accent); color: var(--sur-couleur); padding: 9px 16px; border-radius: 8px; border: 0; cursor: pointer; font-size: 14px; font-weight: 600; }
         .meta { color: var(--muted); font-size: 13px; }
         .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 
@@ -588,26 +767,26 @@
         #photo-lightbox.zoomee img { cursor: grab; }
         #photo-lightbox .lb-fermer {
             position: absolute; top: 14px; right: 16px; width: 40px; height: 40px; border-radius: 50%; border: 0;
-            cursor: pointer; background: rgba(255, 255, 255, .18); color: #fff; font-size: 18px; padding: 0; z-index: 1;
+            cursor: pointer; background: rgba(255, 255, 255, .18); color: var(--sur-couleur); font-size: 18px; padding: 0; z-index: 1;
         }
         #photo-lightbox .lb-fermer:hover { background: rgba(255, 255, 255, .32); }
         /* Précédente / suivante, quand la page a plusieurs photos agrandissables. */
         #photo-lightbox .lb-fleche {
             position: absolute; top: 50%; transform: translateY(-50%);
             width: 54px; height: 54px; border-radius: 50%; border: 0; cursor: pointer;
-            background: rgba(255, 255, 255, .18); color: #fff; font-size: 34px; line-height: 50px; padding: 0;
+            background: rgba(255, 255, 255, .18); color: var(--sur-couleur); font-size: 34px; line-height: 50px; padding: 0;
         }
         #photo-lightbox .lb-fleche:hover { background: rgba(255, 255, 255, .32); }
         #photo-lightbox .lb-prec { left: 16px; }
         #photo-lightbox .lb-suiv { right: 16px; }
         #photo-lightbox .lb-compte {
             position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
-            color: #fff; font-size: 13px; background: rgba(0, 0, 0, .45); padding: 3px 10px; border-radius: 10px;
+            color: var(--sur-couleur); font-size: 13px; background: rgba(0, 0, 0, .45); padding: 3px 10px; border-radius: 10px;
         }
         /* Légende d'une photo agrandie (date, lieu, coordonnées), si l'image en porte une. */
         #photo-lightbox .lb-legende {
             position: absolute; top: 14px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px);
-            color: #fff; font-size: 14px; text-align: center; background: rgba(0, 0, 0, .5);
+            color: var(--sur-couleur); font-size: 14px; text-align: center; background: rgba(0, 0, 0, .5);
             padding: 5px 12px; border-radius: 10px; cursor: default;
         }
         #photo-lightbox .lb-legende a { color: #9fdcf0; font-size: 12px; display: block; }
@@ -615,29 +794,29 @@
 
         /* ── Data table ── */
         .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        .data-table th { padding: 8px 10px; text-align: left; font-weight: 700; color: #fff; background: #5bc8e0; border-bottom: 2px solid #3aaec8; }
-        .data-table td { padding: 6px 10px; border-bottom: 1px solid #edf2f7; }
-        .data-table tr:hover td { background: #f0fafd; }
+        .data-table th { padding: 8px 10px; text-align: left; font-weight: 700; color: var(--sur-couleur); background: var(--bandeau); border-bottom: 2px solid #3aaec8; }
+        .data-table td { padding: 6px 10px; border-bottom: 1px solid var(--filet-clair); }
+        .data-table tr:hover td { background: var(--bleu-survol); }
         /* Titres de colonnes légers (escales, équipiers) : petites capitales
            grises sur le fond de la page, un filet dessous, au lieu de la bande
            bleue — la barre de titre de la page reste la seule bande de couleur.
            Fond plein : collés en haut (.tableau-colle), ils cachent ce qui
            défile dessous. */
-        .data-table.titres-legers th { background: var(--bg); color: #7d8fa3; font-size: 11px; font-weight: 700;
+        .data-table.titres-legers th { background: var(--bg); color: var(--discret); font-size: 11px; font-weight: 700;
                                        text-transform: uppercase; letter-spacing: 1px;
-                                       border-bottom: 1px solid #dde5ee; padding: 6px 10px; }
+                                       border-bottom: 1px solid var(--filet); padding: 6px 10px; }
         /* Récapitulatif (pages route et croisière) : mesures × départ, arrivée, différence. Titres
            de colonnes comme .titres-legers, chiffres centrés, la différence en gras. */
         .recap { width: 100%; border-collapse: collapse; font-size: 13px; }
-        .recap thead th { font-size: 11px; font-weight: 700; color: #7d8fa3; text-transform: uppercase;
-                          letter-spacing: 1px; padding: 4px 6px; border-bottom: 1px solid #dde5ee; text-align: center; }
+        .recap thead th { font-size: 11px; font-weight: 700; color: var(--discret); text-transform: uppercase;
+                          letter-spacing: 1px; padding: 4px 6px; border-bottom: 1px solid var(--filet); text-align: center; }
         .recap tbody th { text-align: left; font-weight: 600; padding: 6px 6px 6px 0; white-space: nowrap; }
         .recap tbody th span { font-weight: 400; color: var(--muted); font-size: 12px; }
         .recap td { text-align: center; padding: 6px; font-variant-numeric: tabular-nums; }
-        .recap tbody tr + tr > * { border-top: 1px solid #edf2f7; }
-        .recap .diff { font-weight: 700; color: #0f3a4a; background: #f2f9fc; }
+        .recap tbody tr + tr > * { border-top: 1px solid var(--filet-clair); }
+        .recap .diff { font-weight: 700; color: var(--encre); background: var(--bleu-tres-pale); }
         .recap td small { display: block; font-size: 10px; color: var(--muted); font-weight: 400; }
-        .recap tfoot > tr > * { border-top: 2px solid #dde5ee; padding-top: 8px; }
+        .recap tfoot > tr > * { border-top: 2px solid var(--filet); padding-top: 8px; }
         .recap tfoot th { text-align: right; font-weight: 600; padding-right: 10px; }
         .recap tfoot td span { font-weight: 400; color: var(--muted); font-size: 12px; }
         /* Sous le Récapitulatif : le gasoil consommé et son coût, en pavés. */
@@ -649,7 +828,7 @@
             .recap-gasoil { grid-template-columns: 1fr 1fr; }
             .recap-gasoil > div:nth-child(3) { grid-column: 1 / -1; }
         }
-        .recap-jauge { height: 10px; margin: 6px 4px 0; background: #fff; border: 1px solid #dde5ee; border-radius: 6px; overflow: hidden; }
+        .recap-jauge { height: 10px; margin: 6px 4px 0; background: var(--card); border: 1px solid var(--filet); border-radius: 6px; overflow: hidden; }
         .recap-jauge > div { height: 100%; }
         /* Jauges de gasoil (réservoir de la page Gasoil, carte « Gasoil
            restant ») : lisibles par un daltonien (26/11/2026). Le niveau se
@@ -659,19 +838,19 @@
            orange / rouge d'avant se confondait chez les daltoniens. */
         .jauge-ok { background: var(--accent); }
         .jauge-bas { background: repeating-linear-gradient(135deg, #c2410c 0 5px, #fb923c 5px 10px); }
-        .reserve-basse { color: #9a3412; font-weight: 700; white-space: nowrap; }
+        .reserve-basse { color: var(--orange-texte); font-weight: 700; white-space: nowrap; }
         .recap-gasoil .detail a { color: var(--accent); }
         /* Toute la zone mène à la page Gasoil (rowLink), d'où viennent ces
            estimations. */
         .recap-gasoil { cursor: pointer; }
         .recap-gasoil > div { transition: background .12s; }
-        .recap-gasoil:hover > div { background: #e6f3f9; }
-        .recap-gasoil > div { background: #f2f9fc; border-radius: 8px; padding: 10px 12px; text-align: center; }
-        .recap-gasoil .titre { font-size: 11px; font-weight: 700; color: #7d8fa3; text-transform: uppercase; letter-spacing: 1px; }
-        .recap-gasoil .chiffre { font-size: 20px; font-weight: 700; color: #0f3a4a; margin-top: 2px; }
+        .recap-gasoil:hover > div { background: var(--bleu-pale); }
+        .recap-gasoil > div { background: var(--bleu-tres-pale); border-radius: 8px; padding: 10px 12px; text-align: center; }
+        .recap-gasoil .titre { font-size: 11px; font-weight: 700; color: var(--discret); text-transform: uppercase; letter-spacing: 1px; }
+        .recap-gasoil .chiffre { font-size: 20px; font-weight: 700; color: var(--encre); margin-top: 2px; }
         .recap-gasoil .detail { font-size: 11px; color: var(--muted); margin-top: 2px; }
         /* Ligne retrouvée au retour d'une fiche (script « Retour à une liste »). */
-        .ligne-retrouvee, .ligne-retrouvee td { background: #fff6cc !important; transition: background .6s; }
+        .ligne-retrouvee, .ligne-retrouvee td { background: var(--surligne) !important; transition: background .6s; }
         /* Toutes les cartes : les couches de Leaflet (z-index 400 à 1000)
            restent dans la carte, sous le menu déroulant et les en-têtes collés. */
         .leaflet-container { isolation: isolate; }
@@ -679,19 +858,19 @@
         #pdf-visionneuse { display: none; position: fixed; inset: 0; z-index: 1000; background: #4a5561;
                            flex-direction: column; }
         #pdf-visionneuse.open { display: flex; }
-        .pdf-barre { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #0f3a4a; color: #fff;
+        .pdf-barre { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--encre); color: var(--sur-couleur);
                      padding-top: max(8px, env(safe-area-inset-top));
                      padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
-        .pdf-barre button { background: rgba(255,255,255,.15); color: #fff; border: 0; border-radius: 8px;
+        .pdf-barre button { background: rgba(255,255,255,.15); color: var(--sur-couleur); border: 0; border-radius: 8px;
                             padding: 6px 12px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
         .pdf-barre button:hover { background: rgba(255,255,255,.28); }
-        .pdf-barre .pdf-fermer { background: #fff; color: #0f3a4a; }
+        .pdf-barre .pdf-fermer { background: var(--card); color: var(--encre); }
         .pdf-titre { flex: 1; text-align: center; font-weight: 600; font-size: 14px;
                      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .pdf-compte { font-size: 12px; opacity: .8; white-space: nowrap; }
         .pdf-pages { flex: 1; overflow: auto; padding: 12px; -webkit-overflow-scrolling: touch; text-align: center; }
-        .pdf-pages canvas { display: block; margin: 0 auto 12px; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
-        .pdf-erreur { color: #fff; margin-top: 40px; }
+        .pdf-pages canvas { display: block; margin: 0 auto 12px; background: var(--card); box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+        .pdf-erreur { color: var(--sur-couleur); margin-top: 40px; }
         /* Recadrage des photos (script « Recadrage des photos » plus bas). */
         [data-recadrage-zone] { overflow: hidden; }
         [data-recadrage-zone] .consigne { display: none; }
@@ -700,7 +879,7 @@
         .recadrage [data-recadrage-zone] .changer { display: none; }
         .recadrage [data-recadrage-zone] .consigne {
             display: block; position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
-            background: rgba(15, 58, 74, .7); color: #fff; font-size: 12px; padding: 4px 10px; border-radius: 12px;
+            background: rgba(15, 58, 74, .7); color: var(--sur-couleur); font-size: 12px; padding: 4px 10px; border-radius: 12px;
             pointer-events: none; white-space: nowrap; z-index: 1;
         }
         .recadrage .photo-actions { display: none; }
@@ -709,7 +888,7 @@
         .cadrage-barre label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
         .cadrage-barre input[type=range] { width: 140px; padding: 0; }
         .recap-note { margin-top: 8px; font-size: 11px; color: var(--muted); text-align: center; }
-        .data-table tfoot td { font-weight: 700; border-top: 2px solid #5bc8e0; }
+        .data-table tfoot td { font-weight: 700; border-top: 2px solid var(--bandeau); }
 
         /* ── Stub placeholder ── */
         .stub { text-align: center; padding: 80px 0; color: var(--muted); font-size: 16px; }
@@ -718,7 +897,7 @@
         /* Pied de page : une ligne discrète, « Bebe Samba · Nautibook ». Le nom
            du navire n'y est qu'un rappel — il est déjà dans le menu et sur
            l'accueil — et ne prend plus une ligne à lui en 17 px. */
-        footer { text-align: center; padding: 10px 0 0; color: var(--muted); font-size: 12px; border-top: 1px solid #dde5ee; margin-top: 24px; }
+        footer { text-align: center; padding: 10px 0 0; color: var(--muted); font-size: 12px; border-top: 1px solid var(--filet); margin-top: 24px; }
         /* Le nom du navire, ici et dans la barre de titre de sa fiche : Inter
            Medium (choix de l'utilisateur, 26/11/2026), servie par l'app
            (vendor/fonts/inter) — à bord il n'y a pas d'internet. Sous son
@@ -732,7 +911,7 @@
             font-display: swap;
         }
         /* Hors du Pi seulement : le nom de la machine qui répond (main.py, MACHINE). */
-        .footer-machine { color: #9aa5b1; font-style: italic; }
+        .footer-machine { color: var(--discret-clair); font-style: italic; }
         .footer-ship { font-family: "Inter Medium", system-ui, -apple-system, sans-serif; font-weight: 500; color: var(--accent-dark); }
         .icon-boat { width: 1em; height: 1em; vertical-align: -0.1em; }
         /* Même dimensionnement en em pour la roue crantée, qui sert aussi dans
@@ -744,7 +923,7 @@
            cours sur cet appareil : recharger effacerait ce qui est tapé. */
         #maj-bandeau {
             display: none; position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
-            z-index: 400; background: var(--accent-dark); color: #fff; cursor: pointer;
+            z-index: 400; background: var(--accent-dark); color: var(--sur-couleur); cursor: pointer;
             padding: 10px 16px; border-radius: 8px; font-size: 14px; text-align: center;
             box-shadow: 0 6px 20px rgba(0, 0, 0, .25);
         }
@@ -790,7 +969,7 @@
             .topbar > :not(.topbar-retour, .logo-menu, .topbar-chercher) { order: 4; }
             .topbar-section { display: block; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
                               max-width: calc(100% - 230px); pointer-events: none; font-size: 20px; font-weight: 700;
-                              color: #08204e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                              color: var(--marine); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
             /* Titre d'une section qui a des sous-pages : un toucher ouvre leur
                menu juste dessous (script « Menu du téléphone ») ; ▾ le dit. */
             .topbar-section.a-menu { pointer-events: auto; cursor: pointer; padding: 6px 4px; }
@@ -806,7 +985,7 @@
             .topbar-settings { min-width: 44px; min-height: 44px; padding: 4px; }
             .topbar-retour { min-height: 44px; padding: 0 8px 4px 4px; }
             .topbar-menu { display: flex; position: relative; align-items: center; justify-content: center;
-                           width: 48px; height: 44px; padding: 0; border: 0; background: none; color: #08204e; cursor: pointer; }
+                           width: 48px; height: 44px; padding: 0; border: 0; background: none; color: var(--marine); cursor: pointer; }
             .topbar-menu svg { width: 26px; height: 26px; display: block; }
             .topbar-menu .point { position: absolute; top: 7px; right: 8px; width: 10px; height: 10px; border-radius: 50%;
                                   background: #e11d48; box-shadow: 0 0 0 2px var(--topbar-bg); }
@@ -823,10 +1002,10 @@
                           padding: max(6px, env(safe-area-inset-top)) 0 max(16px, env(safe-area-inset-bottom)); }
         #tiroir.ouvert .tiroir-panneau { transform: none; }
         .tiroir-tete { display: flex; justify-content: flex-end; padding: 0 6px; }
-        .tiroir-fermer { width: 48px; height: 44px; border: 0; background: none; font-size: 24px; color: #08204e; cursor: pointer; }
-        .tiroir-section { border-top: 1px solid #e6edf3; padding: 4px 0; }
+        .tiroir-fermer { width: 48px; height: 44px; border: 0; background: none; font-size: 24px; color: var(--marine); cursor: pointer; }
+        .tiroir-section { border-top: 1px solid var(--filet-clair); padding: 4px 0; }
         .tiroir-titre { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 20px; box-sizing: border-box;
-                        font-size: 17px; font-weight: 600; color: #08204e; text-decoration: none; }
+                        font-size: 17px; font-weight: 600; color: var(--marine); text-decoration: none; }
         .tiroir-titre svg { width: 24px; height: 24px; flex: none; }
         /* Titre d'une section repliable : un bouton, chevron à droite (▸ plié,
            ▾ ouvert), dessiné comme les flèches de .fiche-nav. */
@@ -838,30 +1017,30 @@
         button.tiroir-titre[aria-expanded="true"]::after { transform: rotate(45deg); }
         button.tiroir-titre .nav-pastille { margin-left: auto; margin-right: 10px; }
         button.tiroir-titre:has(.nav-pastille)::after { margin-left: 0; }
-        button.tiroir-titre:active { background: #e8f4f9; }
+        button.tiroir-titre:active { background: var(--bleu-pale); }
         .tiroir-titre .nav-pastille { position: static; margin-left: auto; box-shadow: none; }
         .tiroir-section.active .tiroir-titre { color: var(--accent-dark); box-shadow: inset 4px 0 var(--accent-dark); }
         .tiroir-sous a { display: flex; align-items: center; min-height: 44px; padding: 0 20px 0 58px;
-                         font-size: 16px; color: #1a1a2e; text-decoration: none; }
-        .tiroir-section > a.tiroir-titre:active, .tiroir-sous a:active { background: #e8f4f9; }
+                         font-size: 16px; color: var(--texte); text-decoration: none; }
+        .tiroir-section > a.tiroir-titre:active, .tiroir-sous a:active { background: var(--bleu-pale); }
         .tiroir-sous a.courant, a.tiroir-titre.courant { color: var(--accent-dark); font-weight: 600; }
         /* Type d'escale, en pastille de couleur (liste des escales, page de la
            croisière). Les valeurs stockées sont celles-ci : Port, Marina,
            Bouée, Mouillage — à ajouter ici si un type s'ajoute au formulaire. */
-        .type { border-radius: 10px; padding: 2px 10px; font-size: 12px; font-weight: 600; background: #eef2f6; color: #445; }
+        .type { border-radius: 10px; padding: 2px 10px; font-size: 12px; font-weight: 600; background: var(--fond-gris); color: var(--texte-moyen); }
         .type-Port { background: #dbeafe; color: #1e40af; }
         .type-Marina { background: #ede9fe; color: #5b21b6; }
         .type-Bouée { background: #fef9c3; color: #854d0e; }
-        .type-Mouillage { background: #dcfce7; color: #166534; }
+        .type-Mouillage { background: var(--vert-fond); color: var(--vert-texte); }
         /* ── Départ / arrivée d'une croisière ou d'une route (_bornes.html) ──
            Dates et lieux modifiables sur place, qui se lisent comme du texte en
            gras et se signalent au survol. */
-        .bornes { display: grid; grid-template-columns: 1fr 1fr; border: 2px solid #dde5ee; border-radius: 8px;
+        .bornes { display: grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--filet); border-radius: 8px;
                   overflow: hidden; margin-bottom: 16px; }
         /* Écart vertical nul : quand le bloc passe sur deux lignes (iPad), elles
            restent serrées ; l'écart horizontal, lui, sépare date et lieu. */
         .bornes-cote { padding: 10px 16px; display: flex; align-items: center; gap: 0 6px; flex-wrap: wrap; }
-        .bornes-cote + .bornes-cote { border-left: 1px solid #dde5ee; }
+        .bornes-cote + .bornes-cote { border-left: 1px solid var(--filet); }
         .bornes-arrivee { justify-content: flex-end; }
         /* Titre du bloc (« Départ », « Arrivée »), centré sur sa propre ligne
            en tête : flex-basis 100 % le fait passer seul à la ligne. */
@@ -905,14 +1084,14 @@
         /* Pages route et croisière : sous chaque titre (« Départ », « Arrivée »),
            la date et le lieu centrés sur lui. */
         .bornes-centre .bornes-cote, .bornes-centre .bornes-arrivee { justify-content: center; }
-        .bornes-label { font-size: 16px; color: #1a1a2e; }   /* comme les valeurs, sans le gras */
+        .bornes-label { font-size: 16px; color: var(--texte); }   /* comme les valeurs, sans le gras */
         .bornes-jour { font-size: 16px; font-weight: 700; }
         .bornes-form { position: relative; display: inline-flex; align-items: center; }
-        .bornes-edit { font: inherit; font-size: 16px; font-weight: 700; color: #1a1a2e; padding: 3px 6px;
+        .bornes-edit { font: inherit; font-size: 16px; font-weight: 700; color: var(--texte); padding: 3px 6px;
                        background: transparent; border: 1px solid transparent; border-radius: 6px; height: 34px; }
-        .bornes-edit:hover { background: #fff; border-color: #cfe3ef; }
-        .bornes-edit:focus { background: #fff; border-color: var(--accent); outline: none; }
-        .bornes-edit::placeholder { color: #9aa8b6; font-weight: 400; }
+        .bornes-edit:hover { background: var(--card); border-color: var(--filet-survol); }
+        .bornes-edit:focus { background: var(--card); border-color: var(--accent); outline: none; }
+        .bornes-edit::placeholder { color: var(--discret-clair); font-weight: 400; }
         /* Date collée au nom du jour : texte calé à gauche (Safari le centre),
            case à peine plus large que la date, sans marge avec le jour. */
         /* Largeurs en em, à l'échelle du texte, avec la marge qu'il faut à
@@ -950,8 +1129,8 @@
         /* Un carré visible sans survol, le ✕ en 20 px (29/11/2026) : le petit ✕
            gris clair, qui ne se colorait qu'au survol, était trop petit au doigt. */
         .bornes-effacer { flex: 0 0 auto; width: 32px; height: 32px; margin-left: 4px; border: 0; border-radius: 6px;
-                          padding: 0; cursor: pointer; background: #fee2e2; color: #991b1b; font-size: 20px; line-height: 32px; }
-        .bornes-effacer:hover { background: #fca5a5; }
+                          padding: 0; cursor: pointer; background: var(--rouge-fond); color: var(--rouge-texte); font-size: 20px; line-height: 32px; }
+        .bornes-effacer:hover { background: var(--rouge-survol); }
         /* Seulement pendant qu'on modifie la date (29/11/2026) : la case
            touchée reçoit .edition (script « Croix des dates »), ôtée au premier
            appui ailleurs. Pas :focus-within : sur iPhone, le sélecteur ôte le
@@ -975,13 +1154,13 @@
                        display: flex; align-items: flex-start; }
         .fleche-cote[hidden] { display: none; }
         .fleche-gauche { left: 0; justify-content: flex-start; padding-left: 4px;
-                         background: linear-gradient(90deg, rgba(240,244,248,.97), rgba(240,244,248,.8) 45%, rgba(240,244,248,0)); }
+                         background: linear-gradient(90deg, rgba(var(--bg-rgb), .97), rgba(var(--bg-rgb), .8) 45%, rgba(var(--bg-rgb), 0)); }
         .fleche-droite { right: 0; justify-content: flex-end; padding-right: 4px;
-                         background: linear-gradient(270deg, rgba(240,244,248,.97), rgba(240,244,248,.8) 45%, rgba(240,244,248,0)); }
+                         background: linear-gradient(270deg, rgba(var(--bg-rgb), .97), rgba(var(--bg-rgb), .8) 45%, rgba(var(--bg-rgb), 0)); }
         .bornes-form.edition .bornes-effacer { display: inline-block; }
         @media (max-width: 760px) {
             .bornes { grid-template-columns: 1fr; }
-            .bornes-cote + .bornes-cote { border-left: 0; border-top: 1px solid #dde5ee; }
+            .bornes-cote + .bornes-cote { border-left: 0; border-top: 1px solid var(--filet); }
             .bornes-arrivee { justify-content: flex-start; }
             .bornes-centre .bornes-cote, .bornes-centre .bornes-arrivee { justify-content: center; }
         }
@@ -1112,7 +1291,7 @@ window.carteTactile = function (map) {
     </a>
     <div class="dropdown-menu">
         <a href="/help">Aide</a>
-        <hr style="border:none;border-top:1px solid #eee;margin:4px 6px">
+        <hr style="border:none;border-top:1px solid var(--gris-clair);margin:4px 6px">
         <a href="/a-propos">À propos</a>
     </div>
     </div>
@@ -1129,7 +1308,7 @@ window.carteTactile = function (map) {
                        que le serveur (required_permission, main.py). #}
                     {% if voit(request, '/ship/expenses') %}<a href="/ship/expenses">Comptes</a>{% endif %}
                     {% if voit(request, '/ship/contacts') %}<a href="/ship/contacts">Carnet d'adresses</a>{% endif %}
-                    <hr style="border:none;border-top:1px solid #eee;margin:4px 6px">
+                    <hr style="border:none;border-top:1px solid var(--gris-clair);margin:4px 6px">
                     {# Emporte la page courante, pour y revenir une fois le navire
                        changé (voir SHIP_SWITCH_TARGETS). Pas depuis le choix
                        lui-même, qui n'a pas d'équivalent où revenir. #}
@@ -1148,7 +1327,7 @@ window.carteTactile = function (map) {
                 <div class="dropdown-menu">
                     <a href="/crew">Liste des équipier·ères</a>
                     {% if moi_menu %}<a href="/crew/{{ moi_menu.crew_member_id }}">Ma fiche</a>{% endif %}
-                    <hr style="border:none;border-top:1px solid #eee;margin:4px 6px">
+                    <hr style="border:none;border-top:1px solid var(--gris-clair);margin:4px 6px">
                     {# Les QR codes du wifi et de l'app (03/12/2026). #}
                     <a href="/crew/invite">Inviter un·e équipier·ère</a>
                     {% if voit(request, '/crew/new') %}
@@ -1166,9 +1345,9 @@ window.carteTactile = function (map) {
                     {% if derniere %}<a href="/cruises/{{ derniere.id }}" title="Dernière croisière consultée">{{ derniere.name or 'Croisière sans nom' }}</a>{% endif %}
                     <a href="/cruises/list">Liste des croisières</a>
                     {% if voit(request, '/cruises/new') %}<a href="/cruises/new">Nouvelle croisière</a>{% endif %}
-                    <hr style="border:none;border-top:1px solid #eee;margin:4px 6px">
+                    <hr style="border:none;border-top:1px solid var(--gris-clair);margin:4px 6px">
                     <a href="/cruises/stopovers">Escales</a>
-                    <hr style="border:none;border-top:1px solid #eee;margin:4px 6px">
+                    <hr style="border:none;border-top:1px solid var(--gris-clair);margin:4px 6px">
                     <a href="/cruises/itinerary">Itinéraire</a>
                 </div>
             </li>

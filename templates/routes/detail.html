@@ -20,9 +20,9 @@
                  color: var(--accent); text-align: left; display: flex; }
     .log-fondu[hidden] { display: none; }
     .log-fondu-haut { align-items: flex-start; padding-top: 3px;
-                      background: linear-gradient(rgba(240,248,252,.97), rgba(240,248,252,.75) 45%, rgba(240,248,252,0)); }
+                      background: linear-gradient(rgba(var(--bleu-survol-rgb), .97), rgba(var(--bleu-survol-rgb), .75) 45%, rgba(var(--bleu-survol-rgb), 0)); }
     .log-fondu-bas { bottom: 1px; align-items: flex-end; padding-bottom: 3px; border-radius: 0 0 6px 6px;
-                     background: linear-gradient(rgba(240,248,252,0), rgba(240,248,252,.75) 55%, rgba(240,248,252,.97)); }
+                     background: linear-gradient(rgba(var(--bleu-survol-rgb), 0), rgba(var(--bleu-survol-rgb), .75) 55%, rgba(var(--bleu-survol-rgb), .97)); }
     /* Colonnes cachées à gauche ou à droite (29/11/2026) : un bord estompé et
        une flèche, sur toute la hauteur ; un toucher défile d'une largeur. */
     .log-cote { position: absolute; top: 1px; bottom: 1px; width: 34px; border: 0; padding: 0; z-index: 3;
@@ -30,9 +30,9 @@
                 display: flex; align-items: center; }
     .log-cote[hidden] { display: none; }
     .log-cote-gauche { left: 1px; justify-content: flex-start; padding-left: 4px; border-radius: 6px 0 0 6px;
-                       background: linear-gradient(90deg, rgba(240,248,252,.97), rgba(240,248,252,.8) 45%, rgba(240,248,252,0)); }
+                       background: linear-gradient(90deg, rgba(var(--bleu-survol-rgb), .97), rgba(var(--bleu-survol-rgb), .8) 45%, rgba(var(--bleu-survol-rgb), 0)); }
     .log-cote-droite { right: 1px; justify-content: flex-end; padding-right: 4px; border-radius: 0 6px 6px 0;
-                       background: linear-gradient(270deg, rgba(240,248,252,.97), rgba(240,248,252,.8) 45%, rgba(240,248,252,0)); }
+                       background: linear-gradient(270deg, rgba(var(--bleu-survol-rgb), .97), rgba(var(--bleu-survol-rgb), .8) 45%, rgba(var(--bleu-survol-rgb), 0)); }
     /* Boutons de la page (navigation, sous le tableau) : plus petits que la
        taille commune des boutons de l'app. */
     /* minmax(0, 1fr), pas 1fr : sinon la colonne prend la largeur du tableau
@@ -40,7 +40,7 @@
     .route-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
     /* Journal, sous le tableau. */
     .journal, .log-table { --col-heure: 80px; }
-    .journal { background: var(--card); border: 1px solid #dde5ee; border-radius: 8px; padding: 14px 16px; margin: 16px 0; }
+    .journal { background: var(--card); border: 1px solid var(--filet); border-radius: 8px; padding: 14px 16px; margin: 16px 0; }
     .journal h4 { margin: 0 0 10px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px;
                   display: flex; align-items: center; }
     /* « + Nouvelle tâche » au format des boutons de
@@ -67,16 +67,16 @@
         .j-tete .j-titre { justify-content: flex-start; }
         .j-tete .j-pdf { text-align: left; }
     }
-    .j-bouton-ajout { margin-left: auto; white-space: nowrap; flex-shrink: 0; border: 1px solid #cfe3ef; background: #f0f8fc; color: var(--accent);
+    .j-bouton-ajout { margin-left: auto; white-space: nowrap; flex-shrink: 0; border: 1px solid var(--filet-survol); background: var(--bleu-survol); color: var(--accent);
                       border-radius: 8px; padding: 5px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-    .j-bouton-ajout:hover { background: #e1f1f9; }
+    .j-bouton-ajout:hover { background: var(--bleu-pale); }
     .bouton-carte { height: 40px; padding: 0 18px; box-sizing: border-box; display: inline-flex;
                     align-items: center; font-size: 14px; }
     .journal [hidden] { display: none !important; }
     /* Colonne de l'heure de la largeur de celle du tableau (--col-heure), la
        date d'un changement de jour y tient sur une ligne ; la position
        visuelle éventuelle passe à la ligne dessous, en petit. */
-    .j-entree { display: grid; grid-template-columns: var(--col-heure) 1fr; gap: 10px; padding: 8px 0; border-top: 1px solid #edf2f7; }
+    .j-entree { display: grid; grid-template-columns: var(--col-heure) 1fr; gap: 10px; padding: 8px 0; border-top: 1px solid var(--filet-clair); }
     /* Ajout : la colonne de l'heure à la taille du menu, pas plus. */
     .j-ajout .j-entree { grid-template-columns: auto 1fr; }
     /* L'heure sur la même ligne que le texte de la note : la case de texte
@@ -86,55 +86,55 @@
     .j-quand { font-size: 13px; font-weight: 700; padding-top: 4px; line-height: 21px; }
     @media (pointer: coarse) { .j-quand { line-height: 24px; } }
     .j-quand span { display: block; font-weight: 400; color: var(--muted); font-size: 12px; line-height: 1.35; }
-    .j-quand .time-date { font-size: 12px; line-height: 1; font-weight: 600; color: #c62828; margin-top: 0; }
+    .j-quand .time-date { font-size: 12px; line-height: 1; font-weight: 600; color: var(--rouge-jour); margin-top: 0; }
     /* Heure et date centrées dans leur colonne, comme dans le tableau (pas
        sur téléphone, où l'heure passe au-dessus de la note). */
     @media (min-width: 641px) { .journal > .j-entree > .j-quand { text-align: center; } }
     .j-quand select { font-size: 13px; padding: 4px 6px; width: auto; max-width: 220px; }
     .j-texte { width: 100%; font: inherit; font-size: 14px; line-height: 1.5; resize: none; overflow: hidden;
                padding: 3px 6px; background: transparent; border: 1px solid transparent; border-radius: 6px; }
-    .j-texte:hover { border-color: #cfe3ef; background: #fff; }
-    .j-texte:focus, .j-texte.j-edit { border-color: var(--accent); background: #fff; outline: none; }
-    .j-texte::placeholder { color: #9aa8b6; font-style: italic; }
+    .j-texte:hover { border-color: var(--filet-survol); background: var(--card); }
+    .j-texte:focus, .j-texte.j-edit { border-color: var(--accent); background: var(--card); outline: none; }
+    .j-texte::placeholder { color: var(--discret-clair); font-style: italic; }
     .j-ajout .j-texte { min-height: 5em; }   /* trois lignes pour écrire */
     .j-ajout { margin-bottom: 8px; }
     @media (max-width: 640px) { .j-entree { grid-template-columns: 1fr; gap: 4px; } }
     .log-table { width: 100%; border-collapse: collapse; font-size: 12px; }
     .log-table th {
-        padding: 5px 7px; background: #5bc8e0; color: #fff; font-weight: 700;
-        border: 1px solid #3aaec8; text-align: center; white-space: nowrap;
+        padding: 5px 7px; background: var(--bandeau); color: var(--sur-couleur); font-weight: 700;
+        border: 1px solid var(--tableau-groupe); text-align: center; white-space: nowrap;
     }
-    .time-date { display: block; font-size: 12px; line-height: 1; font-weight: 600; color: #c62828; margin-top: 0; }
-    .log-table td { padding: 4px 7px; border: 1px solid #e0edf5; vertical-align: middle; white-space: nowrap; }
+    .time-date { display: block; font-size: 12px; line-height: 1; font-weight: 600; color: var(--rouge-jour); margin-top: 0; }
+    .log-table td { padding: 4px 7px; border: 1px solid var(--tableau-filet); vertical-align: middle; white-space: nowrap; }
     .log-table .time-cell, .log-table th.col-heure { width: var(--col-heure); box-sizing: border-box; }
     .log-table .time-cell {
         font-size: 14px; font-weight: 700; text-align: center;
-        background: #eaf6fb; border-right: 2px solid #5bc8e0;
+        background: var(--tableau-heure); border-right: 2px solid var(--bandeau);
         vertical-align: middle;
     }
-    .log-table .row-top td { background: #f7fbfd; }
-    .log-table .row-bot td { background: #f0f8fc; border-bottom: 2px solid #d0e8f0; }
+    .log-table .row-top td { background: var(--fond-survol); }
+    .log-table .row-bot td { background: var(--bleu-survol); border-bottom: 2px solid var(--tableau-filet-fort); }
     /* Note d'une ligne (.row-note) : la rangée sous la ligne, la note dans un
        cadre noir fin, en italique, comme dans le PDF. Le trait épais de fin de
        ligne passe sous la note. */
-    .log-table .log-line:has(.row-note) .row-bot td { border-bottom: 1px solid #e0edf5; }
-    .log-table .row-note td { background: #f0f8fc; border: 0; border-bottom: 2px solid #d0e8f0; padding: 3px 7px 6px; }
+    .log-table .log-line:has(.row-note) .row-bot td { border-bottom: 1px solid var(--tableau-filet); }
+    .log-table .row-note td { background: var(--bleu-survol); border: 0; border-bottom: 2px solid var(--tableau-filet-fort); padding: 3px 7px 6px; }
     .log-table .row-note td.note-cellule { white-space: normal; overflow: visible; }
-    .log-table .note-ligne { display: block; font-style: italic; font-size: 13px; line-height: 1.45; color: #111;
-                             border: 1px solid #333; border-radius: 3px; background: #fff; padding: 3px 8px; }
+    .log-table .note-ligne { display: block; font-style: italic; font-size: 13px; line-height: 1.45; color: var(--texte-corps);
+                             border: 1px solid var(--texte-gris); border-radius: 3px; background: var(--card); padding: 3px 8px; }
     .log-table .note-ligne:hover { border-color: var(--accent); }
     .log-table .note-ligne:focus, .log-table .note-ligne.j-edit { border-color: var(--accent); font-style: normal; }
     .log-table .sog-cell { font-weight: 700; }
-    .log-table .depth-cell { color: #1a5fa3; font-weight: 600; text-align: center; vertical-align: middle; }
+    .log-table .depth-cell { color: var(--profondeur); font-weight: 600; text-align: center; vertical-align: middle; }
     /* Groupes de colonnes (Vent, Environnement, Navire, Position) : leur ligne de titre,
        plus foncée et en petites capitales, et un trait plus marqué à gauche
        de chaque groupe. Les cases vides (« — », .vide, posé par le script)
        en gris clair : les mesures ressortent. */
-    .log-table tr.groupes th:not(.col-heure) { background: #3aaec8; font-size: 11px; text-transform: uppercase;
+    .log-table tr.groupes th:not(.col-heure) { background: var(--tableau-groupe); font-size: 11px; text-transform: uppercase;
                                                letter-spacing: 1px; padding: 3px 7px; }
-    .log-table th.g { border-left: 2px solid #2b8fa7; }
-    .log-table td.g { border-left: 2px solid #b9dbe8; }
-    .log-table td.vide { color: #c3ceda; }
+    .log-table th.g { border-left: 2px solid var(--tableau-groupe-filet); }
+    .log-table td.g { border-left: 2px solid var(--tableau-sep); }
+    .log-table td.vide { color: var(--vide); }
     /* Mac et iPad (30/11/2026, l'iPad en taille réelle) : texte plus grand, et
        des largeurs imposées — étroites pour les mesures, plus larges pour
        les voiles et la position visuelle — au lieu de laisser le navigateur
@@ -167,8 +167,8 @@
         width: 100%; padding: 2px 5px; font: inherit; color: inherit;
         background: transparent; border: 1px solid transparent; border-radius: 4px;
     }
-    .inline-edit:hover { background: #fff; border-color: #cfe3ef; }
-    .inline-edit:focus { background: #fff; border-color: var(--accent); outline: none; }
+    .inline-edit:hover { background: var(--card); border-color: var(--filet-survol); }
+    .inline-edit:focus { background: var(--card); border-color: var(--accent); outline: none; }
     /* Position visuelle : la colonne ne réclame pas de largeur propre (le
        champ en prendrait ~170 px par défaut) ; le tableau tient ainsi dans la
        largeur du bloc départ / arrivée au lieu de déborder. Un texte long se
@@ -181,7 +181,7 @@
     @media (max-width: 600px) { .log-table .inline-edit { width: auto; } }
     /* Notes are multi-line: sized to their content, roomier while editing */
     textarea.inline-edit {
-        font-size: 12px; line-height: 1.5; color: #333;
+        font-size: 12px; line-height: 1.5; color: var(--texte-gris);
         resize: vertical; overflow: hidden; display: block;
     }
     textarea.inline-edit:focus { overflow: auto; min-height: 60px; }
@@ -190,25 +190,25 @@
        permet de surligner « la ligne » d'un bloc au survol, ce qu'un :hover sur
        un <tr> seul ne saurait faire. */
     .log-table .log-line { cursor: pointer; }
-    .log-table .log-line.jour-change .row-top td { border-top: 2px solid #c62828; }
+    .log-table .log-line.jour-change .row-top td { border-top: 2px solid var(--rouge-jour); }
     /* À épaisseur égale, Safari garde la bordure du bas de la ligne du dessus
        (.row-bot) : elle passe donc au rouge elle aussi. */
-    .log-table .log-line:has(+ .log-line.jour-change) .row-bot td { border-bottom-color: #c62828; }
-    .log-table .log-line:hover td { background: #e8f7fb; }
-    .log-table .add-row td { background: #e8f7fb; }
+    .log-table .log-line:has(+ .log-line.jour-change) .row-bot td { border-bottom-color: var(--rouge-jour); }
+    .log-table .log-line:hover td { background: var(--tableau-survol); }
+    .log-table .add-row td { background: var(--tableau-survol); }
     .log-table .add-row td a { color: var(--accent-dark); font-weight: 700; text-decoration: none; font-size: 14px; }
 
-    .stat-row { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; border-bottom: 1px solid #edf2f7; }
+    .stat-row { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; border-bottom: 1px solid var(--filet-clair); }
     .stat-row:last-child { border-bottom: none; }
 
     .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
-    .bottom-panel { background: var(--card); border: 1px solid #dde5ee; border-radius: 8px; padding: 14px; }
-    .bottom-panel h4 { margin: 0 0 10px; text-align: center; border-bottom: 1px solid #dde5ee; padding-bottom: 6px; font-size: 16px; font-weight: 700; color: var(--titre); font-variant: small-caps; text-transform: none; letter-spacing: .5px; }
+    .bottom-panel { background: var(--card); border: 1px solid var(--filet); border-radius: 8px; padding: 14px; }
+    .bottom-panel h4 { margin: 0 0 10px; text-align: center; border-bottom: 1px solid var(--filet); padding-bottom: 6px; font-size: 16px; font-weight: 700; color: var(--titre); font-variant: small-caps; text-transform: none; letter-spacing: .5px; }
 
     /* Ligne de tâche cliquable (rowLink) : le survol montre qu'elle mène
        quelque part, comme les lignes du journal. */
     .todo-row { cursor: pointer; }
-    .todo-row:hover { background: #f7fbfd; }
+    .todo-row:hover { background: var(--fond-survol); }
 
     /* Fenêtres modales de la page (Arrivée, première ligne). En classes plutôt
        qu'en identifiants, pour que la seconde n'ait pas à recopier le style ;
@@ -217,7 +217,7 @@
     .modal.open { display:flex; }
     /* hidden doit l'emporter sur les display en ligne de la fenêtre « Nouvelle ligne ». */
     #ligne-modal [hidden] { display:none !important; }
-    .modal-box { background:#fff; border-radius:10px; padding:24px; max-width:380px; width:90%; display:grid; gap:14px; }
+    .modal-box { background:var(--card); border-radius:10px; padding:24px; max-width:380px; width:90%; display:grid; gap:14px; }
     /* À côté de « Nouvelle ligne », le bouton de l'étape suivante de la route
        (arrivée, escale, fiche de l'escale) : même hauteur, largeur fixe. */
     .etape-route { flex: 0 0 230px; display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -227,14 +227,14 @@
     .etape-route img { width: 28px; height: 28px; flex: none; }
     .etape-nom { font-size: 17px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .etape-rappel { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .etape-arrivee { background: #fff; color: var(--accent); border: 2px solid var(--accent); }
-    .etape-arrivee .etape-rappel { color: #4b5563; }
-    .etape-arrivee:hover { background: #f0f6fc; }
-    .etape-escale { background: var(--accent); color: #fff; border: 2px solid var(--accent); }
+    .etape-arrivee { background: var(--card); color: var(--accent); border: 2px solid var(--accent); }
+    .etape-arrivee .etape-rappel { color: var(--texte-moyen); }
+    .etape-arrivee:hover { background: var(--bleu-survol); }
+    .etape-escale { background: var(--accent); color: var(--sur-couleur); border: 2px solid var(--accent); }
     .etape-escale .etape-rappel { opacity: .9; }
-    .etape-fiche { justify-content: flex-start; background: #fff; color: #111; border: 1px solid #dde5ee; }
+    .etape-fiche { justify-content: flex-start; background: var(--card); color: var(--texte-corps); border: 1px solid var(--filet); }
     .etape-fiche .etape-nom { font-size: 15px; }
-    .etape-fiche .etape-rappel { color: #4b5563; }
+    .etape-fiche .etape-rappel { color: var(--texte-moyen); }
     .etape-fiche:hover { border-color: var(--accent); }
     /* Les deux côte à côte ; sur un écran étroit (iPhone en portrait), le
        bouton d'étape passe dessous, sur toute la largeur. min-width: 0 laisse
@@ -260,7 +260,7 @@
        la croisière (.section-bar-collee). */
     .route-tete { display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr;
                   grid-template-areas: "croisiere nom droite"; align-items: center; gap: 4px 14px;
-                  color: #fff; padding: 8px 12px; margin: 14px 0 10px; border-radius: 8px; }
+                  color: var(--sur-couleur); padding: 8px 12px; margin: 14px 0 10px; border-radius: 8px; }
     .route-tete-croisiere { grid-area: croisiere; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
     .route-tete-nom { grid-area: nom; min-width: 0; }
     .route-tete-droite { grid-area: droite; justify-self: end; text-align: right; }
@@ -268,10 +268,10 @@
     .route-en-cours { font-size: 12px; font-style: italic; opacity: .85; padding-left: 1.1em; }
     .route-derniere { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
     /* La croisière, en petites capitales blanches, le ‹ pour dire le retour. */
-    .route-croisiere { font-size: 18px; font-weight: 700; font-variant: small-caps; letter-spacing: .5px; color: #fff;
+    .route-croisiere { font-size: 18px; font-weight: 700; font-variant: small-caps; letter-spacing: .5px; color: var(--sur-couleur);
                        display: inline-block; padding: 0; text-decoration: none; max-width: 100%;
                        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-    .route-croisiere:hover { color: #fff; text-decoration: underline; }
+    .route-croisiere:hover { color: var(--sur-couleur); text-decoration: underline; }
     /* Écran étroit : le nom en tête, la croisière et la mention dessous. */
     @media (max-width: 820px) {
         .route-tete { grid-template-columns: 1fr auto; grid-template-areas: "nom nom" "croisiere droite"; }
@@ -328,7 +328,7 @@
 {# ── Départ / Arrivée ── modifiables sur place, comme sur la page croisière. #}
 {% from "_bornes.html" import champ_date, champ_lieu, champ_heure %}
 {% if request.query_params.get('erreur') == 'dates' %}
-<div style="background:#fee2e2;color:#991b1b;border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:10px">
+<div style="background:var(--rouge-fond);color:var(--rouge-texte);border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:10px">
     Date non enregistrée : l'arrivée ne peut pas précéder le départ.</div>
 {% endif %}
 {# Route d'un seul jour (départ et arrivée le même jour) : une seule ligne,
@@ -388,7 +388,7 @@
            autre en bas celles cachées dessous quand on est remonté. Script
            en bas de page. #}
         <div class="log-cadre">
-        <div class="log-defile" style="overflow-x:auto;max-height:300px;overflow-y:auto;border:1px solid #dde5ee;border-radius:6px">
+        <div class="log-defile" style="overflow-x:auto;max-height:300px;overflow-y:auto;border:1px solid var(--filet);border-radius:6px">
             <table class="log-table">
                 {# Largeurs des colonnes (Mac et iPad, table-layout: fixed) : la
                    première ligne de titres étant celle des groupes, c'est ici
@@ -658,7 +658,7 @@
 </div>
 
 {# ── Route Map ── #}
-<div id="carte" style="margin-top:16px;background:var(--card);border:1px solid #dde5ee;border-radius:8px;overflow:hidden">
+<div id="carte" style="margin-top:16px;background:var(--card);border:1px solid var(--filet);border-radius:8px;overflow:hidden">
     {# Titre centré en petites capitales et son chevron, toute la bande
        cliquable (.carte-tete, base.html — 03/12/2026). #}
     <div class="carte-tete" id="map-tete" onclick="if (!event.target.closest('form')) toggleMap()" role="button"
@@ -668,7 +668,7 @@
             {% if track_count %}
             <form method="post" action="/routes/{{ route.id }}/track/remove" style="margin:0;display:flex"
                   onsubmit="return confirm('Effacer la trace de cette route ({{ track_count }} points) ? Les lignes du journal restent.')">
-                <button type="submit" style="background:none;border:none;padding:0;margin:0;font:inherit;font-size:12px;line-height:inherit;color:#c0392b;cursor:pointer">Effacer la trace</button>
+                <button type="submit" style="background:none;border:none;padding:0;margin:0;font:inherit;font-size:12px;line-height:inherit;color:var(--rouge-jour);cursor:pointer">Effacer la trace</button>
             </form>
             {% endif %}
         </span>
@@ -990,19 +990,19 @@ document.querySelectorAll('.journal textarea, .log-table textarea').forEach(func
         <div style="max-height:220px;overflow-y:auto;display:grid;gap:2px">
             {% for item in todos %}
             <div class="todo-row" onclick="rowLink(event, '/ship/todo/{{ item.id }}/edit?next=/routes/{{ route.id }}')"
-                 style="font-size:12px;padding:5px 0;border-bottom:1px solid #edf2f7;display:flex;align-items:flex-start;gap:6px">
+                 style="font-size:12px;padding:5px 0;border-bottom:1px solid var(--filet-clair);display:flex;align-items:flex-start;gap:6px">
                 <div style="flex:1;min-width:0">
                     {# La pastille URGENT suit le titre, sur la même ligne, et
                        remplace le « ! » qui le précédait. #}
-                    <div style="{{ 'font-weight:700;color:#dc2626' if item.urgent else 'font-weight:600' }}">
+                    <div style="{{ 'font-weight:700;color:var(--rouge)' if item.urgent else 'font-weight:600' }}">
                         {{ item.title or item.task }}{% if item.urgent %}
-                        <span style="background:#fee2e2;border:1px solid #fecaca;border-radius:8px;padding:0 6px;margin-left:5px;font-size:10px;font-weight:700;color:#991b1b;vertical-align:1px;white-space:nowrap">URGENT</span>
+                        <span style="background:var(--rouge-fond);border:1px solid var(--rouge-filet);border-radius:8px;padding:0 6px;margin-left:5px;font-size:10px;font-weight:700;color:var(--rouge-texte);vertical-align:1px;white-space:nowrap">URGENT</span>
                         {% endif %}
                     </div>
                 </div>
                 <form method="POST" action="/ship/todo/{{ item.id }}/done" style="flex-shrink:0">
                     <input type="hidden" name="next" value="/routes/{{ route.id }}">
-                    <button type="submit" class="btn" style="background:#dcfce7;color:#166534;padding:2px 7px;font-size:10px">✓</button>
+                    <button type="submit" class="btn" style="background:var(--vert-fond);color:var(--vert-texte);padding:2px 7px;font-size:10px">✓</button>
                 </form>
             </div>
             {% endfor %}
@@ -1043,7 +1043,7 @@ document.querySelectorAll('.journal textarea, .log-table textarea').forEach(func
             {# Arrivée puis escale, dans la foulée : cochée, route_arrivee
                renvoie au formulaire de l'escale, prérempli d'après la route. #}
             {% if not stopovers %}
-            <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#f0f6fc;border-radius:8px;font-size:14px;font-weight:400;cursor:pointer;margin:0">
+            <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bleu-survol);border-radius:8px;font-size:14px;font-weight:400;cursor:pointer;margin:0">
                 <input type="checkbox" name="creer_escale" value="1" checked style="width:18px;height:18px;flex:none">
                 <span>Créer ensuite l'escale{% if route.destination_location %} à <strong>{{ route.destination_location }}</strong>{% endif %}</span>
             </label>
@@ -1087,7 +1087,7 @@ document.querySelectorAll('.journal textarea, .log-table textarea').forEach(func
             <button type="submit" class="btn-geant etape-arrivee" style="width:100%;min-height:56px">
                 <span class="btn-geant-texte">
                     <span class="btn-geant-nom" style="font-size:17px">Rouvrir la route</span>
-                    <span class="btn-geant-rappel" style="color:#4b5563">l'arrivée est effacée{{ ', l\'escale supprimée' if e else '' }}</span>
+                    <span class="btn-geant-rappel" style="color:var(--texte-moyen)">l'arrivée est effacée{{ ', l\'escale supprimée' if e else '' }}</span>
                 </span>
             </button>
         </form>
@@ -1162,7 +1162,7 @@ document.querySelectorAll('.journal textarea, .log-table textarea').forEach(func
                 relever automatiquement. La ligne peut être saisie à la main.</div>
             <div style="display:flex;gap:10px">
                 <a href="/routes/{{ route.id }}/new-line" class="btn btn-blue">Saisie manuelle</a>
-                <button type="button" class="btn" style="background:#eee;color:#333"
+                <button type="button" class="btn" style="background:var(--gris-clair);color:var(--texte-gris)"
                         onclick="document.getElementById('ligne-modal').classList.remove('open')">Annuler</button>
             </div>
         </div>
@@ -1222,7 +1222,7 @@ function ouvrirNouvelleLigne() {
             .premiere-ligne-choix > :first-child { grid-column: 1 / -1; }
             .premiere-ligne-choix .btn-geant { width: 100%; min-height: 64px; }
             .premiere-ligne-choix form { margin: 0; }
-            .premiere-ligne-choix .btn-geant-annuler { background: #fee2e2; color: #991b1b; }
+            .premiere-ligne-choix .btn-geant-annuler { background: var(--rouge-fond); color: var(--rouge-texte); }
             @media (min-width: 601px) { .premiere-ligne-choix .btn-geant { min-height: 46px; } }
         </style>
         <div class="premiere-ligne-choix">

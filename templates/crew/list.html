@@ -29,12 +29,12 @@
        l'équipier n'a pas de photo, pour que les lignes gardent la même hauteur. */
     .crew-thumb {
         width: 34px; height: 34px; border-radius: 50%; object-fit: cover;
-        display: block; background: #dde5ee; overflow: hidden;   /* rogne la photo zoomée */
+        display: block; background: var(--filet); overflow: hidden;   /* rogne la photo zoomée */
     }
     .crew-thumb-empty {
-        width: 34px; height: 34px; border-radius: 50%; background: #dde5ee;
+        width: 34px; height: 34px; border-radius: 50%; background: var(--filet);
         display: flex; align-items: center; justify-content: center;
-        color: #7d8fa3; font-size: 13px; font-weight: 700;
+        color: var(--discret); font-size: 13px; font-weight: 700;
     }
 </style>
 {% endblock %}

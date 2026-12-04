@@ -8,10 +8,10 @@
        bleue d'une fiche en lecture, bordée au survol, blanche pendant la saisie. */
     .champ-equipier {
         display: flex; align-items: center; gap: 4px; margin-top: 2px;
-        background: #e8f4f9; border: 1px solid transparent; border-radius: 6px;
+        background: var(--bleu-pale); border: 1px solid transparent; border-radius: 6px;
     }
-    .champ-equipier:hover { border-color: #cfe3ef; }
-    .champ-equipier:focus-within { background: #fff; border-color: var(--accent); }
+    .champ-equipier:hover { border-color: var(--filet-survol); }
+    .champ-equipier:focus-within { background: var(--card); border-color: var(--accent); }
     .champ-equipier input, .champ-equipier select {
         flex: 1; min-width: 0; width: 100%; padding: 5px 10px; height: 30px;
         background: transparent; border: 0; font: inherit;
@@ -23,21 +23,21 @@
     /* Appeler : un rond bleu avec un combiné, au bout de la case Téléphone. */
     .appeler { flex: none; display: inline-flex; align-items: center; justify-content: center;
                width: 28px; height: 28px; margin-right: 3px; border-radius: 50%;
-               background: var(--accent); color: #fff; text-decoration: none; }
+               background: var(--accent); color: var(--sur-couleur); text-decoration: none; }
     .appeler svg { width: 16px; height: 16px; }
     .appeler:hover { filter: brightness(1.1); }
     /* Le nom en capitales, comme sur les pièces d'identité ; stocké tel quel. */
     .champ-equipier input.nom { text-transform: uppercase; }
-    .champ-lecture { background: #f1f5f8; border-radius: 6px; padding: 5px 10px; margin-top: 2px; color: #445; }
+    .champ-lecture { background: var(--champ-lecture); border-radius: 6px; padding: 5px 10px; margin-top: 2px; color: var(--texte-moyen); }
     /* La photo se change d'un clic dessus. */
     .photo-equipier { position: relative; display: block; cursor: pointer; border-radius: 8px; }
     .photo-equipier .changer {
         position: absolute; left: 0; right: 0; bottom: 0; padding: 4px; font-size: 12px;
-        text-align: center; color: #fff; background: rgba(15, 58, 74, .65);
+        text-align: center; color: var(--sur-couleur); background: rgba(15, 58, 74, .65);
         border-radius: 0 0 8px 8px; opacity: 0; transition: opacity .15s;
     }
     .photo-equipier:hover .changer { opacity: 1; }
-    .photo-retirer { background: none; border: 0; padding: 0; cursor: pointer; font-size: 12px; color: #991b1b; }
+    .photo-retirer { background: none; border: 0; padding: 0; cursor: pointer; font-size: 12px; color: var(--rouge-texte); }
     .photo-retirer:hover { text-decoration: underline; }
     /* « Effacer » à gauche, « Recadrer » à droite, sous la photo. */
     .photo-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 2px; }
@@ -61,17 +61,17 @@
     .acces-form select { height: 32px; padding-top: 0; padding-bottom: 0; line-height: normal; }
     .acces-compte { display: grid; gap: 6px; }
     .acces-badge { text-align: center; font-weight: 700; border-radius: 12px; padding: 4px 8px; font-size: 13px; }
-    .rang-amiral { background: #0f3a4a; color: #fff; }
-    .rang-capitaine { background: #2980b9; color: #fff; }
-    .rang-matelot { background: #5bc8e0; color: #0f3a4a; }
-    .rang-mousse { background: #e8eef3; color: #556; }
+    .rang-amiral { background: var(--encre); color: var(--sur-couleur); }
+    .rang-capitaine { background: #2980b9; color: var(--sur-couleur); }
+    .rang-matelot { background: var(--bandeau); color: var(--encre); }
+    .rang-mousse { background: var(--gris-photo); color: var(--texte-moyen); }
     .acces-reset, .acces-premier { font-size: 13px; }
     .acces-reset summary, .acces-premier summary { cursor: pointer; color: var(--accent); }
     .acces-reset form, .acces-premier form { display: grid; gap: 6px; margin-top: 6px; }
     .acces-premier summary { font-weight: 700; }
     .acces-msg { border-radius: 6px; padding: 6px 8px; font-size: 12px; }
-    .acces-msg.erreur { background: #fee2e2; color: #991b1b; }
-    .acces-msg.info { background: #e0f2fe; color: #075985; }
+    .acces-msg.erreur { background: var(--rouge-fond); color: var(--rouge-texte); }
+    .acces-msg.info { background: var(--bleu-info-fond); color: var(--bleu-info); }
     /* Fiche serrée pour un écran d'iPad (880 × ~550 points) : précédent /
        suivant dans la barre, groupes de champs sans titre (les libellés
        suffisent) séparés d'un filet, identité sur une rangée, police des
@@ -87,15 +87,15 @@
        voisins et la date centrée : sans l'apparence native, il se plie aux
        28 px, la date à gauche. */
     .groupes-equipier .champ-equipier input[type=date] { -webkit-appearance: none; appearance: none; line-height: 22px; }
-    .groupes-equipier .champ-equipier input[type=date]::-webkit-date-and-time-value { margin: 0; text-align: left; color: #222; }
+    .groupes-equipier .champ-equipier input[type=date]::-webkit-date-and-time-value { margin: 0; text-align: left; color: var(--texte-corps); }
     .embarquements .data-table th, .embarquements .data-table td { padding-top: 4px; padding-bottom: 4px; }
 
     /* Même gabarit que « Supprimer cette fiche », juste dessous. */
     .nouvelle-adresse { display: flex; align-items: center; justify-content: center; width: 100%; height: 32px;
                         margin-top: 14px; border-radius: 8px; font-size: 14px; box-sizing: border-box; }
     /* Le bleu d'accent des grands boutons (« Nouvelle croisière »), 03/12/2026. */
-    .nouvelle-adresse { background: var(--accent); color: #fff; }
-    .nouvelle-adresse:hover { background: var(--accent); color: #fff; filter: brightness(1.08); }
+    .nouvelle-adresse { background: var(--accent); color: var(--sur-couleur); }
+    .nouvelle-adresse:hover { background: var(--accent); color: var(--sur-couleur); filter: brightness(1.08); }
     .nouvelle-adresse + .supprimer-fiche { margin-top: 8px; }
     .supprimer-fiche { margin: 14px 0 0; }
     .supprimer-fiche .btn { width: 100%; height: 32px; border-radius: 8px; font-size: 14px;
@@ -142,7 +142,7 @@
            cellule vue seulement ici) ; un › à droite, la ligne étant un lien. */
         .embarquements tbody tr { display: grid; grid-template-columns: 1fr auto auto; column-gap: 10px; row-gap: 3px;
                                   grid-template-areas: "nom role chev" "resume resume chev";
-                                  border-bottom: 1px solid #eef3f7; padding: 10px 2px; }
+                                  border-bottom: 1px solid var(--filet-pale); padding: 10px 2px; }
         .embarquements tbody tr:last-child { border-bottom: 0; }
         .embarquements tbody tr::after { content: "›"; grid-area: chev; align-self: center;
                                          color: var(--muted); font-size: 22px; line-height: 1; }
@@ -167,7 +167,7 @@
    grandissent pas la barre, qui garde la hauteur des autres. « Supprimer
    cette fiche » est en bas de la page. #}
 <div class="section-bar" style="margin-bottom:12px">
-    <a href="/crew" class="btn barre-retour" style="min-width:160px;text-align:center;margin:-10px 0;background:#5bc8e0;color:#fff;box-shadow:0 0 0 1px #fff">← <span class="btn-lib">Liste des équipier·ères</span></a>
+    <a href="/crew" class="btn barre-retour" style="min-width:160px;text-align:center;margin:-10px 0;background:var(--bandeau);color:var(--sur-couleur);box-shadow:0 0 0 1px #fff">← <span class="btn-lib">Liste des équipier·ères</span></a>
     {# Précédent et suivant de part et d'autre du nom, dans la barre : une
        rangée de boutons de moins, pour que la fiche tienne sur un écran
        d'iPad. Aux extrémités de la liste, la flèche reste en place, estompée. #}
@@ -200,7 +200,7 @@
                      style="width:130px;height:130px;display:block;{{ member.photo_crop | cadrage_equipier }}">
                 <span class="consigne">Glisser pour cadrer</span>
                 {% else %}
-                <div style="width:130px;height:130px;border-radius:8px;background:#dde5ee;display:flex;align-items:center;justify-content:center;color:#7d8fa3;font-size:44px;font-weight:700">
+                <div style="width:130px;height:130px;border-radius:8px;background:var(--filet);display:flex;align-items:center;justify-content:center;color:var(--discret);font-size:44px;font-weight:700">
                     {{ (member.first_name or member.last_name or '?')[0] | upper }}
                 </div>
                 {% endif %}
@@ -476,7 +476,7 @@
                 </td>
                 <td>
                     {% if c.role == 'skipper' %}
-                    <span style="background:var(--accent);color:#fff;border-radius:10px;padding:1px 9px;font-size:11px;font-weight:700">Skipper</span>
+                    <span style="background:var(--accent);color:var(--sur-couleur);border-radius:10px;padding:1px 9px;font-size:11px;font-weight:700">Skipper</span>
                     {% else %}
                     <span class="meta">{{ member.gender | equipier | capitalize }}</span>
                     {% endif %}

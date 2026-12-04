@@ -26,23 +26,23 @@
     <div class="todo-row">
     <div class="card todo-card" onclick="rowLink(event, '/ship/todo/{{ item.id }}/edit')"
          style="display:flex;align-items:flex-start;gap:12px;padding:12px 14px;
-        {{ 'border-left:4px solid #dc2626' if item.urgent else 'border-left:4px solid #dde5ee' }}">
+        {{ 'border-left:4px solid var(--rouge)' if item.urgent else 'border-left:4px solid var(--filet)' }}">
         <form method="POST" action="/ship/todo/{{ item.id }}/done" class="todo-coche-form">
             <button type="submit" class="todo-coche" title="Marquer comme terminée" aria-label="Marquer comme terminée"></button>
         </form>
         <div style="flex:1;min-width:0">
             <div style="font-weight:600;font-size:15px;margin-bottom:2px">
-                {% if item.urgent %}<span style="color:#dc2626;font-size:12px;font-weight:700;margin-right:6px">URGENT</span>{% endif %}
+                {% if item.urgent %}<span style="color:var(--rouge);font-size:12px;font-weight:700;margin-right:6px">URGENT</span>{% endif %}
                 {{ item.title or item.task }}
             </div>
             {% if item.title and item.task %}
-            <div style="font-size:13px;color:#555;margin-bottom:4px;white-space:pre-wrap">{{ item.task }}</div>
+            <div style="font-size:13px;color:var(--texte-moyen);margin-bottom:4px;white-space:pre-wrap">{{ item.task }}</div>
             {% endif %}
             {% if item.photo_path and fichier_visible(request, item.photo_path) %}
             <div style="margin:6px 0">
                 <img src="{{ item.photo_path }}" alt="" class="photo-zoom"
                      onclick="agrandirPhoto(event, this)" title="Agrandir"
-                     style="max-height:120px;border-radius:6px;border:1px solid #dde5ee">
+                     style="max-height:120px;border-radius:6px;border:1px solid var(--filet)">
             </div>
             {% elif item.photo_path %}
             <div class="meta" style="margin:6px 0" title="Photo réservée aux équipiers connectés">🔒 Photo — connectez-vous pour la voir</div>
@@ -124,7 +124,7 @@
    cadre blanc, laquelle dépend du contenu de la tâche (description, photo). */
 .todo-row { display: flex; align-items: stretch; gap: 10px; }
 .todo-card { flex: 1; min-width: 0; cursor: pointer; }
-.todo-card:hover { background: #f7fbfd; }
+.todo-card:hover { background: var(--fond-survol); }
 /* Case à cocher ronde, à gauche de la tâche, comme dans Rappels (choix de
    l'utilisateur, 26/11/2026 — un bouton « ✓ Fait » ne disait pas si la tâche
    était faite ou à marquer faite). Vide : à faire, la toucher la termine
@@ -133,10 +133,10 @@
    marges négatives l'empêchant d'élargir la fiche. */
 .todo-coche-form { display: flex; margin: -9px -6px -9px -9px; }
 .todo-coche { width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer;
-              display: flex; align-items: center; justify-content: center; flex: none; color: #fff; position: relative; }
-.todo-coche::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; border: 2px solid #9aa8b6;
+              display: flex; align-items: center; justify-content: center; flex: none; color: var(--sur-couleur); position: relative; }
+.todo-coche::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; border: 2px solid var(--discret-clair);
                      transition: border-color .12s, background .12s; }
-.todo-coche:hover::after { border-color: #16a34a; background: #f0fdf4; }
+.todo-coche:hover::after { border-color: #16a34a; background: var(--vert-fond-pale); }
 .todo-coche.cochee::after { border-color: #16a34a; background: #16a34a; }
 .todo-coche svg { position: relative; z-index: 1; width: 16px; height: 16px; }
 /* Supprimer : un petit ✕ rose pâle, rond, comme dans les Comptes et les
@@ -144,7 +144,7 @@
 .todo-actions { display: flex; align-items: center; flex-shrink: 0; }
 .todo-actions form { display: flex; margin: 0; }
 .todo-actions .todo-suppr { width: 30px; height: 30px; min-width: 0; padding: 0; border-radius: 50%; font-size: 12px;
-                            background: #fee2e2; color: #991b1b; display: flex; align-items: center; justify-content: center; }
+                            background: var(--rouge-fond); color: var(--rouge-texte); display: flex; align-items: center; justify-content: center; }
 
 details summary::-webkit-details-marker { display: none; }
 details[open] summary span:first-child { transform: rotate(90deg); display:inline-block; }

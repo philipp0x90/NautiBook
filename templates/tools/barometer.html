@@ -15,28 +15,28 @@
 
     /* Maintenant : la pression en grand, la tendance, l'eau. */
     .baro-maintenant { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 36px; }
-    .baro-chiffre { font-size: 40px; font-weight: 700; line-height: 1; color: #1f2937; font-variant-numeric: tabular-nums; }
+    .baro-chiffre { font-size: 40px; font-weight: 700; line-height: 1; color: var(--texte-ardoise); font-variant-numeric: tabular-nums; }
     .baro-chiffre small { font-size: 18px; font-weight: 600; color: var(--muted); margin-left: 4px; }
     .baro-libelle { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-    .baro-tendance { font-size: 16px; font-weight: 600; color: #1f2937; }
+    .baro-tendance { font-size: 16px; font-weight: 600; color: var(--texte-ardoise); }
     .baro-tendance .fleche { font-size: 20px; }
-    .baro-alerte { margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: #fee2e2; color: #991b1b;
+    .baro-alerte { margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: var(--rouge-fond); color: var(--rouge-texte);
                    font-weight: 600; display: flex; gap: 8px; align-items: center; }
     /* « ? » du mode d'emploi, dans la barre (copié de la page Gasoil). */
     .aide-rond { display: inline-flex; align-items: center; justify-content: center;
                  width: 24px; height: 24px; margin: -10px 0; border: 2px solid #fff; border-radius: 50%;
-                 color: #fff; font-size: 15px; font-weight: 700; line-height: 1; text-decoration: none; }
+                 color: var(--sur-couleur); font-size: 15px; font-weight: 700; line-height: 1; text-decoration: none; }
     .aide-rond:hover { background: rgba(255,255,255,.2); }
     /* Mêmes teintes que le bandeau d'alerte en haut des pages (_alerte_baro.html). */
     .baro-alerte.hausse { background: #fef3c7; color: #78350f; }
-    .baro-alerte.chute2 { color: #fff; background: repeating-linear-gradient(135deg, #991b1b 0 14px, #8a1717 14px 28px); }
+    .baro-alerte.chute2 { color: var(--sur-couleur); background: repeating-linear-gradient(135deg, var(--rouge-texte) 0 14px, #8a1717 14px 28px); }
     .baro-meta { margin-top: 10px; }
 
     /* Choix de la période : trois boutons collés. */
-    .baro-periodes { display: inline-flex; border: 1px solid #cfe3ef; border-radius: 8px; overflow: hidden; }
-    .baro-periodes a { padding: 6px 14px; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; background: #fff; }
-    .baro-periodes a + a { border-left: 1px solid #cfe3ef; }
-    .baro-periodes a.actif { background: var(--accent); color: #fff; }
+    .baro-periodes { display: inline-flex; border: 1px solid var(--filet-survol); border-radius: 8px; overflow: hidden; }
+    .baro-periodes a { padding: 6px 14px; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; background: var(--card); }
+    .baro-periodes a + a { border-left: 1px solid var(--filet-survol); }
+    .baro-periodes a.actif { background: var(--accent); color: var(--sur-couleur); }
     .baro-entete { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
     .baro-entete h4 { margin: 0; }
     .baro-entete select { height: 34px; padding: 0 8px; font-size: 14px; max-width: 100%; }
@@ -45,14 +45,14 @@
     /* Une courbe : le SVG à la largeur de la carte, l'infobulle par-dessus. */
     .courbe { position: relative; margin-top: 4px; touch-action: pan-y; }
     .courbe + .courbe-titre { margin-top: 18px; }
-    .courbe-titre { font-size: 14px; font-weight: 700; color: #1f2937; margin-bottom: 2px; }
+    .courbe-titre { font-size: 14px; font-weight: 700; color: var(--texte-ardoise); margin-bottom: 2px; }
     .courbe svg { display: block; width: 100%; overflow: visible; }
-    .courbe .grille line { stroke: #e5ebf1; stroke-width: 1; }
+    .courbe .grille line { stroke: var(--filet-clair); stroke-width: 1; }
     .courbe .axe text { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
     .courbe .trait { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-    .courbe .point { stroke: #fff; stroke-width: 2; }
-    .courbe .viseur { stroke: #9aa8b6; stroke-width: 1; }
-    .courbe .bulle { position: absolute; top: 0; pointer-events: none; background: #1f2937; color: #fff;
+    .courbe .point { stroke: var(--card); stroke-width: 2; }
+    .courbe .viseur { stroke: var(--discret-clair); stroke-width: 1; }
+    .courbe .bulle { position: absolute; top: 0; pointer-events: none; background: var(--texte-ardoise); color: var(--card);
                      font-size: 12px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; transform: translateX(-50%); }
     .courbe .bulle b { font-size: 13px; }
     .courbe-vide { padding: 18px 0; text-align: center; color: var(--muted); font-size: 14px; }
@@ -247,7 +247,7 @@
                 el('text', { x: g - 6, y: Y(v) + 4, 'text-anchor': 'end' }, axe).textContent = nombre(v, dec);
             }
             for (const gr of graduationsTemps(debut, fin, L - g - d)) {
-                el('line', { x1: X(gr.t), x2: X(gr.t), y1: h, y2: H - b, style: gr.fort ? 'stroke:#cfd8e2' : '' }, grille);
+                el('line', { x1: X(gr.t), x2: X(gr.t), y1: h, y2: H - b, style: gr.fort ? 'stroke:var(--filet)' : '' }, grille);
                 el('text', { x: X(gr.t), y: H - 6, 'text-anchor': 'middle', style: gr.fort ? 'font-weight:600' : '' }, axe).textContent = gr.texte;
             }
             // Le trait, interrompu là où les relevés manquent.
