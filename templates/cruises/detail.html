@@ -29,7 +29,7 @@
        c'est une case de saisie, et base.html force toutes les cases à 16 px
        sur un écran tactile étroit (contre le zoom de Safari, qui ne joue que
        sous 16 px) — sur un vrai iPhone, le nom retombait à 16. */
-    @media (max-width: 600px) { .cruise-header .cruise-name { font-size: 22px !important; } }
+    @media (max-width: 600px) { .cruise-header .cruise-name { font-size: 22px !important; padding: 0 4px; } }
     /* flex : sans lui, le bouton « Journal PDF » se posait sur la ligne de
        base du texte et descendait de 2 px dans la barre (03/12/2026). */
     .cruise-num { justify-self: end; display: flex; align-items: center; }

@@ -596,33 +596,47 @@
            celle de la page route). */
         /* Fiche précédente / suivante : ‹ › de part et d'autre d'un nom.
            .fiche-nav dans une barre bleue (flèches blanches) ; .fleches-bleues
-           ailleurs, les flèches en bleu, à la taille du nom qu'elles encadrent.
+           ailleurs, les flèches en bleu sur un rond bleu pâle.
            Aux extrémités, la flèche reste en place, estompée (.eteint).
            Les flèches sont dessinées (deux bords d'un carré tourné) et non
            écrites : le caractère « ‹ » n'est pas assis à la même hauteur dans
            la police de Safari et dans celle de Chrome, et ne se centrait sur
            le nom que dans l'un des deux. Le texte reste dans la page, caché,
            pour la lecture d'écran. Première flèche ‹, dernière › (:last-child). */
-        .fiche-nav { display: flex; align-items: center; justify-content: center; gap: 14px; }
-        .fleches-bleues { display: inline-flex; align-items: center; justify-content: center; gap: 12px; }
-        .fiche-nav > a, .fiche-nav > .eteint { color: var(--sur-couleur); font-size: 26px; }
-        .fleches-bleues > a, .fleches-bleues > .eteint { color: var(--accent); }
+        /* Les flèches sont des boutons ronds (04/12/2026, trop petites à
+           attraper sur la tablette) : un cercle de 40 px, et une zone tactile
+           de 44 px (la taille minimale d'Apple pour un doigt) grâce à une
+           bordure transparente de 2 px que le fond ne couvre pas
+           (background-clip). Marges négatives : la barre ne grandit pas. */
+        .fiche-nav { display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .fleches-bleues { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+        .fiche-nav > a, .fiche-nav > .eteint { color: var(--sur-couleur); background-color: rgba(255,255,255,.22); }
+        .fleches-bleues > a, .fleches-bleues > .eteint { color: var(--accent); background-color: var(--bleu-pale); }
         .fiche-nav > a, .fiche-nav > .eteint, .fleches-bleues > a, .fleches-bleues > .eteint {
-            position: relative; display: inline-block; flex: 0 0 auto; width: .7em; height: 1em;
-            overflow: hidden; text-indent: -9999px; text-decoration: none;
+            position: relative; display: inline-block; flex: 0 0 auto; box-sizing: border-box;
+            width: 44px; height: 44px; margin: -8px 0; border: 2px solid transparent; border-radius: 50%;
+            background-clip: padding-box; overflow: hidden; text-indent: -9999px; text-decoration: none;
+            -webkit-tap-highlight-color: transparent; transition: background-color .12s;
         }
         .fiche-nav > :is(a, .eteint)::before, .fleches-bleues > :is(a, .eteint)::before {
-            content: ""; position: absolute; left: 50%; top: 50%; width: .38em; height: .38em;
-            border-left: .11em solid currentColor; border-bottom: .11em solid currentColor;
+            content: ""; position: absolute; left: 50%; top: 50%; width: 11px; height: 11px;
+            border-left: 3px solid currentColor; border-bottom: 3px solid currentColor;
             transform: translate(-30%, -50%) rotate(45deg);
         }
         .fiche-nav > :is(a, .eteint):last-child::before, .fleches-bleues > :is(a, .eteint):last-child::before {
             transform: translate(-70%, -50%) rotate(-135deg);
         }
-        /* En bleu, à la taille du nom : un trait plus épais, comme le gras. */
-        .fleches-bleues > :is(a, .eteint)::before { width: .42em; height: .42em; border-width: 0 0 .16em .16em; }
-        .fiche-nav > .eteint, .fleches-bleues > .eteint { opacity: .3; }
-        .fiche-nav > a:hover, .fleches-bleues > a:hover { opacity: .7; }
+        .fiche-nav > .eteint, .fleches-bleues > .eteint { opacity: .35; }
+        .fiche-nav > a:hover { background-color: rgba(255,255,255,.34); }
+        .fiche-nav > a:active { background-color: rgba(255,255,255,.48); }
+        .fleches-bleues > a:hover { background-color: var(--bleu-pale-fort); }
+        .fleches-bleues > a:active { background-color: var(--filet-survol); }
+        /* Téléphone : un peu plus petits et plus serrés (cercle de 36, zone de 40),
+           pour laisser au nom sa largeur. */
+        @media (max-width: 600px) {
+            .fiche-nav { gap: 4px; }
+            .fiche-nav > a, .fiche-nav > .eteint, .fleches-bleues > a, .fleches-bleues > .eteint { width: 40px; height: 40px; margin: -6px 0; }
+        }
         .trombone { display: inline-block; margin-left: 4px; line-height: 0; vertical-align: -4px; }
         .trombone svg { width: 19px; height: 19px; }
         .trombone:hover svg { filter: brightness(.9); }
