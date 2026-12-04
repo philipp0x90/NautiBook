@@ -63,7 +63,7 @@
         .valeur input[type=date]::-webkit-date-and-time-value { text-align: right; }
     }
     /* Échéances : même règle que les documents. */
-    .valeur.bientot input { color: #b45309; }
+    .valeur.bientot input { color: var(--orange-alerte); }
     .valeur.expire input { color: var(--rouge-fonce); }
     .echeance { font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 8px; color: var(--sur-couleur); margin-left: 6px; white-space: nowrap; }
     .echeance.bientot { background: #d97706; }
@@ -94,7 +94,7 @@
     .photo-navire label:hover .changer { opacity: 1; }
     .photo-navire .vide {
         display: flex; align-items: center; justify-content: center; gap: 10px; height: 110px;
-        border: 2px dashed #d5e0ea; border-radius: 8px; color: var(--muted); font-weight: 600; font-size: 14px;
+        border: 2px dashed var(--filet); border-radius: 8px; color: var(--muted); font-weight: 600; font-size: 14px;
     }
     .photo-navire .vide svg { width: 26px; height: 26px; }
     .photo-navire.depot-survol label { outline: 3px solid var(--accent); }

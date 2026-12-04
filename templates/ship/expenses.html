@@ -52,7 +52,7 @@
     /* Zone de toucher agrandie par la marge intérieure : sur iPad, un
        triangle de 11 px seul serait difficile à viser. */
     .tri a {
-        color: #c3ceda; text-decoration: none;   /* titres légers : gris clair, le choisi en bleu */
+        color: var(--texte-pale); text-decoration: none;   /* titres légers : gris clair, le choisi en bleu */
         font-size: 11px; padding: 1px 4px;
     }
     .tri a:hover { color: var(--accent); }
@@ -77,7 +77,7 @@
     /* Mac, iPad : le total presque au ras du bas de l'écran — la marge du bas
        de page (.wrap, 20 px) ramenée à 6 px sur cette page. */
     @media (min-width: 601px) { .wrap { padding-bottom: 6px; } }
-    .comptes-import { margin: -10px 0; background: var(--bandeau); color: var(--sur-couleur); box-shadow: 0 0 0 1px #fff; white-space: nowrap; }
+    .comptes-import { margin: -10px 0; background: var(--bandeau); color: var(--sur-couleur); box-shadow:0 0 0 1px var(--sur-couleur); white-space: nowrap; }
 
     /* Téléphone : les huit colonnes ne tiennent pas. Chaque dépense devient
        une petite fiche — date et montant en tête, l'objet (et son trombone),

@@ -23,7 +23,7 @@
         text-overflow: ellipsis;
     }
     .valeur input:focus, .valeur select:focus { outline: none; background: transparent; }
-    .valeur input::placeholder { color: #b8c4d0; font-weight: 400; }
+    .valeur input::placeholder { color: var(--texte-pale); font-weight: 400; }
     /* Raccourci à côté du libellé : appeler, écrire, ouvrir le site. Le clic
        dans la valeur, lui, sert à la modifier. */
     .raccourci { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
@@ -57,7 +57,7 @@
     }
     .notes-apercu:hover { border-color: var(--filet-survol); background: var(--fond-ligne); }
     .notes-apercu a { color: var(--accent); }
-    .notes-apercu.vide { color: #b8c4d0; }
+    .notes-apercu.vide { color: var(--texte-pale); }
     .notes-apercu[hidden], .contact-notes[hidden] { display: none !important; }
     .contact-notes {
         display: block; width: 100%; min-height: 24px; padding: 2px 8px; color: var(--texte-gris); font: inherit; font-size: 14px;
@@ -66,7 +66,7 @@
     }
     .contact-notes:hover { border-color: var(--filet-survol); background: var(--fond-ligne); }
     .contact-notes:focus { border-color: var(--accent); background: var(--card); outline: none; }
-    .contact-notes::placeholder { color: #b8c4d0; }
+    .contact-notes::placeholder { color: var(--texte-pale); }
     .achats-titre { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 8px 0 6px; }
     .achats-titre span { font-size: 12px; color: var(--muted); }
     /* Les trois boutons de la fiche, au dessin du bouton « Nouvelle dépense »
@@ -190,7 +190,7 @@
 <div class="section-bar section-bar-collee">
     {% if peut(request, 'comptes.voir') %}
     <a href="/ship/expenses{{ '?ligne=/ship/expenses/' ~ purchases[-1].id if purchases }}" class="btn barre-retour"
-       style="min-width:160px;text-align:center;margin:-10px 0;background:var(--bandeau);color:var(--sur-couleur);box-shadow:0 0 0 1px #fff"
+       style="min-width:160px;text-align:center;margin:-10px 0;background:var(--bandeau);color:var(--sur-couleur);box-shadow:0 0 0 1px var(--sur-couleur)"
        title="{{ 'Ouvrir les comptes sur la dernière dépense chez ce fournisseur' if purchases else 'Ouvrir les comptes' }}">← <span class="btn-lib">Comptes</span></a>
     {% else %}
     <span class="btn barre-retour" style="min-width:160px;margin:-10px 0;visibility:hidden" aria-hidden="true">← <span class="btn-lib">Comptes</span></span>

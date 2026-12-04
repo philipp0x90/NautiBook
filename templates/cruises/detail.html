@@ -37,7 +37,7 @@
        barres de titre (« ⇪ Importer » des Contacts). Téléphone : l'imprimante
        seule, comme eux (base.html, .section-bar .btn-lib). */
     .cruise-pdf { display: inline-flex; align-items: center; gap: 8px; margin: -10px 0;
-                  background: var(--bandeau); color: var(--sur-couleur); box-shadow: 0 0 0 1px #fff; }
+                  background: var(--bandeau); color: var(--sur-couleur); box-shadow:0 0 0 1px var(--sur-couleur); }
     .cruise-pdf:hover { background: var(--bandeau-survol); color: var(--sur-couleur); }
     @media (max-width: 600px) {
         .cruise-pdf { width: 44px; height: 32px; padding: 0; justify-content: center; margin: 0; }
@@ -172,7 +172,7 @@
        droite du texte, et « Effacer » loin de lui. */
     .equipage-ligne .date-edit { max-width: 140px; }
     .effacer-date { display: none; flex: none; height: 26px; padding: 0 10px; border-radius: 13px; cursor: pointer;
-                    background: var(--card); color: var(--rouge-texte); border: 1px solid #f0a8a8; font-size: 12px; }
+                    background: var(--card); color: var(--rouge-texte); border: 1px solid var(--rouge-filet); font-size: 12px; }
     .effacer-date:hover { background: var(--rouge-fond); }
     .date-cellule.edition .effacer-date { display: inline-block; }
     /* « Nommer skipper » au trait : il ne doit pas se confondre avec le badge. */
@@ -181,7 +181,7 @@
     .btn-nommer:hover { background: var(--accent); color: var(--sur-couleur); }
     /* « Débarquer » (28/11/2026, à la place du ✕) : au trait rouge, de la
        forme de « Nommer skipper ». */
-    .btn-debarquer { background: var(--card); color: var(--rouge-texte); border: 1px solid #f0a8a8; border-radius: 8px;
+    .btn-debarquer { background: var(--card); color: var(--rouge-texte); border: 1px solid var(--rouge-filet); border-radius: 8px;
                      padding: 2px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
     .btn-debarquer:hover { background: var(--rouge-fond); }
 
@@ -204,7 +204,7 @@
     /* L'encadré déborde de sa marge intérieure (12 px + le trait) de chaque
        côté : sa grille démarre ainsi au même bord que celle des lignes, et ses
        colonnes tombent exactement sous les leurs. */
-    .equipage-ajout { margin: 14px -13px 0; background: var(--fond-encart); border: 1px dashed #d5e0ea; border-radius: 8px; padding: 10px 12px; }
+    .equipage-ajout { margin: 14px -13px 0; background: var(--fond-encart); border: 1px dashed var(--filet); border-radius: 8px; padding: 10px 12px; }
     .equipage-ajout-titre { font-size: 12px; font-weight: 700; color: var(--muted); }   /* comme les étiquettes des dates, pour s'aligner sur elles */
     /* Étiquettes décalées comme le texte des cases (trait 1 px + 10 px), pour
        qu'en-têtes, étiquettes et dates commencent tous au même aplomb. */

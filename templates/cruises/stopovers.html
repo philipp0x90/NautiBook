@@ -38,7 +38,7 @@
        à droite du titre, zone de toucher agrandie pour l'iPad. */
     .tri-titre { display: inline-flex; align-items: center; gap: 6px; }
     .tri { display: inline-flex; flex-direction: column; line-height: 1; }
-    .tri a { color: #c3ceda; text-decoration: none; font-size: 11px; padding: 1px 4px; }
+    .tri a { color: var(--texte-pale); text-decoration: none; font-size: 11px; padding: 1px 4px; }
     .tri a:hover { color: var(--accent); }
     .tri a.actif { color: var(--accent-dark); }
     /* Téléphone (29/11/2026) : le tableau devient une suite de fiches. La
@@ -60,7 +60,7 @@
         /* Escale */
         .escales tbody tr:not(.croisiere) { display: grid; grid-template-columns: minmax(0, 1fr) auto 34px;
             grid-template-areas: "lieu total x" "lieu type x" "dates dates x"; column-gap: 10px; row-gap: 4px;
-            padding: 10px 4px; border-bottom: 1px solid #e3ebf2; }
+            padding: 10px 4px; border-bottom: 1px solid var(--filet-clair); }
         .escales tbody tr:not(.croisiere) td { display: block; padding: 0 !important; border: 0 !important;
                                                background: none !important; text-align: left !important; }
         .escales tbody tr:not(.croisiere) td:nth-child(1) { grid-area: lieu; }

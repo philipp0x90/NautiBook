@@ -153,7 +153,7 @@
     }
     /* Ligne de saisie d'un nouveau plein : cases visibles d'emblée. */
     .pleins tr.nouveau td { background: var(--fond-encart); border-bottom: 2px solid var(--filet); }
-    .pleins tr.nouveau input { border-color: #d5e0ea; background: var(--card); }
+    .pleins tr.nouveau input { border-color: var(--filet); background: var(--card); }
     /* Enregistrer / Annuler : à la taille du doigt et espacés — sur l'iPad,
        la taille d'un bouton de tableau était trop petite et trop serrée. */
     .pleins tr.nouveau .btn { min-height: 40px; padding: 0 22px; font-size: 15px; margin: 8px 0; }
@@ -165,7 +165,7 @@
     /* « ? » du mode d'emploi, dans la barre : blanc, cerclé de blanc. Marges
        négatives : il ne grandit pas la barre. */
     .aide-rond { display: inline-flex; align-items: center; justify-content: center;
-                 width: 24px; height: 24px; margin: -10px 0; border: 2px solid #fff; border-radius: 50%;
+                 width: 24px; height: 24px; margin: -10px 0; border: 2px solid var(--sur-couleur); border-radius: 50%;
                  color: var(--sur-couleur); font-size: 15px; font-weight: 700; line-height: 1; text-decoration: none; }
     .aide-rond:hover { background: rgba(255,255,255,.2); }
     /* Réservoir : jauge, trois chiffres, puis le détail du calcul. */
@@ -198,7 +198,7 @@
     .reservoir-detail dt:nth-last-of-type(1), .reservoir-detail dd:last-child { border-bottom: 0; }
     .reservoir-detail .source { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
     .reservoir-detail a { display: block; font-weight: 400; color: var(--accent); }
-    .reservoir-alerte { background: var(--orange-fond); border: 1px solid #fdba74; color: #7c2d12; border-radius: 8px;
+    .reservoir-alerte { background: var(--orange-fond); border: 1px solid var(--orange-filet); color: var(--orange-texte); border-radius: 8px;
                         padding: 10px 14px; margin: 4px 0 12px; font-size: 14px; line-height: 1.5; }
     .reservoir-alerte strong { display: block; margin-bottom: 2px; }
     .reservoir-alerte a { color: inherit; }

@@ -11,7 +11,7 @@
     .gpx-ok { background: var(--vert-fond); color: var(--vert-texte); border-radius: 8px; padding: 10px 14px; }
     .gpx-traces select { width: 100%; }
     .gpx-traces .doublon td { color: var(--muted); }
-    .gpx-traces .remplace { font-size: 12px; color: #b45309; margin-top: 2px; }
+    .gpx-traces .remplace { font-size: 12px; color: var(--orange-alerte); margin-top: 2px; }
     /* Écran d'attente : le serveur lit (ou écrit) les traces, ce qui prend
        du temps sur le Pi avec de gros fichiers Navionics. */
     .gpx-attente { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
@@ -23,7 +23,7 @@
     .gpx-attente .detail { font-size: 13px; color: var(--muted); }
     .gpx-attente .chrono { font-size: 13px; color: var(--muted); margin-top: 8px; font-variant-numeric: tabular-nums; }
     .gpx-roue { width: 40px; height: 40px; margin: 0 auto; border-radius: 50%;
-                border: 4px solid #d6eef6; border-top-color: var(--accent); animation: gpx-tourne 1s linear infinite; }
+                border: 4px solid var(--filet); border-top-color: var(--accent); animation: gpx-tourne 1s linear infinite; }
     @keyframes gpx-tourne { to { transform: rotate(360deg); } }
 </style>
 {% endblock %}

@@ -43,7 +43,7 @@
         position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%;
         border: 0; background: rgba(0,0,0,.6); color: var(--sur-couleur); font-size: 13px; line-height: 22px; padding: 0; cursor: pointer;
     }
-    .apercu .geo { position: absolute; left: 4px; bottom: 3px; font-size: 12px; text-shadow: 0 0 3px #fff; }
+    .apercu .geo { position: absolute; left: 4px; bottom: 3px; font-size: 12px; text-shadow: 0 0 3px var(--card); }
     /* Numéro de la photo, celui de sa marque « [photo N] » : toucher la
        vignette la place dans le texte, au curseur. Bleu une fois placée. */
     .apercu[data-numero] img { cursor: copy; }
@@ -57,7 +57,7 @@
        que l'image réduite la remplace. */
     .apercu.attente::after {
         content: ""; position: absolute; inset: 0; margin: auto; width: 26px; height: 26px;
-        border: 3px solid #cfdbe6; border-top-color: var(--accent); border-radius: 50%;
+        border: 3px solid var(--filet); border-top-color: var(--accent); border-radius: 50%;
         animation: tourne .8s linear infinite;
     }
     @keyframes tourne { to { transform: rotate(360deg); } }
@@ -137,7 +137,7 @@
     .commentaire.nouveau .bulle { animation: nouveau 6s ease-out; }
     @keyframes nouveau { 0%, 40% { background: var(--surligne-fort); } 100% { background: var(--bulle); } }
     /* Commentaires des équipiers, sous la publication. */
-    .commentaires { border-top: 1px solid #eef2f6; padding-top: 10px; display: grid; gap: 10px; }
+    .commentaires { border-top: 1px solid var(--filet-clair); padding-top: 10px; display: grid; gap: 10px; }
     .commentaire { display: flex; gap: 8px; align-items: flex-start; }
     .commentaire .pub-avatar { width: 28px; height: 28px; flex: 0 0 28px; font-size: 12px; }
     .commentaire .bulle { flex: 1; min-width: 0; background: var(--bulle); border-radius: 10px; padding: 6px 10px; }
@@ -148,10 +148,10 @@
                                       line-height: 1.4; padding: 4px 6px; margin-top: 2px; }
     .commentaire .corriger .meta { font-size: 11px; }
     .commentaire .outils { display: flex; flex-direction: column; align-items: center; }
-    .commentaire .outils button { border: 0; background: none; color: #b4c0cc; cursor: pointer; font-size: 13px; padding: 2px 4px; }
+    .commentaire .outils button { border: 0; background: none; color: var(--texte-pale); cursor: pointer; font-size: 13px; padding: 2px 4px; }
     .commentaire .outils button:hover { color: var(--accent); }
     .commentaire .outils form button:hover { color: var(--rouge-texte); }
-    .commentaire form button { border: 0; background: none; color: #b4c0cc; cursor: pointer; font-size: 13px; padding: 2px 4px; }
+    .commentaire form button { border: 0; background: none; color: var(--texte-pale); cursor: pointer; font-size: 13px; padding: 2px 4px; }
     .commentaire form button:hover { color: var(--rouge-texte); }
     .commenter { display: flex; gap: 8px; align-items: flex-end; }
     .commenter textarea { flex: 1; min-height: 34px; height: 34px; resize: none; font: inherit; font-size: 14px;
@@ -453,7 +453,7 @@
     {% endfor %}
     {% else %}
     <div class="vide">
-        <div style="margin-bottom:10px;color:#9fb3c4">{{ icone_carnet(72, 'icone-carnet-vide') }}</div>
+        <div style="margin-bottom:10px;color:var(--discret-clair)">{{ icone_carnet(72, 'icone-carnet-vide') }}</div>
         {% if voir_tout %}Rien encore dans le carnet de ce navire.{% else %}Rien encore dans le carnet de cette croisière.{% endif %}
     </div>
     {% endfor %}

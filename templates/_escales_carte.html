@@ -31,7 +31,7 @@ function positionEscale(id, lat, lon) {
 function marquesEscales(map, escales) {
     (escales || []).forEach(s => {
         const lignes = ['<strong>' + texteEscale(s.name) + '</strong>',
-                        '<span style="font-size:11px;color:#667">' + texteEscale(s.position) + '</span>'];
+                        '<span style="font-size:11px;color:var(--muted)">' + texteEscale(s.position) + '</span>'];
         if (s.locality) lignes.push(texteEscale(s.locality));
         if (s.arrival || s.departure) lignes.push((s.arrival || '?') + ' → ' + (s.departure || '?'));
         if (ESCALE_LIEN) {

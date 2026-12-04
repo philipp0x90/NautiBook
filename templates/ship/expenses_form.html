@@ -63,7 +63,7 @@
        ou nombre désactivé gardait son texte noir. -webkit-text-fill-color :
        sans lui, Safari ignore color sur un champ désactivé. */
     .expense-form :is(input, select, textarea):disabled:not(#solde) {
-        color: #9aa5b1; -webkit-text-fill-color: #9aa5b1; opacity: 1;
+        color: var(--discret-clair); -webkit-text-fill-color: var(--discret-clair); opacity: 1;
     }
     .expense-form .actions { display: flex; gap: 10px; margin-top: 4px; }
     /* « Comptes » et « Détail fournisseur » : deux larges barres côte à côte,
@@ -98,7 +98,7 @@
    Pas plus large que la fiche dessous (980 px + 2 × 16 de marge + 2 × 1 de
    trait = 1014) : sur un grand écran, la barre dépassait seule à droite. #}
 <div class="section-bar expense-colonne" style="max-width:1014px;box-sizing:border-box">
-    <a href="/ship/expenses" class="btn" style="min-width:160px;text-align:center;margin:-10px 0;background:var(--bandeau);color:var(--sur-couleur);box-shadow:0 0 0 1px #fff">← <span class="btn-lib">Comptes</span></a>
+    <a href="/ship/expenses" class="btn" style="min-width:160px;text-align:center;margin:-10px 0;background:var(--bandeau);color:var(--sur-couleur);box-shadow:0 0 0 1px var(--sur-couleur)">← <span class="btn-lib">Comptes</span></a>
     <div class="section-bar-title">{{ titre }}</div>
     <span class="btn" style="min-width:160px;margin:-10px 0;visibility:hidden" aria-hidden="true">← <span class="btn-lib">Comptes</span></span>
 </div>

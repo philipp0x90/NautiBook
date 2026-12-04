@@ -4,19 +4,51 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>NautiBook — Configuration initiale</title>
+    <script>
+    (function () {
+        var choix = 'auto';
+        try { choix = localStorage.getItem('nb-theme') || 'auto'; } catch (e) {}
+        var sombre = choix === 'sombre' || (choix === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = sombre ? 'sombre' : 'clair';
+    })();
+    </script>
     <style>
         :root {
             --accent: #2b79c6;
             --accent-dark: #1b5fa3;
             --muted: #6b7280;
+            --marine: #08204e;
+            --card: #fff;
+            --texte: #1a1a2e;
+            --texte-corps: #111;
+            --filet: #dde5ee;
+            --filet-clair: #e8edf3;
+            --fond-champ: #f8fafc;
+            --fond: linear-gradient(160deg, #e8f4f9 0%, #f0f4f8 60%, #dde8f5 100%);
             font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+        }
+        /* Mode sombre : même choix que les autres pages (Réglages › Apparence,
+           script plus bas), cette page n'héritant pas de base.html. */
+        html[data-theme="sombre"] {
+            color-scheme: dark;
+            --accent: #4d94dc;
+            --accent-dark: #7db4ec;
+            --muted: #96a3b1;
+            --marine: #a9c8ee;
+            --card: #17212c;
+            --texte: #e3e9ef;
+            --texte-corps: #e3e9ef;
+            --filet: #2b3946;
+            --filet-clair: #23303c;
+            --fond-champ: #1a2430;
+            --fond: linear-gradient(160deg, #13212c 0%, #0e1620 60%, #111a26 100%);
         }
         *, *::before, *::after { box-sizing: border-box; }
         html, body {
             height: 100%;
             margin: 0;
-            background: linear-gradient(160deg, #e8f4f9 0%, #f0f4f8 60%, #dde8f5 100%);
-            color: #111;
+            background: var(--fond);
+            color: var(--texte-corps);
         }
         .page {
             min-height: 100vh;
@@ -26,7 +58,7 @@
             padding: 24px;
         }
         .card {
-            background: #fff;
+            background: var(--card);
             border-radius: 20px;
             box-shadow: 0 12px 48px rgba(18,52,84,0.13);
             padding: 52px 48px 44px;
@@ -34,34 +66,28 @@
             width: 100%;
             text-align: center;
         }
-        .anchor {
-            font-size: 64px;
-            line-height: 1;
-            margin-bottom: 8px;
-        }
-        .brand {
-            font-size: 28px;
-            font-weight: 900;
-            color: var(--accent-dark);
-            letter-spacing: 5px;
-            margin-bottom: 6px;
-        }
+        /* Le logo de l'accueil (_logo.html), et sous lui le sous-titre à la
+           largeur du mot NAUTIBOOK, collé dessous comme sur l'accueil (script
+           en fin de page ; 13 px en attendant). */
+        .splash-logo { display: block; width: 200px; height: auto; margin: 0 auto; color: var(--marine); }
         .tagline {
             font-size: 13px;
             color: var(--muted);
-            letter-spacing: 2px;
+            letter-spacing: .2em;
+            margin-right: -.2em;
             text-transform: uppercase;
-            margin-bottom: 36px;
+            white-space: nowrap;
+            margin-bottom: 32px;
         }
         .divider {
             border: none;
-            border-top: 1px solid #e8edf3;
+            border-top: 1px solid var(--filet-clair);
             margin: 0 0 32px;
         }
         .setup-title {
             font-size: 18px;
             font-weight: 700;
-            color: #1a1a2e;
+            color: var(--texte);
             margin-bottom: 8px;
         }
         .setup-desc {
@@ -83,18 +109,18 @@
         input[type="url"], input[type="text"] {
             width: 100%;
             padding: 11px 14px;
-            border: 1.5px solid #dde5ee;
+            border: 1.5px solid var(--filet);
             border-radius: 10px;
             font-size: 14px;
-            background: #f8fafc;
-            color: #111;
+            background: var(--fond-champ);
+            color: var(--texte-corps);
             transition: border-color 0.15s, background 0.15s;
             margin-bottom: 24px;
         }
         input[type="url"]:focus, input[type="text"]:focus {
             outline: none;
             border-color: var(--accent);
-            background: #fff;
+            background: var(--card);
         }
         .hint {
             text-align: left;
@@ -123,17 +149,15 @@
 <body>
 <div class="page">
     <div class="card">
-        <div class="anchor">⚓</div>
-        <div class="brand">NAUTIBOOK</div>
+        {% include "_logo.html" %}
         <div class="tagline">Le livre de bord numérique</div>
         <hr class="divider">
         <div class="setup-title">Bienvenue à bord</div>
         <div class="setup-desc">
-            Avant de commencer, indiquez l'adresse de votre serveur SignalK.
-            C'est lui qui fournit les données capteurs (vent, position, vitesse…).
+            Pour commencer à utiliser NautiBook, indiquez l'adresse du serveur SignalK du bord.
         </div>
         <form method="post" action="/setup">
-            <label for="url">Adresse du serveur SignalK</label>
+            <label for="url">Adresse du serveur SignalK&nbsp;:</label>
             <input
                 type="text"
                 id="url"
@@ -143,12 +167,32 @@
                 autofocus
             >
             <p class="hint">
-                Adresse IP ou nom d'hôte, suivi du port — ex.&nbsp;: <code>nautibook.local:3000</code>. Sans port, l'app cherche sur le port 80, où un serveur SignalK n'est d'ordinaire pas.<br>
-                <span style="color: #999;">Pour tester sans capteurs&nbsp;: <code>demo.signalk.org</code></span>
+                Adresse IP ou nom d'hôte, <strong>suivi du port</strong>.<br>
+                Exemple&nbsp;: <code>nautibook.local:3000</code> ou <code>192.168.X.XXX:3000</code><br>
+                Vous pourrez toujours modifier l'adresse du serveur SignalK à la page Réglages.<br>
+                <span style="color: var(--muted);">Pour tester sans capteurs&nbsp;: <code>demo.signalk.org</code></span>
             </p>
             <button type="submit">Enregistrer et continuer →</button>
         </form>
     </div>
 </div>
+<script>
+// Le sous-titre prend la largeur de NAUTIBOOK dans le logo (x 17 → 451 sur
+// 464) et se colle 5 px sous le mot (qui finit vers y 551 sur 592), comme sur l'accueil.
+(function () {
+    var logo = document.querySelector('.splash-logo'), sous = document.querySelector('.tagline');
+    var texte = document.createRange(); texte.selectNodeContents(sous);
+    function ajuster() {
+        var r = logo.getBoundingClientRect(), cible = r.width * (451 - 17) / 464;
+        if (!cible) return;
+        sous.style.fontSize = '13px';
+        var largeur = texte.getBoundingClientRect().width - 0.2 * 13;
+        if (largeur > 0) sous.style.fontSize = (13 * cible / largeur).toFixed(2) + 'px';
+        sous.style.marginTop = (5 - r.height * (592 - 551) / 592).toFixed(1) + 'px';
+    }
+    ajuster();
+    if (document.fonts) document.fonts.ready.then(ajuster);
+})();
+</script>
 </body>
 </html>

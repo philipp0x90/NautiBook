@@ -58,7 +58,7 @@
     .itin select { width: auto; padding-right: 2px; }
     /* Statut : couleur selon l'état, pour voir d'un coup d'œil ce qui reste
        à réserver. */
-    .itin select.statut-a-reserver { color: #b45309; font-weight: 600; }
+    .itin select.statut-a-reserver { color: var(--orange-alerte); font-weight: 600; }
     .itin select.statut-reserve { color: var(--vert-texte); font-weight: 600; }
     /* iPad (880 px) : cases et marges resserrées pour tenir dans la largeur. */
     @media (max-width: 1000px) {
@@ -128,7 +128,7 @@
     .itin-manquants button { font-size: 12px; }
     .itin-manquants button.actif { background: var(--accent); color: var(--sur-couleur); }
     /* Numéro d'une étape sur la carte. */
-    .itin-num { background: var(--encre); color: var(--sur-couleur); border: 2px solid #fff; border-radius: 50%; width: 24px; height: 24px;
+    .itin-num { background: var(--encre); color: var(--sur-couleur); border: 2px solid var(--card); border-radius: 50%; width: 24px; height: 24px;
                 display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
                 box-shadow: 0 1px 3px rgba(0,0,0,.35); }
     .itin-num.manuel { background: var(--accent); }
@@ -159,7 +159,7 @@
    droite — un itinéraire sans croisière, à préparer avant de la créer —, ou
    son double invisible, pour garder le titre centré. #}
 <div class="section-bar section-bar-collee">
-    <a href="/cruises/itinerary/list" class="btn" style="min-width:160px;text-align:center;margin:-10px 0;background:var(--bandeau);color:var(--sur-couleur);box-shadow:0 0 0 1px #fff">← <span class="btn-lib">Liste des itinéraires</span></a>
+    <a href="/cruises/itinerary/list" class="btn" style="min-width:160px;text-align:center;margin:-10px 0;background:var(--bandeau);color:var(--sur-couleur);box-shadow:0 0 0 1px var(--sur-couleur)">← <span class="btn-lib">Liste des itinéraires</span></a>
     {# Sous le titre, la mention : projet (sans croisière) ou croisière en cours. #}
     <div class="section-bar-title">Itinéraire
         {% if itinerary %}

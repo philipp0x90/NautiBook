@@ -77,7 +77,7 @@
        suffisent) séparés d'un filet, identité sur une rangée, police des
        champs réduite ; les embarquements suivent, tous, la page défile. */
     .groupes-equipier { display: grid; gap: 7px; }
-    .groupes-equipier > section + section { border-top: 1px solid #e3eaf1; padding-top: 7px; }
+    .groupes-equipier > section + section { border-top: 1px solid var(--filet-clair); padding-top: 7px; }
     .groupes-equipier .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
     .groupes-equipier .champ-equipier input, .groupes-equipier .champ-equipier select {
         height: 28px; padding-top: 3px; padding-bottom: 3px; font-size: 13px;
@@ -130,7 +130,7 @@
         .indicatif-boite { margin-right: -1px; }
         .indicatif-boite select.indicatif { position: absolute; inset: 0; width: 100%; opacity: 0; }
         /* Un filet blanc (le fond de la carte) le détache du numéro. */
-        .appeler { width: 66px; height: 38px; margin: 0; border-radius: 0 6px 6px 0; border-left: 6px solid #fff;
+        .appeler { width: 66px; height: 38px; margin: 0; border-radius: 0 6px 6px 0; border-left: 6px solid var(--card);
                    box-sizing: border-box; }
         .appeler svg { width: 20px; height: 20px; }
         .groupes-equipier .meta { font-size: 13px; }
@@ -167,7 +167,7 @@
    grandissent pas la barre, qui garde la hauteur des autres. « Supprimer
    cette fiche » est en bas de la page. #}
 <div class="section-bar" style="margin-bottom:12px">
-    <a href="/crew" class="btn barre-retour" style="min-width:160px;text-align:center;margin:-10px 0;background:var(--bandeau);color:var(--sur-couleur);box-shadow:0 0 0 1px #fff">← <span class="btn-lib">Liste des équipier·ères</span></a>
+    <a href="/crew" class="btn barre-retour" style="min-width:160px;text-align:center;margin:-10px 0;background:var(--bandeau);color:var(--sur-couleur);box-shadow:0 0 0 1px var(--sur-couleur)">← <span class="btn-lib">Liste des équipier·ères</span></a>
     {# Précédent et suivant de part et d'autre du nom, dans la barre : une
        rangée de boutons de moins, pour que la fiche tienne sur un écran
        d'iPad. Aux extrémités de la liste, la flèche reste en place, estompée. #}

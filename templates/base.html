@@ -198,6 +198,8 @@
             --champ-lecture: #f1f5f8;
             --bandeau-survol: #4bb8d0;
             --rouge-alerte: #7f1d1d;   /* alerte de baisse du baromètre */
+            --texte-pale: #b8c4d0;   /* textes à peine marqués : indications, tris, outils des commentaires */
+            --orange-alerte: #b45309;   /* échéance proche, « à réserver » */
             font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
         }
         /* ── Mode sombre (Réglages › Apparence, 04/12/2026) ──
@@ -280,6 +282,8 @@
             --champ-lecture: #1d2833;
             --bandeau-survol: #2c8aa3;
             --rouge-alerte: #fecaca;
+            --texte-pale: #5d6b7a;
+            --orange-alerte: #fbbf24;
         }
         /* Page en coque : le corps a la hauteur de l'écran et ne défile pas ;
            le menu en occupe le haut, et tout le reste défile dans .defile.
@@ -854,6 +858,17 @@
         /* Toutes les cartes : les couches de Leaflet (z-index 400 à 1000)
            restent dans la carte, sous le menu déroulant et les en-têtes collés. */
         .leaflet-container { isolation: isolate; }
+        /* Mode sombre : les commandes et bulles de Leaflet suivent le thème ;
+           le fond de carte (OpenStreetMap, OpenSeaMap) reste tel quel, une
+           carte inversée ne se lit plus (terre et mer échangent leurs teintes). */
+        html[data-theme="sombre"] .leaflet-popup-content-wrapper,
+        html[data-theme="sombre"] .leaflet-popup-tip { background: var(--card); color: var(--texte); }
+        html[data-theme="sombre"] .leaflet-container a.leaflet-popup-close-button { color: var(--muted); }
+        html[data-theme="sombre"] .leaflet-bar a { background: var(--card); color: var(--texte); border-bottom-color: var(--filet); }
+        html[data-theme="sombre"] .leaflet-bar a:hover { background: var(--fond-survol); }
+        html[data-theme="sombre"] .leaflet-bar a.leaflet-disabled { background: var(--fond-encart); color: var(--discret-clair); }
+        html[data-theme="sombre"] .leaflet-control-attribution { background: rgba(var(--bg-rgb), .8); color: var(--muted); }
+        html[data-theme="sombre"] .leaflet-control-attribution a { color: var(--accent-dark); }
         /* Visionneuse des PDF : plein écran, au-dessus de tout. */
         #pdf-visionneuse { display: none; position: fixed; inset: 0; z-index: 1000; background: #4a5561;
                            flex-direction: column; }

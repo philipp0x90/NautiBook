@@ -136,8 +136,8 @@
               display: flex; align-items: center; justify-content: center; flex: none; color: var(--sur-couleur); position: relative; }
 .todo-coche::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; border: 2px solid var(--discret-clair);
                      transition: border-color .12s, background .12s; }
-.todo-coche:hover::after { border-color: #16a34a; background: var(--vert-fond-pale); }
-.todo-coche.cochee::after { border-color: #16a34a; background: #16a34a; }
+.todo-coche:hover::after { border-color: var(--vert); background: var(--vert-fond-pale); }
+.todo-coche.cochee::after { border-color: var(--vert); background: var(--vert); }
 .todo-coche svg { position: relative; z-index: 1; width: 16px; height: 16px; }
 /* Supprimer : un petit ✕ rose pâle, rond, comme dans les Comptes et les
    Escales, centré à droite de la fiche. */
