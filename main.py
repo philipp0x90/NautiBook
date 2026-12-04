@@ -1989,6 +1989,11 @@ SECTION_RULES = [
     (r"^/api/(routes|cruises|all-cruises|itinerary)/", "croisieres"),
     (r"^/(carnet|gallery)(/|$)", "carnet"),
     (r"^/tools(/|$)", "outils"),
+    # La page Réglages elle-même est ouverte à tous (04/12/2026) : sa taille
+    # de l'affichage vaut pour chacun ; ses autres blocs demandent
+    # parametres.voir (gabarit), et chacune de ses écritures a sa propre
+    # adresse sous /settings/.
+    (r"^/settings$", None),
     (r"^/settings(/|$)", "parametres"),
 ]
 _SECTION_RULES = [(re.compile(rx), section) for rx, section in SECTION_RULES]
@@ -9637,6 +9642,10 @@ async def settings_form(
     # Les copies du disque, pour « Restaurer une sauvegarde » : seulement
     # pour qui peut restaurer, et sans disque, le motif à la place.
     copies, copies_erreur = None, ""
+    # Sans parametres.voir, la page ne montre que la taille de l'affichage :
+    # rien de la configuration (adresse SignalK, wifi et son mot de passe)
+    # ne part vers le gabarit.
+    voit_config = can(_template_user(request), "parametres.voir")
     if can(_template_user(request), "parametres.modifier"):
         try:
             copies = await asyncio.to_thread(backup.liste)
@@ -9650,22 +9659,22 @@ async def settings_form(
             "request": request,
             "active_section": "settings",
             "current_ship": dict(ship) if ship else None,
-            "ikommunicate_host": get_ikommunicate_host() or "",
-            "signalk_recent": get_recent_hosts(),
+            "ikommunicate_host": (get_ikommunicate_host() or "") if voit_config else "",
+            "signalk_recent": get_recent_hosts() if voit_config else [],
             # Toute autre valeur que 'ok' ou 'erreur' n'affiche rien.
             "sauvegarde": sauvegarde if sauvegarde in ("ok", "erreur") else "",
             "sauvegarde_message": message_sauvegarde,
             "copies": copies,
             "copies_erreur": copies_erreur,
-            "wifi": get_wifi() or {},
-            "wifi_detecte": await asyncio.to_thread(detect_wifi),
+            "wifi": (get_wifi() or {}) if voit_config else {},
+            "wifi_detecte": await asyncio.to_thread(detect_wifi) if voit_config else None,
             "signalk": signalk if signalk in ("ok", "erreur") else "",
             "signalk_message": message_signalk,
         },
     )
 
 
-@app.post("/settings")
+@app.post("/settings/signalk")
 async def settings_save(
     request: Request,
     ikommunicate_url: Optional[str] = Form(None),

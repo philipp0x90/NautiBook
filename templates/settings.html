@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Paramètres — NautiBook{% endblock %}
+{% block title %}Réglages — NautiBook{% endblock %}
 
 {% block head %}
 <style>
@@ -197,18 +197,68 @@
     .restauration td:last-child { white-space: nowrap; }
     .backup-ok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d; }
     .backup-err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+    /* Taille de l'affichage : quatre crans, chacun écrit à sa taille. */
+    .zoom-choix { display: flex; flex-wrap: wrap; gap: 10px; }
+    .zoom-cran { flex: 1 1 0; min-width: 90px; min-height: 76px; border: 2px solid #dde5ee; border-radius: 10px; background: #fff;
+                 color: #1a1a2e; cursor: pointer; padding: 8px 6px;
+                 display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+    .zoom-lettres { font-weight: 700; line-height: 1; }
+    .zoom-valeur { color: #718096; }
+    .zoom-cran.choisi .zoom-valeur { color: var(--accent); }
+    .zoom-cran:hover { border-color: #cfe3ef; background: #f0f8fc; }
+    .zoom-cran.choisi { border-color: var(--accent); background: #e8f2fb; color: var(--accent); }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="settings-wrap">
     {# Même icône que la barre du haut, via le symbole de base.html. #}
-    <div class="settings-title"><svg class="icon-settings"><use href="#icon-settings"></use></svg> Paramètres</div>
+    <div class="settings-title"><svg class="icon-settings"><use href="#icon-settings"></use></svg> Réglages</div>
     <div class="settings-subtitle">Configuration de NautiBook</div>
 
+    {# Taille de l'affichage (04/12/2026) : propre à chaque appareil (localStorage
+       nb-zoom, appliqué dans le <head> de base.html), sans serveur ni compte —
+       ouvert à tous, Mousse compris ; les blocs suivants demandent
+       parametres.voir. Utile surtout à l'iPad lancé depuis l'écran
+       d'accueil, où Safari n'offre plus son zoom. #}
+    <div class="settings-section" id="affichage">
+        <div class="settings-section-title">Taille de l'affichage</div>
+        <div class="zoom-choix" role="group" aria-label="Taille de l'affichage">
+            {% for z in [1, 1.15, 1.3, 1.5] %}
+            <button type="button" class="zoom-cran" data-zoom="{{ z }}" aria-label="{{ (z * 100) | round | int }} %">
+                <span class="zoom-lettres" style="font-size:{{ (18 * z) | round(1) }}px">ABC</span>
+                <span class="zoom-valeur" style="font-size:{{ (12 * z) | round(1) }}px">{{ (z * 100) | round | int }} %</span>
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+    <script>
+    (function () {
+        const actuel = parseFloat(localStorage.getItem('nb-zoom')) || 1;
+        document.querySelectorAll('.zoom-cran').forEach(function (b) {
+            b.classList.toggle('choisi', parseFloat(b.dataset.zoom) === actuel);
+            b.addEventListener('click', function () {
+                const z = parseFloat(b.dataset.zoom);
+                try { if (z === 1) localStorage.removeItem('nb-zoom'); else localStorage.setItem('nb-zoom', z); } catch (e) {}
+                // Retour à la page d'où l'on venait (par l'historique, pour
+                // qu'elle garde sa place) ; sinon, Réglages à la nouvelle taille.
+                let precedente = null;
+                try { precedente = new URL(document.referrer); } catch (e) {}
+                if (precedente && precedente.origin === location.origin
+                        && precedente.pathname !== location.pathname && history.length > 1) {
+                    history.back();
+                } else {
+                    location.reload();
+                }
+            });
+        });
+    })();
+    </script>
+
+    {% if peut(request, 'parametres.voir') %}
     <div class="settings-section">
         <div class="settings-section-title">Serveur SignalK</div>
-        <form method="post" action="/settings">
+        <form method="post" action="/settings/signalk">
             <div class="field">
                 <label for="ik_url" class="label-phrase">Entrez ici l’adresse IP du serveur SignalK&nbsp;:</label>
                 {# La case et son état sur une même ligne. #}
@@ -296,6 +346,7 @@
             </div>
         </form>
     </div>
+    {% endif %}
 </div>
 {% endblock %}
 
@@ -307,6 +358,7 @@
     {# La même ligne que base.html, suivie du bouton de sauvegarde. #}
     {% if request.state.ship_name %}<span class="footer-ship">{{ request.state.ship_name }}</span> · {% endif %}Nautibook{% if machine.dev or not machine.pi %} · <span class="footer-machine" title="{{ 'Serveur de développement' if machine.dev else 'Ce n’est pas le serveur du bord' }}">{% if machine.dev %}[dev] · {% endif %}{{ machine.nom }}</span>{% endif %}
 
+    {% if peut(request, 'parametres.voir') %}
     <div class="footer-backup">
         <form method="post" action="/settings/backup" onsubmit="return demarrerSauvegarde(this)">
             <button type="submit" class="btn-backup">Sauvegarder maintenant</button>
@@ -373,6 +425,7 @@
         {% endif %}
     </details>
     {% endif %}
+    {% endif %}{# parametres.voir #}
 </footer>
 
 <script>
