@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     {# Tablette (iPad) : l'app s'affiche à la taille réelle de l'écran, comme
        sur le Mac. Jusqu'au 30/11/2026, elle y était mise en page pour 880
        points (620 en portrait) puis agrandie (×1,35 environ) ; l'utilisateur
@@ -35,13 +35,13 @@
             const meta = document.querySelector('meta[name=viewport]');
             const regler = () => {
                 if (z === 1) {
-                    meta.setAttribute('content', 'width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=5');
+                    meta.setAttribute('content', 'width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=5,viewport-fit=cover');
                     return;
                 }
                 const paysage = matchMedia('(orientation: landscape)').matches;
                 const ecran = paysage ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
                 meta.setAttribute('content', 'width=' + Math.round(ecran / z) + ',initial-scale=' + z +
-                                  ',minimum-scale=' + z + ',maximum-scale=5');
+                                  ',minimum-scale=' + z + ',maximum-scale=5,viewport-fit=cover');
             };
             regler();
             matchMedia('(orientation: landscape)').addEventListener('change', regler);
@@ -123,6 +123,8 @@
         body { margin: 0; background: var(--bg); color: #111; overflow: hidden;
                display: flex; flex-direction: column; }
         .defile { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+                  /* Le contenu reste hors de l'encoche et de la barre d'accueil de l'iPhone. */
+                  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
                   -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 
         /* ── Topbar ── */
@@ -136,6 +138,11 @@
             --topbar-bg: var(--card);
             background: var(--topbar-bg);
             border-bottom: 1px solid #dde5ee;
+            /* iPhone en paysage (viewport-fit=cover) : la barre va jusqu'aux
+               bords de l'écran, ses icônes restant hors de l'encoche — deux
+               bordures de sa couleur, de la largeur de la zone non sûre (0 ailleurs). */
+            border-left: env(safe-area-inset-left, 0px) solid var(--topbar-bg);
+            border-right: env(safe-area-inset-right, 0px) solid var(--topbar-bg);
             box-sizing: border-box;
             /* Ni fixed ni sticky : le menu est simplement en haut de la page en
                coque, au-dessus de la zone qui défile (.defile). */
@@ -673,7 +680,8 @@
                            flex-direction: column; }
         #pdf-visionneuse.open { display: flex; }
         .pdf-barre { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #0f3a4a; color: #fff;
-                     padding-top: max(8px, env(safe-area-inset-top)); }
+                     padding-top: max(8px, env(safe-area-inset-top));
+                     padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
         .pdf-barre button { background: rgba(255,255,255,.15); color: #fff; border: 0; border-radius: 8px;
                             padding: 6px 12px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
         .pdf-barre button:hover { background: rgba(255,255,255,.28); }
@@ -752,6 +760,12 @@
             .topbar-avatar { width: 34px; height: 34px; margin: 0; }
             .topbar-logo svg { width: 28px; height: 28px; }
         }
+        /* Même chose quand la barre ne tient pas avec ses libellés, quelle que
+           soit la largeur (iPad à 150 % : 796 px, trop peu pour les libellés) —
+           .serree posée par le script qui suit la barre. */
+        .topbar.serree .nav-lib { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+        .topbar.serree nav > ul > li > a, .topbar.serree .topbar-settings { min-width: 0; padding: 8px 6px 5px; }
+        .topbar.serree nav > ul > li > a { padding: 8px 14px 5px; }   /* onglets plus espacés (souhait de l'utilisateur) */
         /* Téléphone tenu en hauteur : menu « hamburger » (☰, à droite, sous le
            pouce — choix de l'utilisateur, 26/11/2026). Dix icônes de 32 points
            dans la barre, puis six onglets en bas de l'écran, étaient trop
@@ -1199,6 +1213,19 @@ window.carteTactile = function (map) {
         {% if carnet_nouveaux(request) %}<span class="point"></span>{% endif %}
     </button>
 </header>
+<script>
+// Onglets sans libellés quand la barre ne tient pas avec eux (voir .serree).
+(function () {
+    const barre = document.querySelector('.topbar');
+    function ajuster() {
+        barre.classList.remove('serree');
+        if (barre.scrollWidth > barre.clientWidth + 1) barre.classList.add('serree');
+    }
+    ajuster();
+    addEventListener('resize', ajuster);
+    if (document.fonts) document.fonts.ready.then(ajuster);
+})();
+</script>
 
 {% include '_alerte_baro.html' %}
 
