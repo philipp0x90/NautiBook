@@ -6139,6 +6139,16 @@ def _last_cruise(request: Request) -> Optional[dict]:
 templates.env.globals["derniere_croisiere"] = _last_cruise
 
 
+def _escales_url(cruise_id=None) -> str:
+    """Le lien « Escales » du menu : filtré sur la croisière de la page
+    (croisière, route, escale — base.html la trouve), sinon sans filtre, la
+    page prenant alors la croisière en cours (all_stopovers)."""
+    return f"/cruises/stopovers?croisiere={cruise_id}" if cruise_id else "/cruises/stopovers"
+
+
+templates.env.globals["escales_url"] = _escales_url
+
+
 @app.get("/cruises/current", response_class=HTMLResponse)
 async def current_cruise(request: Request):
     ship_id = get_current_ship_id(request)
@@ -6464,16 +6474,35 @@ async def cruise_list(request: Request, ordre: Optional[str] = None):
 
 
 @app.get("/cruises/stopovers", response_class=HTMLResponse)
-async def all_stopovers(request: Request, ordre: Optional[str] = None):
+async def all_stopovers(request: Request, ordre: Optional[str] = None, croisiere: Optional[str] = None):
     """?ordre=desc : les plus récentes d'abord (croisières, puis escales dans
     chacune) ; ?ordre=asc l'inverse. Le choix est gardé dans un cookie, pour
-    que le retour depuis une escale (lien « Escales ») retrouve le même ordre."""
+    que le retour depuis une escale (lien « Escales ») retrouve le même ordre.
+
+    ?croisiere=<id> : les escales de cette croisière seulement — le lien
+    « Escales » du menu la porte depuis une croisière, une de ses routes ou
+    une de ses escales (escales_url) ; ?croisiere=tout : toutes. Sans rien :
+    la croisière en cours, toutes s'il n'y en a pas. Le menu déroulant de la
+    page passe de l'une à l'autre ; rien n'est mémorisé (05/12/2026)."""
     if ordre not in ("asc", "desc"):
         ordre = request.cookies.get("escales_ordre")
     descendant = ordre == "desc"
     ship_id = get_current_ship_id(request)
     async with connect() as db:
         db.row_factory = aiosqlite.Row
+        cursor = await db.execute(
+            # Le menu : la plus récente en tête, comme la liste des croisières.
+            "SELECT id, name FROM cruises c WHERE ship_id = ?"
+            " ORDER BY COALESCE(c.start_time, c.created_at) DESC, c.id DESC",
+            (ship_id,))
+        cruises = [dict(c) for c in await cursor.fetchall()]
+        current_id = await _current_cruise_id(db, ship_id)
+        if croisiere == "tout":
+            filtre = None
+        elif croisiere and croisiere.isdigit() and int(croisiere) in {c["id"] for c in cruises}:
+            filtre = int(croisiere)
+        else:
+            filtre = current_id
         cursor = await db.execute(
             f"""SELECT s.*,
                       CAST(
@@ -6492,13 +6521,13 @@ async def all_stopovers(request: Request, ordre: Optional[str] = None):
                FROM stopovers s
                JOIN routes r ON s.route_id = r.id
                JOIN cruises c ON r.cruise_id = c.id
-               WHERE c.ship_id = ?
+               WHERE c.ship_id = ? AND (? IS NULL OR c.id = ?)
                -- Par croisière, dans l'ordre de leurs départs (comme la liste
                -- des croisières), puis chronologique dans chacune. COALESCE
                -- plutôt que arrival_date seul : une date NULL trie avant tout
                -- en SQLite ; les escales sans date ferment leur croisière.
                ORDER BY {CRUISE_ORDER}, COALESCE(s.arrival_date, '9999') ASC, s.id ASC""",
-            (ship_id,),
+            (ship_id, filtre, filtre),
         )
         stopovers = [dict(s) for s in await cursor.fetchall()]
     # Regroupées par croisière, pour ne la nommer qu'une fois, avec le total
@@ -6522,6 +6551,9 @@ async def all_stopovers(request: Request, ordre: Optional[str] = None):
             "groups": groups,
             "total": sum(g["total"] for g in groups),
             "descendant": descendant,
+            "cruises": cruises,
+            "current_cruise_id": current_id,
+            "filtre": filtre,
         },
     )
     response.set_cookie("escales_ordre", "desc" if descendant else "asc",
@@ -7069,7 +7101,9 @@ async def create_stopover(
 
 
 @app.get("/stopovers/{stopover_id}/edit", response_class=HTMLResponse)
-async def edit_stopover_form(request: Request, stopover_id: int):
+async def edit_stopover_form(request: Request, stopover_id: int, escales: Optional[str] = None):
+    """?escales=tout : ouverte depuis la page Escales non filtrée ; son bouton
+    « Escales » et ses flèches gardent ce choix."""
     async with connect() as db:
         db.row_factory = aiosqlite.Row
         cursor = await db.execute(
@@ -7098,7 +7132,7 @@ async def edit_stopover_form(request: Request, stopover_id: int):
     return templates.TemplateResponse(
         "routes/stopover_form.html",
         {"request": request, "active_section": "cruises", "stopover": stopover, "nouveau": False,
-         "suppliers": suppliers, "prev_id": prev_id, "next_id": next_id, "documents": documents, "doc_max_bytes": DOC_MAX_BYTES, "doc_accept": ",".join(sorted(DOC_SUFFIXES))},
+         "escales_tout": escales == "tout", "suppliers": suppliers, "prev_id": prev_id, "next_id": next_id, "documents": documents, "doc_max_bytes": DOC_MAX_BYTES, "doc_accept": ",".join(sorted(DOC_SUFFIXES))},
     )
 
 
@@ -7257,7 +7291,9 @@ async def delete_stopover_document(doc_id: int):
 
 
 @app.post("/stopovers/{stopover_id}/delete")
-async def delete_stopover(stopover_id: int):
+async def delete_stopover(stopover_id: int, retour: Optional[str] = Form(None)):
+    """retour : la page Escales d'où vient le ✕, avec son filtre ; sans lui,
+    la page de la route."""
     async with connect() as db:
         cursor = await db.execute(
             "SELECT route_id, substr(COALESCE(departure_date, arrival_date, ''), 1, 10) FROM stopovers WHERE id = ?",
@@ -7267,6 +7303,8 @@ async def delete_stopover(stopover_id: int):
         old_date = (row[1] or None) if row else None
         await db.execute("DELETE FROM stopovers WHERE id = ?", (stopover_id,))
         await db.commit()
+    if retour and retour.startswith("/cruises/stopovers"):
+        return RedirectResponse(url=retour, status_code=303)
     if route_id:
         return RedirectResponse(url=f"/routes/{route_id}", status_code=303)
     return RedirectResponse(url="/cruises/stopovers", status_code=303)

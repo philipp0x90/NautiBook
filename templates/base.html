@@ -1375,7 +1375,15 @@ window.carteTactile = function (map) {
                     <a href="/cruises/list">Liste des croisières</a>
                     {% if voit(request, '/cruises/new') %}<a href="/cruises/new">Nouvelle croisière</a>{% endif %}
                     <hr style="border:none;border-top:1px solid var(--gris-clair);margin:4px 6px">
-                    <a href="/cruises/stopovers">Escales</a>
+                    {# Escales : filtrées sur la croisière de la page, s'il y en a une
+                       (la croisière, une de ses routes ou de ses escales). #}
+                    {% set croisiere_page = none %}
+                    {% if active_section in ('cruises', 'routes') %}
+                    {% if cruise is defined and cruise %}{% set croisiere_page = cruise.id %}
+                    {% elif route is defined and route %}{% set croisiere_page = route.cruise_id %}
+                    {% elif stopover is defined and stopover %}{% set croisiere_page = stopover.cruise_id %}{% endif %}
+                    {% endif %}
+                    <a href="{{ escales_url(croisiere_page) }}">Escales</a>
                     <hr style="border:none;border-top:1px solid var(--gris-clair);margin:4px 6px">
                     <a href="/cruises/itinerary">Itinéraire</a>
                 </div>

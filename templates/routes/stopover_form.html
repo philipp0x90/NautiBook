@@ -93,9 +93,9 @@
     {% else %}
     {# Escale précédente et suivante, dans l'ordre de la page Escales. #}
     <div class="section-bar-title fiche-nav">
-        {% if prev_id %}<a href="/stopovers/{{ prev_id }}/edit" title="Escale précédente">‹</a>{% else %}<span class="eteint">‹</span>{% endif %}
+        {% if prev_id %}<a href="/stopovers/{{ prev_id }}/edit{{ '?escales=tout' if escales_tout else '' }}" title="Escale précédente">‹</a>{% else %}<span class="eteint">‹</span>{% endif %}
         <span>{{ titre }}</span>
-        {% if next_id %}<a href="/stopovers/{{ next_id }}/edit" title="Escale suivante">›</a>{% else %}<span class="eteint">›</span>{% endif %}
+        {% if next_id %}<a href="/stopovers/{{ next_id }}/edit{{ '?escales=tout' if escales_tout else '' }}" title="Escale suivante">›</a>{% else %}<span class="eteint">›</span>{% endif %}
     </div>
     {% endif %}
 </div>
@@ -248,7 +248,7 @@
         {# Modification : chaque champ quitté s'enregistre (script plus bas),
            sans bouton ; l'état s'affiche ici. #}
         <span class="meta" id="escale-etat" style="align-self:center"></span>
-        <a href="/cruises/stopovers" class="btn" style="background:var(--gris-clair);color:var(--texte-gris)">Escales</a>
+        <a href="/cruises/stopovers?croisiere={{ 'tout' if escales_tout or not stopover.cruise_id else stopover.cruise_id }}" class="btn" style="background:var(--gris-clair);color:var(--texte-gris)">Escales</a>
         {% endif %}
     </div>
 

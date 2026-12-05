@@ -34,6 +34,10 @@
     .escales .nuits { font-size: 12px; color: var(--muted); margin-left: 6px; }
     .escales .route-lien { color: var(--accent); text-decoration: none; font-size: 12px; }
     .escales .num { text-align: center; }
+    /* Menu de la croisière, sous la barre de titre. */
+    .escales-filtre { margin: 0 0 12px; }
+    .escales-filtre select { font: inherit; font-size: 15px; padding: 6px 10px; border: 1px solid var(--filet);
+                             border-radius: 8px; background: var(--card); color: var(--texte); max-width: 100%; }
     /* Flèches de tri, comme dans les Comptes : deux petits triangles empilés
        à droite du titre, zone de toucher agrandie pour l'iPad. */
     .tri-titre { display: inline-flex; align-items: center; gap: 6px; }
@@ -91,11 +95,26 @@
 
 {% block content %}
 
-{# Barre sans badges : le titre occupe toute la largeur. Pas de liens vers la
-   croisière en cours ni « toutes les escales » : le menu Croisières y mène. #}
+{# Le filtre de la croisière, gardé par les liens de la page (tri, escales). #}
+{% set param = 'croisiere=' ~ (filtre if filtre else 'tout') %}
 <div class="section-bar section-bar-collee">
     <div class="section-bar-title">Escales</div>
 </div>
+
+{# Une croisière ou toutes, comme le Carnet : la page s'ouvre sur celle d'où
+   l'on vient, ou la croisière en cours (all_stopovers). #}
+{% if cruises %}
+<form method="GET" action="/cruises/stopovers" class="escales-filtre">
+    <select name="croisiere" onchange="this.form.submit()" aria-label="Croisière">
+        {% for c in cruises %}
+        <option value="{{ c.id }}" {{ 'selected' if c.id == filtre else '' }}>
+            {{ c.name or 'Croisière sans nom' }}{{ ' (en cours)' if c.id == current_cruise_id else '' }}</option>
+        {% endfor %}
+        <option value="tout" {{ 'selected' if not filtre else '' }}>Toutes les croisières</option>
+    </select>
+    <noscript><button type="submit" class="btn">Afficher</button></noscript>
+</form>
+{% endif %}
 
 {% if groups %}
 <div class="tableau-colle">
@@ -110,10 +129,10 @@
                     <span class="tri-titre">
                         Dates
                         <span class="tri">
-                            <a href="?ordre=asc" title="Trier par dates, de la plus ancienne à la plus récente"
+                            <a href="?ordre=asc&amp;{{ param }}" title="Trier par dates, de la plus ancienne à la plus récente"
                                aria-label="Trier par dates, de la plus ancienne à la plus récente"
                                class="{{ '' if descendant else 'actif' }}">▲</a>
-                            <a href="?ordre=desc" title="Trier par dates, de la plus récente à la plus ancienne"
+                            <a href="?ordre=desc&amp;{{ param }}" title="Trier par dates, de la plus récente à la plus ancienne"
                                aria-label="Trier par dates, de la plus récente à la plus ancienne"
                                class="{{ 'actif' if descendant else '' }}">▼</a>
                         </span>
@@ -141,7 +160,7 @@
             {% for s in g.stopovers %}
             {# Les liens de la ligne (route) passent avant le clic sur la ligne — voir rowLink. #}
             <tr style="cursor:pointer" title="Modifier cette escale"
-                onclick="rowLink(event, '/stopovers/{{ s.id }}/edit')">
+                onclick="rowLink(event, '/stopovers/{{ s.id }}/edit{{ '' if filtre else '?escales=tout' }}')">
                 <td>
                     {# Trombone : un reçu est joint à l'escale ; il ouvre le premier. #}
                     <div class="lieu">{{ s.locality or '—' }}{% if s.first_doc %}<a href="{{ s.first_doc }}" target="_blank" rel="noopener"
@@ -170,6 +189,7 @@
                 <td>
                     <form method="POST" action="/stopovers/{{ s.id }}/delete" style="display:inline"
                           onsubmit="return confirm('Supprimer cette escale ?')">
+                        <input type="hidden" name="retour" value="/cruises/stopovers?{{ param }}">
                         <button type="submit" class="btn" style="background:var(--rouge-fond);color:var(--rouge-texte);padding:2px 10px;font-size:12px">✕</button>
                     </form>
                 </td>
@@ -177,6 +197,8 @@
             {% endfor %}
         </tbody>
         {% endfor %}
+        {# Une seule croisière : son total suffit, pas de total général. #}
+        {% if not filtre %}
         <tfoot>
             <tr>
                 <td colspan="5" style="text-align:right">Total général</td>
@@ -184,11 +206,12 @@
                 <td></td>
             </tr>
         </tfoot>
+        {% endif %}
     </table>
 </div>
 {% else %}
 <div class="stub">
-    <div>Aucune escale enregistrée.</div>
+    <div>{{ 'Aucune escale pour cette croisière.' if filtre else 'Aucune escale enregistrée.' }}</div>
     <div class="meta" style="margin-top:8px">Ajoutez des escales depuis la page d'une route.</div>
 </div>
 {% endif %}
