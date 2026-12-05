@@ -620,7 +620,9 @@ async def init_db():
                 misc_notes TEXT,
                 photo_path TEXT,
                 photo_crop TEXT,
-                cruising_speed REAL
+                cruising_speed REAL,
+                ce_category TEXT,
+                max_persons INTEGER
             )
         """)
 
@@ -1117,6 +1119,16 @@ async def _migrate(db):
     if "cruising_speed" not in {row[1] for row in await cursor.fetchall()}:
         await db.execute("ALTER TABLE ship_info ADD COLUMN cruising_speed REAL")
         print("Migration: ship_info.cruising_speed added")
+    # Plaque CE du constructeur : catégorie de conception (A, B, C, D) et
+    # nombre maximal de personnes à bord (carte Caractéristiques de la fiche).
+    cursor = await db.execute("PRAGMA table_info(ship_info)")
+    colonnes = {row[1] for row in await cursor.fetchall()}
+    if "ce_category" not in colonnes:
+        await db.execute("ALTER TABLE ship_info ADD COLUMN ce_category TEXT")
+        print("Migration: ship_info.ce_category added")
+    if "max_persons" not in colonnes:
+        await db.execute("ALTER TABLE ship_info ADD COLUMN max_persons INTEGER")
+        print("Migration: ship_info.max_persons added")
     # Cadrage de cette photo : « x y zoom » (filtre cadrage).
     cursor = await db.execute("PRAGMA table_info(ship_info)")
     if "photo_crop" not in {row[1] for row in await cursor.fetchall()}:
@@ -2400,6 +2412,7 @@ async def ship_info(request: Request):
         "ship/info.html",
         {"request": request, "active_section": "ship", "ship": ship, "current_ship": ship,
          "documents": documents, "doc_max_bytes": SHIP_DOC_MAX_BYTES, "ship_fields": SHIP_FIELDS,
+         "ship_choices": SHIP_CHOICES,
          "consumption": consumption, "owners": owners, "owner_candidates": candidates,
          # Repères de la couleur de validité : expiré avant aujourd'hui,
          # « bientôt » dans les DOC_EXPIRY_WARNING_DAYS qui suivent. Des
@@ -2635,13 +2648,23 @@ SHIP_FIELDS = {
         "mast_height", "clearance_no_mast", "displacement", "ballast",
         "sail_main", "sail_genoa", "sail_spinnaker", "sail_trinquette", "sail_portant",
         "tank_fuel", "tank_water", "engine_power", "engine_consumption", "engine_hours_initial",
-        "cruising_speed",
+        "cruising_speed", "max_persons",
     )},
     **{f: "date" for f in (
         "issued_date", "valid_until", "engine_hours_date", "insurance_start", "insurance_end",
     )},
     "misc_notes": "textarea",
+    "ce_category": "choix",
 }
+
+# Valeurs des champs « choix » de la fiche (menu déroulant) : la catégorie de
+# conception CE, A haute mer, B au large, C côtier, D eaux protégées.
+SHIP_CHOICES = {
+    "ce_category": [("A", "A — Haute mer"), ("B", "B — Au large"),
+                    ("C", "C — À proximité des côtes"), ("D", "D — Eaux protégées")],
+}
+# Nombres entiers : un nombre de personnes n'a pas de décimales.
+SHIP_INTEGER_FIELDS = {"max_persons"}
 
 
 @app.post("/ship/info/photo")
@@ -2731,6 +2754,10 @@ async def update_ship_field(request: Request, field: str, value: Optional[str] =
             value = _import_amount(value)
         except ValueError:
             return RedirectResponse(url="/ship/info", status_code=303)
+        if field in SHIP_INTEGER_FIELDS:
+            value = int(round(value))
+    if kind == "choix" and value is not None and value not in {v for v, _ in SHIP_CHOICES[field]}:
+        return RedirectResponse(url="/ship/info", status_code=303)
     async with connect() as db:
         ship = await _fetch_ship(db, get_current_ship_id(request))
         if ship is None:

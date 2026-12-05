@@ -50,6 +50,12 @@
     }
     .valeur input:focus { outline: none; background: transparent; }
     .valeur input[type=date] { width: auto; }
+    /* Menu déroulant (catégorie CE) : lu comme une valeur, sans cadre. */
+    .valeur select {
+        padding: 4px 6px; background: transparent; border: 0; color: inherit;
+        font: inherit; font-weight: 600; text-align: right; text-align-last: right;
+    }
+    .valeur select:focus { outline: none; }
     .valeur .unite { width: 34px; flex: 0 0 34px; padding-left: 4px; font-weight: 600; color: var(--muted); text-align: left; }
     /* Téléphone : la case d'unité vide, gardée ailleurs pour aligner les
        valeurs, laissait 34 px de blanc à droite de chaque ligne. Elle disparaît
@@ -145,6 +151,13 @@
     <span class="valeur {{ etat or '' }}">
         {% if kind == 'date' %}
         <input type="date" name="value" value="{{ (val or '')[:10] }}" onchange="this.form.submit()">
+        {% elif kind == 'choix' %}
+        <select name="value" onchange="this.form.submit()">
+            <option value="">—</option>
+            {% for v, libelle in ship_choices[field] %}
+            <option value="{{ v }}" {{ 'selected' if val == v }}>{{ libelle }}</option>
+            {% endfor %}
+        </select>
         {% elif kind == 'number' %}
         {# | float(none) : une colonne jadis texte peut encore tenir une saisie
            qui n'est pas un nombre ; elle s'affiche alors telle quelle, au lieu
@@ -251,6 +264,9 @@
         {{ ligne('engine_serial', 'N° de série (HIN)') }}
         {{ ligne('displacement', 'Déplacement', 'T') }}
         {{ ligne('ballast', 'Poids du lest', 'T') }}
+        {# Plaque CE du constructeur. #}
+        {{ ligne('ce_category', 'Catégorie de conception CE') }}
+        {{ ligne('max_persons', 'Nombre max. de personnes', 'pers.') }}
         {# Préremplit la vitesse des pages Gasoil et Itinéraire (6 kn sans elle). #}
         {{ ligne('cruising_speed', 'Vitesse de croisière', 'kn') }}
     </section>
