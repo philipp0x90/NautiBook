@@ -864,6 +864,24 @@ GENRES = {"Homme": "Male", "Femme": "Female", "Non-binaire": "Non-binary"}
 PIECES = {"Passeport": "Passport", "Carte d'identité": "Identity card"}
 
 
+# Catégories de conception CE (directive 2013/53/UE), comme dans SHIP_CHOICES
+# de main.py, avec leur nom anglais.
+CATEGORIES_CE = {
+    "A": ("A — Haute mer", "Ocean"),
+    "B": ("B — Au large", "Offshore"),
+    "C": ("C — À proximité des côtes", "Inshore"),
+    "D": ("D — Eaux protégées", "Sheltered waters"),
+}
+
+
+def _categorie_ce(valeur):
+    """« B — Au large / Offshore », l'anglais en gris italique comme le pavillon."""
+    if valeur not in CATEGORIES_CE:
+        return valeur
+    fr, en = CATEGORIES_CE[valeur]
+    return _Html(f"{_t(fr)} <font color='#6b7b8c'>/ <i>{_t(en)}</i></font>")
+
+
 def _section_navire_court(d, f, lg):
     """Le navire en deux colonnes : de quoi l'identifier, sans les
     propriétaires ni l'assurance."""
@@ -873,12 +891,16 @@ def _section_navire_court(d, f, lg):
         (("Pavillon", "Flag"), _en_anglais(ship.get("flag"), PAYS_EN)),
         (("Immatriculation", "Registration"), ship.get("registration")),
         (("Port d'attache", "Port of registry"), ship.get("home_port")),
+        (("Catégorie CE", "CE category"),
+         _categorie_ce(ship.get("ce_category"))),
     ]
     droite = [
         (("MMSI", "MMSI"), ship.get("mmsi")),
         (("Indicatif", "Call sign"), ship.get("call_sign")),
         (("Longueur hors-tout", "Length overall"), _num(ship.get("loa"), 2, "m")),
         (("N° de série (HIN)", "HIN"), ship.get("engine_serial")),
+        (("Personnes max.", "Max. persons"),
+         str(ship["max_persons"]) if ship.get("max_persons") is not None else None),
     ]
     demi = LARGEUR / 2
     bloc = Table([[_grille_libelles(gauche, 150, lg), _grille_libelles(droite, 150, lg)]],
