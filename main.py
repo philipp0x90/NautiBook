@@ -553,6 +553,10 @@ async def init_db():
                 visual_pos TEXT,
                 notes TEXT,
                 route_id INTEGER,
+                created_by INTEGER REFERENCES crew_members(id) ON DELETE SET NULL,
+                created_at DATETIME,
+                updated_by INTEGER REFERENCES crew_members(id) ON DELETE SET NULL,
+                updated_at DATETIME,
                 FOREIGN KEY (route_id) REFERENCES routes(id) ON DELETE CASCADE
             )
         """)
@@ -1167,6 +1171,25 @@ async def _migrate(db):
     if "cruising_speed" not in {row[1] for row in await cursor.fetchall()}:
         await db.execute("ALTER TABLE ship_info ADD COLUMN cruising_speed REAL")
         print("Migration: ship_info.cruising_speed added")
+    # Qui a écrit une ligne du journal, et qui l'a modifiée en dernier, quand
+    # (06/12/2026, affiché sur son formulaire de modification). Les lignes
+    # d'avant ont toutes été écrites par l'Amiral (l'utilisateur) : elles lui
+    # sont attribuées, une fois, à l'ajout de la colonne ; leur date de
+    # création reste inconnue.
+    cursor = await db.execute("PRAGMA table_info(logbook_lines)")
+    colonnes = {row[1] for row in await cursor.fetchall()}
+    if "created_by" not in colonnes:
+        await db.execute("ALTER TABLE logbook_lines ADD COLUMN created_by INTEGER"
+                         " REFERENCES crew_members(id) ON DELETE SET NULL")
+        await db.execute("UPDATE logbook_lines SET created_by ="
+                         " (SELECT crew_member_id FROM users WHERE rank = 'amiral')")
+        print("Migration: logbook_lines.created_by added, existing lines given to the Amiral")
+    for col, sql in (("created_at", "DATETIME"),
+                     ("updated_by", "INTEGER REFERENCES crew_members(id) ON DELETE SET NULL"),
+                     ("updated_at", "DATETIME")):
+        if col not in colonnes:
+            await db.execute(f"ALTER TABLE logbook_lines ADD COLUMN {col} {sql}")
+            print(f"Migration: logbook_lines.{col} added")
     # Plaque CE du constructeur : catégorie de conception (A, B, C, D) et
     # nombre maximal de personnes à bord (carte Caractéristiques de la fiche).
     cursor = await db.execute("PRAGMA table_info(ship_info)")
@@ -2305,7 +2328,7 @@ MODIFS_TABLES = {"depense": "expenses", "escale": "stopovers", "tache": "todo_it
                  "navire": "ship_info", "carnet": "carnet_entries", "itineraire": "itineraries",
                  "ligne": "logbook_lines"}
 # Colonnes qui bougent sans que personne les ait saisies : pas des champs modifiés.
-MODIFS_COLONNES_IGNOREES = {"id", "created_at", "updated_at", "finished", "balance", "photo_crop"}
+MODIFS_COLONNES_IGNOREES = {"id", "created_at", "updated_at", "created_by", "updated_by", "finished", "balance", "photo_crop"}
 
 
 def _modif_champs_detail(detail: Optional[str]) -> list:
@@ -8406,9 +8429,15 @@ async def create_line(
         stw=stw, sog=sog, tws=tws, twa=twa, pressure=pressure,
         sea_state=sea_state or None, visibility=visibility or None, sails=sails or None,
         points_of_sail=points_of_sail or None, visual_pos=visual_pos or None,
-        notes=notes or None,
+        notes=notes or None, auteur=_auteur(request),
     )
     return RedirectResponse(url=f"/routes/{route_id}", status_code=303)
+
+
+def _auteur(request: Request) -> Optional[int]:
+    """La fiche équipier de qui écrit : l'auteur d'une ligne du journal."""
+    user = getattr(request.state, "user", None)
+    return user["crew_member_id"] if user else None
 
 
 async def _route_trip(db, route_id: int, log, trip):
@@ -8429,7 +8458,7 @@ async def _route_trip(db, route_id: int, log, trip):
     return round(max(log - first[0], 0), 1)
 
 
-async def _insert_line(route_id: int, timestamp: Optional[str] = None, **v):
+async def _insert_line(route_id: int, timestamp: Optional[str] = None, auteur: Optional[int] = None, **v):
     """One logbook line, stamped now — or at `timestamp`, a line forgotten
     before the arrival (« Ajouter une ligne oubliée »). Shared by the full form
     (create_line) and the new-line window (create_quick_line); the rounding
@@ -8453,9 +8482,10 @@ async def _insert_line(route_id: int, timestamp: Optional[str] = None, **v):
                "sea_state", "visibility", "sails", "points_of_sail", "visual_pos", "notes")
     async with connect() as db:
         await db.execute(
-            f"INSERT INTO logbook_lines (timestamp, route_id, {', '.join(columns)})"
-            f" VALUES (?, ?, {', '.join('?' * len(columns))})",
-            (timestamp or datetime.now(), route_id, *(v.get(c) for c in columns)),
+            f"INSERT INTO logbook_lines (timestamp, route_id, created_by, created_at, {', '.join(columns)})"
+            f" VALUES (?, ?, ?, ?, {', '.join('?' * len(columns))})",
+            (timestamp or datetime.now(), route_id, auteur, datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+             *(v.get(c) for c in columns)),
         )
         if timestamp is None:
             await db.execute(
@@ -8476,6 +8506,7 @@ async def route_wind(route_id: int):
 
 @app.post("/routes/{route_id}/quick-line")
 async def create_quick_line(
+    request: Request,
     route_id: int,
     sea_state: Optional[str] = Form(None),
     visibility: Optional[str] = Form(None),
@@ -8500,7 +8531,7 @@ async def create_quick_line(
         position_lat=data.get("lat"), position_lon=data.get("long"),
         sea_state=sea_state or None, visibility=visibility or None, sails=sails or None,
         points_of_sail=points_of_sail or None, visual_pos=visual_pos or None,
-        notes=notes or None,
+        notes=notes or None, auteur=_auteur(request),
     )
     return RedirectResponse(url=f"/routes/{route_id}", status_code=303)
 
@@ -9490,7 +9521,14 @@ async def edit_line_form(request: Request, line_id: int):
     """Full edit form for one logbook line, reached from the pencil on the route page."""
     async with connect() as db:
         db.row_factory = aiosqlite.Row
-        cursor = await db.execute("SELECT * FROM logbook_lines WHERE id = ?", (line_id,))
+        cursor = await db.execute(
+            """SELECT l.*,
+                      TRIM(COALESCE(c.first_name, '') || ' ' || COALESCE(c.last_name, '')) AS cree_par,
+                      TRIM(COALESCE(u.first_name, '') || ' ' || COALESCE(u.last_name, '')) AS modifie_par
+               FROM logbook_lines l
+               LEFT JOIN crew_members c ON l.created_by = c.id
+               LEFT JOIN crew_members u ON l.updated_by = u.id
+               WHERE l.id = ?""", (line_id,))
         line = await cursor.fetchone()
     if line is None:
         raise HTTPException(status_code=404, detail="Entry not found")
@@ -9556,6 +9594,7 @@ async def update_line(
         if row is None:
             raise HTTPException(status_code=404, detail="Entry not found")
         route_id = row[0]
+        avant = await _line_values(db, line_id)
         await db.execute(
             """UPDATE logbook_lines SET
                    timestamp = COALESCE(?, timestamp),
@@ -9574,6 +9613,7 @@ async def update_line(
                 line_id,
             ),
         )
+        await _line_stamp(db, line_id, avant, _auteur(request))
         await db.commit()
     dest = f"/routes/{route_id}" if route_id else f"/logbook/{line_id}"
     return RedirectResponse(url=dest, status_code=303)
@@ -9601,7 +9641,26 @@ async def delete_line(line_id: int):
 EDITABLE_LINE_FIELDS = {"visual_pos", "notes"}
 
 
-async def _set_line_field(line_id: int, field: str, value: Optional[str]):
+async def _line_values(db, line_id: int) -> Optional[tuple]:
+    """Ce que montre une ligne, sans qui l'a écrite ni quand : de quoi savoir
+    si une écriture l'a vraiment changée."""
+    cursor = await db.execute("SELECT * FROM logbook_lines WHERE id = ?", (line_id,))
+    row = await cursor.fetchone()
+    if row is None:
+        return None
+    noms = [d[0] for d in cursor.description]
+    return tuple(v for n, v in zip(noms, row) if n not in ("created_by", "created_at", "updated_by", "updated_at"))
+
+
+async def _line_stamp(db, line_id: int, avant: Optional[tuple], auteur: Optional[int]):
+    """Note qui a modifié la ligne, et quand — seulement si elle a changé :
+    « Enregistrer » sans retouche ne la marque pas."""
+    if await _line_values(db, line_id) != avant:
+        await db.execute("UPDATE logbook_lines SET updated_by = ?, updated_at = ? WHERE id = ?",
+                         (auteur, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), line_id))
+
+
+async def _set_line_field(line_id: int, field: str, value: Optional[str], auteur: Optional[int] = None):
     """Update one whitelisted column; returns where to redirect afterwards."""
     if field not in EDITABLE_LINE_FIELDS:
         raise HTTPException(status_code=404, detail="Field not editable")
@@ -9611,30 +9670,33 @@ async def _set_line_field(line_id: int, field: str, value: Optional[str]):
         if row is None:
             raise HTTPException(status_code=404, detail="Entry not found")
         route_id = row[0]
+        avant = await _line_values(db, line_id)
         # Blancs autour retirés : une note faite d'un retour à la ligne
         # n'est pas une note, et s'afficherait vide dans le Journal.
         await db.execute(
             f"UPDATE logbook_lines SET {field} = ? WHERE id = ?",
             ((value or "").strip() or None, line_id),
         )
+        await _line_stamp(db, line_id, avant, auteur)
         await db.commit()
     return f"/routes/{route_id}" if route_id else f"/logbook/{line_id}"
 
 
 @app.post("/logbook/{line_id}/field/{field}")
-async def update_line_field(line_id: int, field: str, value: Optional[str] = Form(None)):
+async def update_line_field(request: Request, line_id: int, field: str, value: Optional[str] = Form(None)):
     """Inline edit of one logbook-line column from the route page. A note
     comes back to its line in the log table (#ligne-…), where it is shown
     since 03/12/2026, rather than the top of the page."""
-    url = await _set_line_field(line_id, field, value)
+    url = await _set_line_field(line_id, field, value, _auteur(request))
     return RedirectResponse(url=url + (f"#ligne-{line_id}" if field == "notes" else ""), status_code=303)
 
 
 @app.post("/logbook/note")
-async def add_line_note(line_id: int = Form(...), value: Optional[str] = Form(None)):
+async def add_line_note(request: Request, line_id: int = Form(...), value: Optional[str] = Form(None)):
     """« + Note sur une ligne »: annotate a line picked from the dropdown of
     unannotated ones; back to that line in the log table."""
-    return RedirectResponse(url=await _set_line_field(line_id, "notes", value) + f"#ligne-{line_id}", status_code=303)
+    return RedirectResponse(url=await _set_line_field(line_id, "notes", value, _auteur(request)) + f"#ligne-{line_id}",
+                            status_code=303)
 
 
 # ── Recherche ─────────────────────────────────────────────────────────────────

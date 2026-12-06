@@ -42,6 +42,7 @@
     .ligne-entete h2 { margin: 0; font-size: 18px; text-align: center; }
     .ligne-entete .annuler { justify-self: end; color: var(--muted); text-decoration: none; font-size: 14px; padding: 6px 4px; }
     .ligne-entete button { justify-self: start; }
+    .ligne-auteurs { font-size: 13px; font-weight: 400; color: var(--muted); margin-top: 4px; }
     /* Plus serré, pour que tout tienne sur un écran d'iPad. */
     .field-groups { gap: 6px 16px !important; }
     .field-group { gap: 6px !important; }
@@ -121,6 +122,13 @@
         <span class="ligne-date" style="font-size:14px;color:var(--muted)">
             du {{ line.timestamp[:10] | datefr }} à {{ line.timestamp[11:13] }}h{{ line.timestamp[14:16] }}
         </span>
+        {% endif %}
+        {# Qui a écrit la ligne, qui l'a modifiée en dernier (logbook_lines.created_by…). #}
+        {% macro quand(d) %}le {{ d[:10] | datefr }} à {{ d[11:16] }}{% endmacro %}
+        {% set cree = ('Créée par ' ~ line.cree_par ~ ((' ' ~ quand(line.created_at)) if line.created_at else '')) if line.cree_par else '' %}
+        {% set modifie = ('modifiée par ' ~ line.modifie_par ~ ' ' ~ quand(line.updated_at)) if line.modifie_par and line.updated_at else '' %}
+        {% if cree or modifie %}
+        <div class="ligne-auteurs">{{ cree }}{{ ' · ' if cree and modifie }}{{ modifie[:1] | upper if not cree else modifie[:1] }}{{ modifie[1:] }}</div>
         {% endif %}
     </h2>
     <a href="/routes/{{ line.route_id }}" class="annuler">Annuler</a>
@@ -293,7 +301,7 @@
                    value="{{ (line.timestamp[:16] | replace(' ', 'T')) if line.timestamp else '' }}">
         </div>
         <div>
-            <label>Notes / Journal</label>
+            <label>Notes de cette ligne</label>
             <textarea name="notes" rows="2" placeholder="Observations, événements...">{{ line.notes or '' }}</textarea>
         </div>
     </div>
