@@ -50,7 +50,8 @@
         <form method="POST" action="/ship/select/{{ ship.id }}">
             {# La page d'où l'on vient : on y retourne, pour le nouveau navire. #}
             {% if from_page %}<input type="hidden" name="from_page" value="{{ from_page }}">{% endif %}
-            <button type="submit" class="btn btn-blue choix-navire">Sélectionner</button>
+            {# Bleu foncé, comme « Nouvelle tâche » (btn-geant-bleu), plutôt que le cyan de btn-blue. #}
+            <button type="submit" class="btn choix-navire" style="background:var(--accent);color:var(--sur-couleur)">Sélectionner</button>
         </form>
         {% endif %}
     </div>
