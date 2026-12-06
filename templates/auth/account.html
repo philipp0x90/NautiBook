@@ -18,10 +18,13 @@
 {% if peut(request, 'modifications') %}
 {# Le journal de ce que les autres écrivent ; la pastille du compte compte les nouvelles. #}
 {% set n = modifs_nouvelles(request) %}
-<a href="/modifications" class="card auth-card" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit">
+{# Des modifications non lues : l'encart encadré de rouge, comme la pastille. #}
+<a href="/modifications" class="card auth-card" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit{{ ';border:2px solid var(--rouge)' if n }}">
     <span style="flex:1;font-weight:600">Journal des modifications</span>
-    {% if n %}<span class="meta" style="color:var(--accent);font-weight:600">{{ n }} nouvelle{{ 's' if n > 1 }}</span>{% endif %}
-    <span style="color:var(--accent);font-size:20px">›</span>
+    {% if n %}<span style="color:var(--rouge);font-weight:700;font-size:14px;line-height:1">{{ n }} nouvelle{{ 's' if n > 1 }}</span>{% endif %}
+    {# Chevron dessiné : un « › » se cale sur la ligne de base, plus bas que le texte. #}
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="var(--accent)"
+         stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M9 5l7 7-7 7"/></svg>
 </a>
 {% endif %}
 

@@ -757,6 +757,15 @@ async def init_db():
                 seen_at DATETIME
             )
         """)
+        # Entrées effacées du journal par un lecteur : pour lui seul, les
+        # autres les gardent.
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS modifications_masquees (
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                modification_id INTEGER NOT NULL REFERENCES modifications(id) ON DELETE CASCADE,
+                PRIMARY KEY (user_id, modification_id)
+            )
+        """)
         # Un an d'historique suffit.
         await db.execute("DELETE FROM modifications WHERE updated_at < datetime('now', 'localtime', '-365 days')")
 
@@ -2045,7 +2054,7 @@ SECTION_RULES = [
     # de l'affichage vaut pour chacun ; ses autres blocs demandent
     # parametres.voir (gabarit), et chacune de ses écritures a sa propre
     # adresse sous /settings/.
-    (r"^/modifications$", "modifications"),
+    (r"^/modifications(/|$)", "modifications"),
     (r"^/settings$", None),
     (r"^/settings(/|$)", "parametres"),
 ]
@@ -2241,7 +2250,8 @@ MODIFS_EXCLUS = re.compile(
     r"|routes/\d+/(new-line|quick-line)$"
     r"|carnet/(\d+/comments|comments/)"
     r"|(carnet|cruises|ship/contacts|ship/expenses)/import$"
-    r"|cruises/\d+/gpx/new$)"
+    r"|cruises/\d+/gpx/new$"
+    r"|modifications/)"
 )
 
 # Les fiches : comment les nommer. La requête reçoit l'id et rend
@@ -2553,6 +2563,8 @@ async def _modif_noter(request: Request, user: dict, trace: dict, location: str)
                     "UPDATE modifications SET updated_at = ?, nom = ?, url = ?, details = ?, champs = ? WHERE id = ?",
                     (maintenant, fiche["nom"], fiche["url"], " · ".join(details) or None,
                      ",".join(anciens) or None, row[0]))
+                # Effacée par un lecteur, elle reparaît : il y a du nouveau.
+                await db.execute("DELETE FROM modifications_masquees WHERE modification_id = ?", (row[0],))
                 await db.commit()
                 return
         if fiche["action"] == "supprime":
@@ -2575,8 +2587,9 @@ def _modifs_filtre(user: dict) -> tuple:
     rubriques = [s for s in {*ACCESS_GRID, *YES_NO_GRID}
                  if can(user, s if s in YES_NO_GRID else f"{s}.voir")]
     marques = ", ".join("?" * len(rubriques)) or "NULL"
-    return (f"m.crew_member_id IS NOT ? AND (m.section IS NULL OR m.section IN ({marques}))",
-            [user["crew_member_id"], *rubriques])
+    return (f"""m.crew_member_id IS NOT ? AND (m.section IS NULL OR m.section IN ({marques}))
+                AND m.id NOT IN (SELECT modification_id FROM modifications_masquees WHERE user_id = ?)""",
+            [user["crew_member_id"], *rubriques, user["id"]])
 
 
 async def _modifs_vu(db, user_id: int) -> str:
@@ -2597,6 +2610,17 @@ async def _modifs_nouvelles_compte(user: dict) -> int:
 templates.env.globals["modifs_nouvelles"] = lambda request: getattr(request.state, "modifs_nouvelles", 0)
 
 MODIFS_PAGE = 300
+
+
+@app.post("/modifications/{modif_id}/remove")
+async def modification_remove(request: Request, modif_id: int):
+    """✕ d'une entrée du journal : effacée pour ce lecteur seulement.
+    « remove » et non « delete » : rien n'est supprimé de la base."""
+    async with connect() as db:
+        await db.execute("INSERT OR IGNORE INTO modifications_masquees (user_id, modification_id) VALUES (?, ?)",
+                         (request.state.user["id"], modif_id))
+        await db.commit()
+    return RedirectResponse(url="/modifications", status_code=303)
 
 
 def _modif_lien(url: Optional[str], champs: Optional[str]) -> Optional[str]:
