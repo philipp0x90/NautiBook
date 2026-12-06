@@ -1190,6 +1190,26 @@ async def _migrate(db):
         if col not in colonnes:
             await db.execute(f"ALTER TABLE logbook_lines ADD COLUMN {col} {sql}")
             print(f"Migration: logbook_lines.{col} added")
+    # Même chose pour les escales, les dépenses et les tâches (06/12/2026) :
+    # qui les a créées, qui les a modifiées en dernier et quand (signées par
+    # le middleware, _modif_signer). Les fiches d'avant sont à l'Amiral ; leur
+    # created_at, posé par SQLite en UTC (CURRENT_TIMESTAMP), passe une fois
+    # à l'heure locale comme tout le reste de l'app.
+    for table in MODIFS_SIGNES.values():
+        cursor = await db.execute(f"PRAGMA table_info({table})")
+        colonnes = {row[1] for row in await cursor.fetchall()}
+        if "created_by" not in colonnes:
+            await db.execute(f"ALTER TABLE {table} ADD COLUMN created_by INTEGER"
+                             " REFERENCES crew_members(id) ON DELETE SET NULL")
+            await db.execute(f"UPDATE {table} SET created_by ="
+                             " (SELECT crew_member_id FROM users WHERE rank = 'amiral'),"
+                             " created_at = datetime(created_at, 'localtime')")
+            print(f"Migration: {table}.created_by added, existing rows given to the Amiral")
+        for col, sql in (("updated_by", "INTEGER REFERENCES crew_members(id) ON DELETE SET NULL"),
+                         ("updated_at", "DATETIME")):
+            if col not in colonnes:
+                await db.execute(f"ALTER TABLE {table} ADD COLUMN {col} {sql}")
+                print(f"Migration: {table}.{col} added")
     # Plaque CE du constructeur : catégorie de conception (A, B, C, D) et
     # nombre maximal de personnes à bord (carte Caractéristiques de la fiche).
     cursor = await db.execute("PRAGMA table_info(ship_info)")
@@ -2224,7 +2244,9 @@ async def require_login_to_write(request: Request, call_next):
     # Écriture d'un Capitaine ou d'un Matelot : notée au journal des
     # modifications. Ce qui va disparaître est nommé avant l'écriture.
     trace = None
-    if user and request.method == "POST" and user["rank"] in MODIFS_AUTEURS:
+    # (Toute écriture est suivie, quel que soit le rang : elle signe aussi les
+    # fiches qui gardent leur auteur, _modif_signer.)
+    if user and request.method == "POST":
         try:
             trace = await _modif_avant(request, path)
         except Exception as exc:   # le journal ne doit jamais bloquer une écriture
@@ -2327,6 +2349,50 @@ MODIFS_TABLES = {"depense": "expenses", "escale": "stopovers", "tache": "todo_it
                  "equipier": "crew_members", "croisiere": "cruises", "route": "routes", "plein": "fuel_fills",
                  "navire": "ship_info", "carnet": "carnet_entries", "itineraire": "itineraries",
                  "ligne": "logbook_lines"}
+# Fiches qui gardent qui les a créées et modifiées (created_by, updated_by,
+# updated_at), affiché sur leur formulaire. Les lignes du journal le font
+# dans leurs propres handlers (_insert_line, _line_stamp).
+MODIFS_SIGNES = {"escale": "stopovers", "depense": "expenses", "tache": "todo_items"}
+
+
+async def _modif_signer(db, fiche: dict, user: dict):
+    """Signe une fiche de MODIFS_SIGNES après une écriture qui l'a changée :
+    son auteur à la création, sinon son dernier modificateur."""
+    table = MODIFS_SIGNES.get(fiche.get("kind"))
+    if not table or fiche.get("ident") is None or fiche["action"] == "supprime":
+        return
+    quand = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    if fiche["action"] == "cree":
+        await db.execute(f"UPDATE {table} SET created_by = ?, created_at = ? WHERE id = ?",
+                         (user["crew_member_id"], quand, fiche["ident"]))
+    else:
+        await db.execute(f"UPDATE {table} SET updated_by = ?, updated_at = ? WHERE id = ?",
+                         (user["crew_member_id"], quand, fiche["ident"]))
+
+
+async def _signature(db, table: str, ident: int) -> Optional[str]:
+    """« Créée par … le … · modifiée par … le … », sous le titre d'un
+    formulaire ; None si on ne sait rien."""
+    cursor = await db.execute(
+        f"""SELECT TRIM(COALESCE(c.first_name, '') || ' ' || COALESCE(c.last_name, '')), t.created_at,
+                   TRIM(COALESCE(u.first_name, '') || ' ' || COALESCE(u.last_name, '')), t.updated_at
+            FROM {table} t
+            LEFT JOIN crew_members c ON t.created_by = c.id
+            LEFT JOIN crew_members u ON t.updated_by = u.id
+            WHERE t.id = ?""", (ident,))
+    row = await cursor.fetchone()
+    if row is None:
+        return None
+    def quand(d):
+        return f" le {d[8:10]}/{d[5:7]}/{d[:4]} à {d[11:16]}" if d and len(d) >= 16 else ""
+    morceaux = []
+    if row[0]:
+        morceaux.append(f"Créée par {row[0]}{quand(row[1])}")
+    if row[2] and row[3]:
+        morceaux.append(f"{'modifiée' if morceaux else 'Modifiée'} par {row[2]}{quand(row[3])}")
+    return " · ".join(morceaux) or None
+
+
 # Colonnes qui bougent sans que personne les ait saisies : pas des champs modifiés.
 MODIFS_COLONNES_IGNOREES = {"id", "created_at", "updated_at", "created_by", "updated_by", "finished", "balance", "photo_crop"}
 
@@ -2566,6 +2632,11 @@ async def _modif_noter(request: Request, user: dict, trace: dict, location: str)
             if not changes and not fiche["details"]:
                 return   # rien n'a changé (enregistrement sans retouche, saisie refusée)
             champs += [c for c in changes if c not in champs]
+        await _modif_signer(db, fiche, user)
+        if user["rank"] not in MODIFS_AUTEURS:
+            # L'Amiral : signé, mais pas au journal — personne ne le surveille.
+            await db.commit()
+            return
         if fiche["action"] == "modifie":
             # Retouches de la même fiche par la même personne dans l'heure :
             # une seule ligne, qui se met à jour.
@@ -2646,13 +2717,20 @@ async def modification_remove(request: Request, modif_id: int):
     return RedirectResponse(url="/modifications", status_code=303)
 
 
-def _modif_lien(url: Optional[str], champs: Optional[str]) -> Optional[str]:
+def _modif_lien(url: Optional[str], champs: Optional[str], ship_id: Optional[int] = None,
+                courant: Optional[int] = None) -> Optional[str]:
     """L'adresse de la fiche, avec ?surligner=… avant l'ancre : la page
-    surligne ces champs (script « Surligner les champs modifiés », base.html)."""
-    if not url or not champs:
+    surligne ces champs (script « Surligner les champs modifiés », base.html).
+    La fiche d'un autre navire que le navire courant passe d'abord par
+    /ship/switch, sans quoi /ship/info (et le menu) montreraient le mauvais."""
+    if not url:
         return url
-    base, diese, ancre = url.partition("#")
-    return f"{base}{'&' if '?' in base else '?'}surligner={quote(champs)}{diese}{ancre}"
+    if champs:
+        base, diese, ancre = url.partition("#")
+        url = f"{base}{'&' if '?' in base else '?'}surligner={quote(champs)}{diese}{ancre}"
+    if ship_id and courant and ship_id != courant:
+        url = f"/ship/switch/{ship_id}?next={quote(url, safe='')}"
+    return url
 
 
 @app.get("/modifications", response_class=HTMLResponse)
@@ -2672,6 +2750,10 @@ async def modifications_page(request: Request):
         lignes = [dict(r) for r in await cursor.fetchall()]
         cursor = await db.execute("SELECT COUNT(*) FROM ship_info")
         plusieurs_navires = (await cursor.fetchone())[0] > 1
+        # Le navire que montre l'appareil (celui du cookie, ou le premier s'il
+        # n'existe plus) : les fiches d'un autre passent par /ship/switch.
+        navire = await _fetch_ship(db, get_current_ship_id(request))
+        courant = navire["id"] if navire else None
         await db.execute(
             "INSERT INTO modifications_vues (user_id, seen_at) VALUES (?, ?)"
             " ON CONFLICT(user_id) DO UPDATE SET seen_at = excluded.seen_at",
@@ -2682,7 +2764,7 @@ async def modifications_page(request: Request):
     for l in lignes:
         l["nouvelle"] = l["updated_at"] > vu
         l["ship_name"] = l["ship_name"] if plusieurs_navires else None
-        l["lien"] = _modif_lien(l["url"], l["champs"])
+        l["lien"] = _modif_lien(l["url"], l["champs"], l["ship_id"], courant)
         jour = l["updated_at"][:10]
         if not jours or jours[-1]["jour"] != jour:
             jours.append({"jour": jour, "lignes": []})
@@ -2916,6 +2998,21 @@ async def ship_select(request: Request, from_page: Optional[str] = Query(None, a
 async def set_current_ship(ship_id: int, from_page: Optional[str] = Form(None)):
     response = RedirectResponse(url=_page_for_ship(from_page), status_code=303)
     response.set_cookie(key="ship_id", value=str(ship_id), max_age=365 * 24 * 3600, httponly=True)
+    return response
+
+
+@app.get("/ship/switch/{ship_id}")
+async def switch_ship(ship_id: int, next: Optional[str] = None):
+    """Passer sur un navire puis ouvrir une de ses pages : les liens du
+    Journal des modifications vers la fiche d'un autre navire que le navire
+    courant (/ship/info montre toujours ce dernier). Comme « Changer de
+    navire », ne pose qu'un cookie : libre pour tous."""
+    async with connect() as db:
+        cursor = await db.execute("SELECT 1 FROM ship_info WHERE id = ?", (ship_id,))
+        existe = await cursor.fetchone()
+    response = RedirectResponse(url=_safe_next(next, "/ship/info"), status_code=303)
+    if existe:
+        response.set_cookie(key="ship_id", value=str(ship_id), max_age=365 * 24 * 3600, httponly=True)
     return response
 
 
@@ -3973,9 +4070,10 @@ async def expense_detail(request: Request, entry_id: int):
         db.row_factory = aiosqlite.Row
         cursor = await db.execute("SELECT * FROM expenses WHERE id = ?", (entry_id,))
         entry = await cursor.fetchone()
+        signature = await _signature(db, "expenses", entry_id) if entry else None
     if entry is None:
         raise HTTPException(status_code=404, detail="Expense not found")
-    return await _expense_form(request, dict(entry))
+    return await _expense_form(request, {**dict(entry), "signature": signature})
 
 
 # unit_type et category restent en base mais ne sont plus saisis : l'UPDATE ne
@@ -4210,6 +4308,7 @@ async def edit_todo_form(request: Request, item_id: int, next: Optional[str] = N
         contacts = await _todo_contacts(db, get_current_ship_id(request))
         cursor = await db.execute("SELECT * FROM todo_documents WHERE todo_id = ? ORDER BY id", (item_id,))
         documents = [dict(d) for d in await cursor.fetchall()]
+        signature = await _signature(db, "todo_items", item_id)
     if item is None:
         raise HTTPException(status_code=404, detail="Item not found")
     return templates.TemplateResponse(
@@ -4217,7 +4316,7 @@ async def edit_todo_form(request: Request, item_id: int, next: Optional[str] = N
         {
             "request": request, "active_section": "ship",
             "current_ship": dict(ship) if ship else None,
-            "item": dict(item),
+            "item": {**dict(item), "signature": signature},
             # Idem : « Retour » revient à la page appelante.
             "next": next,
             "contacts": contacts,
@@ -7672,9 +7771,10 @@ async def edit_stopover_form(request: Request, stopover_id: int, escales: Option
         expense = await cursor.fetchone()
         suppliers = await _supplier_names(db, stopover["route_id"]) if stopover else []
         prev_id, next_id = await _stopover_neighbours(db, stopover_id)
+        signature = await _signature(db, "stopovers", stopover_id)
     if stopover is None:
         raise HTTPException(status_code=404, detail="Stopover not found")
-    stopover = dict(stopover)
+    stopover = {**dict(stopover), "signature": signature}
     stopover["expense"] = dict(expense) if expense else None
     return templates.TemplateResponse(
         "routes/stopover_form.html",

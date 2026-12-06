@@ -103,6 +103,9 @@
     <span class="btn" style="min-width:160px;margin:-10px 0;visibility:hidden" aria-hidden="true">← <span class="btn-lib">Comptes</span></span>
 </div>
 
+{% if edition %}{# Qui a créé la fiche, qui l'a modifiée en dernier (main.py, _signature). #}
+{% if entry.signature %}<div class="fiche-signature" style="max-width:1014px">{{ entry.signature }}</div>{% endif %}{% endif %}
+
 {# Dépense liée à une escale (_sync_stopover_expense) : l'escale en est la
    référence. La fiche se lit ici, champs figés, et se modifie là-bas. #}
 {% set verrou = edition and entry.stopover_id %}

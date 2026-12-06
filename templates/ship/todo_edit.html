@@ -8,6 +8,9 @@
     <div class="section-bar-title">Modifier tâche</div>
 </div>
 
+{# Qui a créé la fiche, qui l'a modifiée en dernier (main.py, _signature). #}
+{% if item.signature %}<div class="fiche-signature" style="max-width:none">{{ item.signature }}</div>{% endif %}
+
 <form method="POST" action="/ship/todo/{{ item.id }}/edit" enctype="multipart/form-data" class="todo-form" id="todo-form">
 {% include "ship/_todo_form.html" %}
 </form>

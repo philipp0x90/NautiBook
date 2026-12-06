@@ -100,6 +100,9 @@
     {% endif %}
 </div>
 
+{# Qui a créé la fiche, qui l'a modifiée en dernier (main.py, _signature). #}
+{% if stopover.signature %}<div class="fiche-signature" style="max-width:674px">{{ stopover.signature }}</div>{% endif %}
+
 <form method="POST" action="{{ action }}" class="card escale-carte" id="escale-form" enctype="multipart/form-data"
       {% if nouveau %}data-avertir="L'escale n'est pas enregistrée."{% endif %}>
 
