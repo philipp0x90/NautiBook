@@ -869,6 +869,10 @@
         .recap-gasoil .detail { font-size: 11px; color: var(--muted); margin-top: 2px; }
         /* Ligne retrouvée au retour d'une fiche (script « Retour à une liste »). */
         .ligne-retrouvee, .ligne-retrouvee td { background: var(--surligne) !important; transition: background .6s; }
+        /* Champ modifié par quelqu'un d'autre, la fiche ouverte depuis le
+           Journal des modifications (script « Surligner les champs modifiés »). */
+        .modif-surligne, .modif-surligne > td, tbody.modif-surligne td { background: var(--surligne) !important;
+            box-shadow: 0 0 0 3px var(--surligne-fort); border-radius: 6px; }
         /* Toutes les cartes : les couches de Leaflet (z-index 400 à 1000)
            restent dans la carte, sous le menu déroulant et les en-têtes collés. */
         .leaflet-container { isolation: isolate; }
@@ -1428,9 +1432,12 @@ window.carteTactile = function (map) {
     {# Compte : « Connexion » pour un visiteur (Mousse), « Mon compte » une fois
        connecté — le même pictogramme, plein et coloré quand on l'est. #}
     {% set moi = utilisateur(request) %}
+    {# Pastille : les modifications des autres depuis la dernière visite du
+       journal (Amiral et Capitaines, main.py, « Journal des modifications »). #}
+    {% set n_modifs = modifs_nouvelles(request) %}
     <a href="{{ '/account' if moi else '/login?next=' ~ (request.url.path | urlencode) }}"
-       class="topbar-settings{{ ' topbar-connecte' if moi else '' }}"
-       title="{{ (moi.first_name or moi.username) ~ ' · ' ~ rank_labels[moi.rank] if moi else 'Connexion' }}"
+       class="topbar-settings nav-a-pastille{{ ' topbar-connecte' if moi else '' }}"
+       title="{{ (moi.first_name or moi.username) ~ ' · ' ~ rank_labels[moi.rank] ~ (' — ' ~ n_modifs ~ ' modification(s) par d\'autres' if n_modifs else '') if moi else 'Connexion' }}"
        aria-label="{{ 'Mon compte' if moi else 'Connexion' }}">
         {# Connecté avec une photo : la photo, en rond, sans contour ; sinon le
            pictogramme. La photo de 400 px est réduite par le navigateur. #}
@@ -1444,6 +1451,7 @@ window.carteTactile = function (map) {
         </svg>
         {% endif %}
         <span class="nav-lib topbar-prenom">{{ (moi.first_name or moi.username) if moi else 'Connexion' }}</span>
+        {% if n_modifs %}<span class="nav-pastille">{{ n_modifs if n_modifs < 100 else '99+' }}</span>{% endif %}
     </a>
 
     {# Roue crantée (Gear.svg), inlinée comme le logo et l'icône de navire : pas
@@ -2031,6 +2039,51 @@ document.querySelectorAll('input[data-envoi-sortie]').forEach(function (champ) {
     placer(); addEventListener('load', placer);
     surlignees.forEach(el => el.classList.add('ligne-retrouvee'));
     setTimeout(() => surlignees.forEach(el => el.classList.remove('ligne-retrouvee')), 1800);
+})();
+
+// Surligner les champs modifiés : la fiche ouverte depuis le Journal des
+// modifications (main.py, _modif_lien) porte ?surligner=col1,col2 — les
+// colonnes que l'écriture a changées. Un champ se retrouve par son nom de
+// formulaire (name="cost"), par son formulaire de modification sur place
+// (action …/field/notes) ou par l'id de sa section (#documents) ; c'est son
+// bloc (libellé et case) qui est surligné. Avec une ancre (#ligne-…), on
+// cherche dans ce qu'elle désigne, et c'est elle qu'on surligne si aucun
+// champ n'y est visible. Le surlignage reste jusqu'au départ de la page.
+(function () {
+    const params = new URLSearchParams(location.search);
+    const voulus = (params.get('surligner') || '').split(',').filter(Boolean);
+    if (!voulus.length) return;
+    params.delete('surligner');
+    history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '') + location.hash);
+    // Colonnes saisies dans plusieurs cases (position en degrés, minutes, hémisphère).
+    const ALIAS = { position_lat: ['lat_deg', 'lat_min', 'lat_hem'], position_lon: ['lon_deg', 'lon_min', 'lon_hem'] };
+    const ancre = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+    const portee = ancre || document;
+    const visible = el => el.getClientRects().length > 0;
+    const blocs = new Set();
+    voulus.forEach(function (col) {
+        const noms = ALIAS[col] || [col];
+        const trouves = [];
+        noms.forEach(function (n) {
+            const sel = CSS.escape(n);
+            portee.querySelectorAll('[name="' + sel + '"], form[action$="/field/' + sel + '"]').forEach(el => trouves.push(el));
+        });
+        const section = document.getElementById(col);
+        if (section) trouves.push(section);
+        trouves.filter(visible).forEach(function (el) {
+            let bloc = el;
+            if (el.tagName !== 'FORM' && el.tagName !== 'SECTION' && !el.id) {
+                bloc = el.closest('form.ligne, .ligne, tr') || el.parentElement;
+            }
+            blocs.add(bloc);
+        });
+    });
+    if (!blocs.size && ancre) blocs.add(ancre);
+    if (!blocs.size) return;
+    blocs.forEach(b => b.classList.add('modif-surligne'));
+    const premier = [...blocs][0];
+    const placer = () => premier.scrollIntoView({ block: 'center' });
+    placer(); addEventListener('load', placer);
 })();
 
 // Garder sa place après un enregistrement. Chaque modification sur place est

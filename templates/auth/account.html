@@ -15,6 +15,16 @@
     </form>
 </div>
 
+{% if peut(request, 'modifications') %}
+{# Le journal de ce que les autres écrivent ; la pastille du compte compte les nouvelles. #}
+{% set n = modifs_nouvelles(request) %}
+<a href="/modifications" class="card auth-card" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit">
+    <span style="flex:1;font-weight:600">Journal des modifications</span>
+    {% if n %}<span class="meta" style="color:var(--accent);font-weight:600">{{ n }} nouvelle{{ 's' if n > 1 }}</span>{% endif %}
+    <span style="color:var(--accent);font-size:20px">›</span>
+</a>
+{% endif %}
+
 <form method="POST" action="/account/password" class="card auth-card">
     <h2 style="font-size:16px">Changer de mot de passe</h2>
     {% if error %}<div class="auth-msg erreur">{{ error }}</div>{% endif %}

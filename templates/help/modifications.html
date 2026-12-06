@@ -1,0 +1,46 @@
+{% extends "help/_page.html" %}
+{# Rédigé le 06/12/2026, brouillon à faire relire par l'utilisateur. #}
+{% block aide_titre %}Journal des modifications · {% endblock %}
+{% block aide_contenu %}
+<h1>Journal des modifications — mode d'emploi</h1>
+
+<p>Le <b>Journal des modifications</b> prévient l'<b>Amiral</b> et les <b>Capitaines</b> de ce que les autres
+écrivent dans NautiBook : une fiche créée, corrigée ou supprimée, un document joint ou retiré.</p>
+
+<h2>1. Qui est prévenu de quoi</h2>
+<ul>
+    <li>Seules les écritures des <b>Capitaines</b> et des <b>Matelots</b> sont notées.</li>
+    <li>L'<b>Amiral</b> voit celles de tous les Capitaines et Matelots.</li>
+    <li>Un <b>Capitaine</b> voit celles des Matelots et des autres Capitaines, mais pas les siennes, ni celles
+        d'une rubrique qui lui est cachée.</li>
+</ul>
+
+<h2>2. Ce qui n'est pas noté</h2>
+<ul>
+    <li>Les <b>lignes du journal de bord saisies en navigation</b> (« + Nouvelle ligne » et « Détails ») : il y en
+        a des dizaines par jour, et c'est leur rôle. Corriger ou supprimer une ligne existante, en revanche,
+        est noté.</li>
+    <li>Les <b>commentaires du Carnet</b> : ils ont déjà leur pastille, sur l'onglet Carnets.</li>
+    <li>La connexion, le mot de passe et les Réglages.</li>
+</ul>
+
+<h2>3. La pastille</h2>
+<p>Une <b>pastille rouge</b> sur l'icône de votre compte, en haut à droite, compte les modifications faites par
+les autres depuis votre dernière visite du journal. Touchez l'icône, puis <b>Journal des modifications</b> :
+la pastille retombe à zéro.</p>
+
+<h2>4. Le journal</h2>
+<ul>
+    <li>Les modifications sont rangées <b>par jour</b>, les plus récentes en haut, avec leur heure.</li>
+    <li>Celles qui sont nouvelles depuis votre dernière visite sont sur fond bleu et marquées <b>Nouveau</b>.</li>
+    <li>Les retouches d'une même fiche par la même personne <b>dans l'heure</b> tiennent sur une seule ligne :
+        son heure est celle de la dernière retouche, « depuis 14:05 » celle de la première.</li>
+    <li>Une fiche supprimée garde son nom dans le journal, mais n'a plus de lien.</li>
+    <li>Le journal garde <b>un an</b> d'historique.</li>
+</ul>
+
+<h2>5. Voir ce qui a changé</h2>
+<p>Touchez une modification : la fiche s'ouvre, et les <b>champs modifiés sont surlignés en jaune</b>
+(le montant d'une dépense, la note d'une ligne du journal, les documents d'une escale…). Le surlignage
+disparaît quand vous quittez la page.</p>
+{% endblock %}

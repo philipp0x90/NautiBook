@@ -720,6 +720,45 @@ async def init_db():
                 PRIMARY KEY (crew_member_id, ship_id)
             )
         """)
+        # Journal des modifications (06/12/2026) : ce que Capitaines et
+        # Matelots écrivent, pour que l'Amiral et les Capitaines en soient
+        # prévenus (section « Journal des modifications »). Une ligne par
+        # fiche touchée, les retouches d'une même personne dans l'heure
+        # regroupées. Le nom de la fiche est copié : il reste lisible
+        # après sa suppression.
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS modifications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                crew_member_id INTEGER REFERENCES crew_members(id) ON DELETE SET NULL,
+                auteur TEXT,
+                auteur_rang TEXT,
+                ship_id INTEGER REFERENCES ship_info(id) ON DELETE CASCADE,
+                section TEXT,
+                action TEXT,
+                fiche TEXT,
+                quoi TEXT,
+                nom TEXT,
+                url TEXT,
+                details TEXT,
+                champs TEXT,
+                created_at DATETIME,
+                updated_at DATETIME
+            )
+        """)
+        await db.execute("CREATE INDEX IF NOT EXISTS modifications_date ON modifications(updated_at)")
+        # Les champs modifiés, que la page ouverte depuis le journal surligne.
+        cursor = await db.execute("PRAGMA table_info(modifications)")
+        if "champs" not in {row[1] for row in await cursor.fetchall()}:
+            await db.execute("ALTER TABLE modifications ADD COLUMN champs TEXT")
+        # Dernière visite du journal, par compte : ce qui a bougé depuis est nouveau.
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS modifications_vues (
+                user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                seen_at DATETIME
+            )
+        """)
+        # Un an d'historique suffit.
+        await db.execute("DELETE FROM modifications WHERE updated_at < datetime('now', 'localtime', '-365 days')")
 
         # Comptes de connexion. Un compte appartient à une fiche équipier, une
         # fiche a au plus un compte ; un équipier sans compte est « Mousse »
@@ -1959,6 +1998,7 @@ YES_NO_GRID = {
     "imports":    (False,  False,   False,     True),
     "rangs":      (False,  False,   False,     True),
     "proprietaires": (False, False,  False,     True),   # ajouter, retirer, voir les parts
+    "modifications": (False, False,  True,      True),   # journal des modifications des autres
 }
 _RANK_COLUMN = {None: 0, "matelot": 1, "capitaine": 2, "amiral": 3}
 
@@ -2005,6 +2045,7 @@ SECTION_RULES = [
     # de l'affichage vaut pour chacun ; ses autres blocs demandent
     # parametres.voir (gabarit), et chacune de ses écritures a sa propre
     # adresse sous /settings/.
+    (r"^/modifications$", "modifications"),
     (r"^/settings$", None),
     (r"^/settings(/|$)", "parametres"),
 ]
@@ -2146,7 +2187,464 @@ async def require_login_to_write(request: Request, call_next):
     if user and request.method == "GET" and not path.startswith((IMG_URL, "/api", "/vendor")):
         request.state.carnet_nouveaux = await _carnet_nouveaux_compte(
             user["crew_member_id"], get_current_ship_id(request))
-    return await call_next(request)
+        if can(user, "modifications"):
+            request.state.modifs_nouvelles = await _modifs_nouvelles_compte(user)
+    # Écriture d'un Capitaine ou d'un Matelot : notée au journal des
+    # modifications. Ce qui va disparaître est nommé avant l'écriture.
+    trace = None
+    if user and request.method == "POST" and user["rank"] in MODIFS_AUTEURS:
+        try:
+            trace = await _modif_avant(request, path)
+        except Exception as exc:   # le journal ne doit jamais bloquer une écriture
+            print(f"Journal des modifications (avant) : {exc!r}")
+    response = await call_next(request)
+    if trace and (response.status_code == 303 or (
+            response.status_code == 200
+            and response.headers.get("content-type", "").startswith("application/json"))):
+        try:
+            await _modif_noter(request, user, trace, response.headers.get("location") or "")
+        except Exception as exc:
+            print(f"Journal des modifications : {exc!r}")
+    return response
+
+
+# ── Journal des modifications ─────────────────────────────────────────────────
+#
+# L'Amiral et les Capitaines sont prévenus de ce que les autres écrivent
+# (06/12/2026) : une pastille sur l'icône du compte, et la page /modifications.
+# Seuls les Capitaines et les Matelots sont notés — l'Amiral voit tout,
+# personne n'a à le surveiller. Un Capitaine ne voit pas sa propre écriture,
+# ni ce qui relève d'une rubrique qui lui est cachée (les Comptes d'un
+# Matelot… s'ils lui étaient ouverts).
+#
+# Tout passe par le middleware require_login_to_write : une écriture est un
+# POST terminé par une redirection 303 (ou le JSON des fiches qui
+# s'enregistrent seules). MODIFS_REGLES reconnaît l'adresse et dit quelle fiche
+# elle touche ; une adresse qu'aucune règle ne reconnaît est notée quand même,
+# sous le nom de sa rubrique, avec un lien vers la page d'où l'on écrivait :
+# une nouvelle route est couverte sans rien ajouter ici. MODIFS_EXCLUS écarte
+# ce qui ferait du bruit ou n'est pas une donnée : les lignes de journal
+# écrites en navigation (corriger une ligne existante, elle, est notée — choix
+# de l'utilisateur), les commentaires du Carnet (ils ont leur pastille), la
+# connexion, les Réglages, les aperçus d'import.
+#
+# Suppressions : la fiche n'existe plus après coup, son nom est donc lu avant
+# l'écriture (_modif_avant), et les lignes plus anciennes qui la concernaient
+# perdent leur lien.
+
+MODIFS_AUTEURS = ("capitaine", "matelot")
+MODIFS_GROUPE_MINUTES = 60
+
+MODIFS_EXCLUS = re.compile(
+    r"^/(login|logout|recover|setup|account/|settings(/|$)|ship/select/"
+    r"|crew/\d+/(become-admiral|rank|reset-password|username)$"
+    r"|routes/\d+/(new-line|quick-line)$"
+    r"|carnet/(\d+/comments|comments/)"
+    r"|(carnet|cruises|ship/contacts|ship/expenses)/import$"
+    r"|cruises/\d+/gpx/new$)"
+)
+
+# Les fiches : comment les nommer. La requête reçoit l'id et rend
+# (nom, navire, adresse).
+MODIFS_FICHES = {
+    "depense": ("la dépense", """SELECT COALESCE(NULLIF(designation, ''), supplier, 'sans désignation'),
+                                        ship_id, '/ship/expenses/' || id FROM expenses WHERE id = ?"""),
+    "escale": ("l'escale", """SELECT COALESCE(s.locality || ' — ' || s.name, s.locality, s.name, 'sans nom'),
+                                     c.ship_id, '/stopovers/' || s.id || '/edit'
+                              FROM stopovers s JOIN routes r ON s.route_id = r.id
+                              JOIN cruises c ON r.cruise_id = c.id WHERE s.id = ?"""),
+    "tache": ("la tâche", "SELECT COALESCE(title, 'sans titre'), ship_id, '/ship/todo/' || id || '/edit' FROM todo_items WHERE id = ?"),
+    "contact": ("le contact", "SELECT COALESCE(company, contact_name, 'sans nom'), ship_id, '/ship/contacts/' || id FROM contacts WHERE id = ?"),
+    "equipier": ("la fiche équipier de", """SELECT TRIM(COALESCE(first_name, '') || ' ' || COALESCE(last_name, '')),
+                                                   NULL, '/crew/' || id FROM crew_members WHERE id = ?"""),
+    "croisiere": ("la croisière", "SELECT COALESCE(name, 'sans nom'), ship_id, '/cruises/' || id FROM cruises WHERE id = ?"),
+    "route": ("la route", """SELECT COALESCE(r.departure_location, '?') || ' → ' || COALESCE(r.destination_location, '?')
+                                    || COALESCE(' (' || c.name || ')', ''),
+                                    c.ship_id, '/routes/' || r.id
+                             FROM routes r JOIN cruises c ON r.cruise_id = c.id WHERE r.id = ?"""),
+    "ligne": ("la ligne du journal", """SELECT strftime('%d/%m/%Y %H:%M', l.timestamp) || ' · '
+                                               || COALESCE(r.departure_location, '?') || ' → ' || COALESCE(r.destination_location, '?'),
+                                               c.ship_id, '/routes/' || r.id || '#ligne-' || l.id
+                                        FROM logbook_lines l JOIN routes r ON l.route_id = r.id
+                                        JOIN cruises c ON r.cruise_id = c.id WHERE l.id = ?"""),
+    "plein": ("le plein", """SELECT strftime('%d/%m/%Y', date) || COALESCE(' · ' || REPLACE(printf('%g', liters), '.', ',') || ' L', ''),
+                                    ship_id, '/ship/fuel' FROM fuel_fills WHERE id = ?"""),
+    "navire": ("la fiche du navire", "SELECT COALESCE(name, 'sans nom'), id, '/ship/info' FROM ship_info WHERE id = ?"),
+    "carnet": ("le post du Carnet", """SELECT COALESCE(NULLIF(substr(REPLACE(COALESCE(text, ''), char(10), ' '), 1, 50), ''), 'photos'),
+                                              ship_id, '/carnet?croisiere=' || COALESCE(cruise_id, 'tout') || '#publication-' || id
+                                       FROM carnet_entries WHERE id = ?"""),
+    "itineraire": ("l'itinéraire", "SELECT COALESCE(name, 'sans nom'), ship_id, '/cruises/itinerary/' || id FROM itineraries WHERE id = ?"),
+}
+# Les éléments d'une fiche (documents joints, photos, étapes…) : la requête
+# rend (id de la fiche, nom de l'élément).
+MODIFS_ELEMENTS = {
+    "doc_depense": ("depense", "SELECT expense_id, title FROM expense_documents WHERE id = ?"),
+    "doc_escale": ("escale", "SELECT stopover_id, title FROM stopover_documents WHERE id = ?"),
+    "doc_tache": ("tache", "SELECT todo_id, title FROM todo_documents WHERE id = ?"),
+    "doc_croisiere": ("croisiere", "SELECT cruise_id, title FROM cruise_documents WHERE id = ?"),
+    "doc_navire": ("navire", "SELECT ship_id, title FROM ship_documents WHERE id = ?"),
+    "proprietaire": ("navire", """SELECT o.ship_id, TRIM(COALESCE(m.first_name, '') || ' ' || COALESCE(m.last_name, ''))
+                                  FROM ship_owners o JOIN crew_members m ON o.crew_member_id = m.id WHERE o.id = ?"""),
+    "photo_carnet": ("carnet", "SELECT entry_id, NULL FROM carnet_photos WHERE id = ?"),
+    "etape": ("itineraire", """SELECT itinerary_id, COALESCE(departure, '?') || ' → ' || COALESCE(arrival, '?')
+                               FROM itinerary_stages WHERE id = ?"""),
+}
+# Les tables où une création prend son id (le plus grand après l'écriture).
+MODIFS_TABLES = {"depense": "expenses", "escale": "stopovers", "tache": "todo_items", "contact": "contacts",
+                 "equipier": "crew_members", "croisiere": "cruises", "route": "routes", "plein": "fuel_fills",
+                 "navire": "ship_info", "carnet": "carnet_entries", "itineraire": "itineraries",
+                 "ligne": "logbook_lines"}
+# Colonnes qui bougent sans que personne les ait saisies : pas des champs modifiés.
+MODIFS_COLONNES_IGNOREES = {"id", "created_at", "updated_at", "finished", "balance", "photo_crop"}
+
+
+def _modif_champs_detail(detail: Optional[str]) -> list:
+    """Le bloc de la page à surligner pour un élément : ses documents, son
+    équipage, ses propriétaires (ids des sections dans les gabarits)."""
+    if not detail:
+        return []
+    if detail.startswith("document"):
+        return ["documents"]
+    if detail.startswith("équipage"):
+        return ["equipage"]
+    if detail.startswith(("propriétaire", "part de")):
+        return ["proprietaires"]
+    return []
+
+
+async def _modif_cliche(db, kind: str, ident: int) -> Optional[dict]:
+    """La ligne de la fiche telle qu'en base, pour comparer avant et après."""
+    table = MODIFS_TABLES.get(kind)
+    if not table or ident is None:
+        return None
+    db.row_factory = aiosqlite.Row
+    cursor = await db.execute(f"SELECT * FROM {table} WHERE id = ?", (ident,))
+    row = await cursor.fetchone()
+    db.row_factory = None
+    return dict(row) if row else None
+
+# (adresse, fiche ou élément, action, détail). L'id est le premier groupe de
+# l'expression ; sans groupe, la fiche est le navire courant (navire), ou celle
+# que crée l'écriture (action « cree »). Le détail peut nommer l'élément :
+# {nom}. La première règle qui convient s'applique.
+_R = lambda rx, kind, action="modifie", detail=None: (re.compile(rx), kind, action, detail)
+MODIFS_REGLES = [
+    # Carnet
+    _R(r"^/carnet/new$", "carnet", "cree"),
+    _R(r"^/carnet/photos/(\d+)/remove$", "photo_carnet", "modifie", "photo retirée"),
+    _R(r"^/carnet/(\d+)/delete$", "carnet", "supprime"),
+    _R(r"^/carnet/(\d+)/", "carnet"),
+    # Équipiers
+    _R(r"^/crew/new$", "equipier", "cree"),
+    _R(r"^/crew/(\d+)/delete$", "equipier", "supprime"),
+    _R(r"^/crew/(\d+)/photo", "equipier", "modifie", "photo"),
+    _R(r"^/crew/(\d+)/", "equipier"),
+    # Itinéraires
+    _R(r"^/cruises/itinerary/new$", "itineraire", "cree"),
+    _R(r"^/cruises/itinerary/stage/(\d+)/remove$", "etape", "modifie", "étape « {nom} » retirée"),
+    _R(r"^/cruises/itinerary/stage/(\d+)/", "etape", "modifie", "étapes"),
+    _R(r"^/cruises/itinerary/\d+/duplicate$", "itineraire", "cree"),
+    _R(r"^/cruises/itinerary/(\d+)/remove$", "itineraire", "supprime"),
+    _R(r"^/cruises/itinerary/(\d+)/stage/new$", "itineraire", "modifie", "étape ajoutée"),
+    _R(r"^/cruises/itinerary/(\d+)/", "itineraire"),
+    # Croisières
+    _R(r"^/cruises/new$", "croisiere", "cree"),
+    _R(r"^/cruises/(\d+)/delete$", "croisiere", "supprime"),
+    _R(r"^/cruises/\d+/documents/(\d+)/delete$", "doc_croisiere", "modifie", "document « {nom} » retiré"),
+    _R(r"^/cruises/\d+/documents/(\d+)/", "doc_croisiere", "modifie", "document « {nom} »"),
+    _R(r"^/cruises/(\d+)/documents/new$", "croisiere", "modifie", "document ajouté"),
+    _R(r"^/cruises/(\d+)/crew", "croisiere", "modifie", "équipage"),
+    _R(r"^/cruises/(\d+)/gpx/confirm$", "croisiere", "modifie", "traces GPX"),
+    _R(r"^/cruises/(\d+)/arrival$", "croisiere", "modifie", "arrivée"),
+    _R(r"^/cruises/(\d+)/", "croisiere"),
+    # Lignes du journal (leur création en navigation est exclue)
+    _R(r"^/logbook/note$", "ligne", "modifie", "note"),
+    _R(r"^/logbook/(\d+)/delete$", "ligne", "supprime"),
+    _R(r"^/logbook/(\d+)/", "ligne"),
+    # Routes
+    _R(r"^/routes/new$", "route", "cree"),
+    _R(r"^/routes/(\d+)/(delete|cancel)$", "route", "supprime"),
+    _R(r"^/routes/\d+/stopovers/new$", "escale", "cree"),
+    _R(r"^/routes/(\d+)/arrivee$", "route", "modifie", "arrivée"),
+    _R(r"^/routes/(\d+)/reopen$", "route", "modifie", "rouverte"),
+    _R(r"^/routes/(\d+)/track/remove$", "route", "modifie", "trace effacée"),
+    _R(r"^/routes/(\d+)/", "route"),
+    # Escales
+    _R(r"^/stopovers/documents/(\d+)/delete$", "doc_escale", "modifie", "document « {nom} » retiré"),
+    _R(r"^/stopovers/documents/(\d+)/", "doc_escale", "modifie", "document « {nom} »"),
+    _R(r"^/stopovers/(\d+)/delete$", "escale", "supprime"),
+    _R(r"^/stopovers/(\d+)/documents/new$", "escale", "modifie", "document ajouté"),
+    _R(r"^/stopovers/(\d+)/position$", "escale", "modifie", "position"),
+    _R(r"^/stopovers/(\d+)/", "escale"),
+    # Comptes
+    _R(r"^/ship/expenses/new$", "depense", "cree"),
+    _R(r"^/ship/expenses/documents/(\d+)/delete$", "doc_depense", "modifie", "document « {nom} » retiré"),
+    _R(r"^/ship/expenses/documents/(\d+)/", "doc_depense", "modifie", "document « {nom} »"),
+    _R(r"^/ship/expenses/(\d+)/delete$", "depense", "supprime"),
+    _R(r"^/ship/expenses/(\d+)/documents/new$", "depense", "modifie", "document ajouté"),
+    _R(r"^/ship/expenses/(\d+)/", "depense"),
+    # Contacts
+    _R(r"^/ship/contacts/new$", "contact", "cree"),
+    _R(r"^/ship/contacts/\d+/duplicate$", "contact", "cree"),
+    _R(r"^/ship/contacts/(\d+)/delete$", "contact", "supprime"),
+    _R(r"^/ship/contacts/(\d+)/", "contact"),
+    # To-do
+    _R(r"^/ship/todo/new$", "tache", "cree"),
+    _R(r"^/ship/todo/documents/(\d+)/remove$", "doc_tache", "modifie", "document « {nom} » retiré"),
+    _R(r"^/ship/todo/documents/(\d+)/", "doc_tache", "modifie", "document « {nom} »"),
+    _R(r"^/ship/todo/(\d+)/delete$", "tache", "supprime"),
+    _R(r"^/ship/todo/(\d+)/documents/new$", "tache", "modifie", "document ajouté"),
+    _R(r"^/ship/todo/(\d+)/done$", "tache", "modifie", "terminée"),
+    _R(r"^/ship/todo/(\d+)/undo$", "tache", "modifie", "rouverte"),
+    _R(r"^/ship/todo/(\d+)/", "tache"),
+    # Gasoil
+    _R(r"^/ship/fuel/new$", "plein", "cree"),
+    _R(r"^/ship/fuel/(\d+)/delete$", "plein", "supprime"),
+    _R(r"^/ship/fuel/(\d+)/", "plein"),
+    # Navire
+    _R(r"^/ship/new$", "navire", "cree"),
+    _R(r"^/ship/documents/(\d+)/delete$", "doc_navire", "modifie", "document « {nom} » retiré"),
+    _R(r"^/ship/documents/(\d+)/", "doc_navire", "modifie", "document « {nom} »"),
+    _R(r"^/ship/documents/new$", "navire", "modifie", "document ajouté"),
+    _R(r"^/ship/info/owners/(\d+)/remove$", "proprietaire", "modifie", "propriétaire {nom} retiré"),
+    _R(r"^/ship/info/owners/(\d+)/", "proprietaire", "modifie", "part de {nom}"),
+    _R(r"^/ship/info/owners/add$", "navire", "modifie", "propriétaire ajouté"),
+    _R(r"^/ship/info/photo", "navire", "modifie", "photo"),
+    _R(r"^/ship/info/", "navire"),
+]
+
+MODIFS_RUBRIQUES = {
+    "navire": "Navire", "todo": "To-Do List", "gasoil": "Gasoil", "comptes": "Comptes",
+    "contacts": "Contacts", "equipiers": "Équipages", "identite": "Équipages", "croisieres": "Croisières",
+    "journal": "Journal de bord", "carnet": "Carnets", "outils": "Outils", "parametres": "Réglages",
+    "imports": "Imports", "rangs": "Rangs", "proprietaires": "Propriétaires",
+}
+
+
+def _modif_section(path: str) -> Optional[str]:
+    perm = required_permission("POST", path)
+    return perm.split(".")[0] if perm else None
+
+
+async def _modif_fiche(db, kind: str, ident: int):
+    """(clé, quoi, nom, navire, adresse) d'une fiche, ou None si elle n'existe pas."""
+    quoi, sql = MODIFS_FICHES[kind]
+    cursor = await db.execute(sql, (ident,))
+    row = await cursor.fetchone()
+    if row is None:
+        return None
+    return {"fiche": f"{kind}:{ident}", "quoi": quoi, "nom": row[0], "ship_id": row[1], "url": row[2]}
+
+
+async def _modif_resoudre(db, request: Request, path: str, location: str = ""):
+    """La fiche que touche cette écriture, et le détail : un dict, ou None si
+    elle reste introuvable (déjà supprimée, création sans trace)."""
+    for rx, kind, action, detail in MODIFS_REGLES:
+        m = rx.match(path)
+        if not m:
+            continue
+        ident = int(m.group(1)) if m.groups() and m.group(1) and m.group(1).isdigit() else None
+        nom_element = None
+        if kind in MODIFS_ELEMENTS:
+            kind, sql = MODIFS_ELEMENTS[kind]
+            cursor = await db.execute(sql, (ident,))
+            row = await cursor.fetchone()
+            if row is None:
+                return None
+            ident, nom_element = row[0], row[1]
+        elif ident is None and kind == "ligne":
+            # « + Note sur une ligne » : la ligne vient du formulaire, la
+            # redirection la nomme (#ligne-…).
+            mm = re.search(r"#ligne-(\d+)", location)
+            ident = int(mm.group(1)) if mm else None
+        elif ident is None and kind == "navire" and action != "cree":
+            ident = get_current_ship_id(request)
+        elif ident is None and action == "cree":
+            cursor = await db.execute(f"SELECT MAX(id) FROM {MODIFS_TABLES[kind]}")
+            ident = (await cursor.fetchone())[0]
+        if ident is None:
+            return None
+        fiche = await _modif_fiche(db, kind, ident)
+        if fiche is None:
+            return None
+        fiche["action"] = action
+        fiche["details"] = detail.format(nom=nom_element or "sans titre") if detail else None
+        fiche["kind"], fiche["ident"] = kind, ident
+        fiche["champs"] = _modif_champs_detail(detail)
+        return fiche
+    return None
+
+
+async def _modif_avant(request: Request, path: str):
+    """Avant l'écriture : ce qu'il faudra noter. None si l'adresse n'est pas
+    notée. Une suppression est nommée maintenant ; une création retient le
+    plus grand id de sa table, pour ne pas prendre une fiche existante pour
+    la nouvelle si l'écriture n'a rien créé."""
+    if MODIFS_EXCLUS.match(path):
+        return None
+    trace = {"path": path, "section": _modif_section(path), "avant": None, "max_id": None, "cliche": None}
+    regle = next((r for r in MODIFS_REGLES if r[0].match(path)), None)
+    if regle is None:
+        return trace
+    kind, action, detail = regle[1], regle[2], regle[3]
+    async with connect() as db:
+        if action == "supprime" or (detail and "retiré" in detail):
+            trace["avant"] = await _modif_resoudre(db, request, path)
+        elif action == "cree":
+            cursor = await db.execute(f"SELECT MAX(id) FROM {MODIFS_TABLES[kind]}")
+            trace["max_id"] = (await cursor.fetchone())[0]
+        elif kind in MODIFS_TABLES:
+            # La fiche elle-même (pas un document, une étape…) : son état
+            # avant, pour savoir quels champs l'écriture change.
+            fiche = await _modif_resoudre(db, request, path)
+            if fiche:
+                trace["cliche"] = (fiche["kind"], fiche["ident"], await _modif_cliche(db, fiche["kind"], fiche["ident"]))
+    return trace
+
+
+async def _modif_noter(request: Request, user: dict, trace: dict, location: str):
+    path = trace["path"]
+    now = datetime.now()
+    maintenant = now.strftime("%Y-%m-%d %H:%M:%S")
+    auteur = " ".join(x for x in (user.get("first_name"), user.get("last_name")) if x) or user.get("username")
+    async with connect() as db:
+        fiche = trace["avant"]
+        if fiche is None:
+            fiche = await _modif_resoudre(db, request, path, location)
+            if fiche and fiche["action"] == "cree":
+                # Rien de créé (refus, saisie invalide) : rien à noter.
+                cursor = await db.execute(f"SELECT MAX(id) FROM {MODIFS_TABLES[fiche['fiche'].split(':')[0]]}")
+                if (await cursor.fetchone())[0] == trace["max_id"]:
+                    return
+        if fiche is None:
+            if any(r[0].match(path) for r in MODIFS_REGLES):
+                return   # fiche reconnue mais introuvable : déjà supprimée
+            # Adresse qu'aucune règle ne connaît : la rubrique, et la page d'où
+            # l'on écrivait.
+            fiche = {"fiche": f"page:{path}", "quoi": "la rubrique",
+                     "nom": MODIFS_RUBRIQUES.get(trace["section"], trace["section"] or "l'application"),
+                     "ship_id": get_current_ship_id(request), "url": _referer_path(request),
+                     "action": "modifie", "details": None}
+        champs = list(fiche.get("champs") or [])
+        if trace["cliche"] and trace["cliche"][:2] == (fiche.get("kind"), fiche.get("ident")):
+            avant = trace["cliche"][2] or {}
+            apres = await _modif_cliche(db, fiche["kind"], fiche["ident"]) or {}
+            changes = [k for k in apres if k not in MODIFS_COLONNES_IGNOREES and apres.get(k) != avant.get(k)]
+            if not changes and not fiche["details"]:
+                return   # rien n'a changé (enregistrement sans retouche, saisie refusée)
+            champs += [c for c in changes if c not in champs]
+        if fiche["action"] == "modifie":
+            # Retouches de la même fiche par la même personne dans l'heure :
+            # une seule ligne, qui se met à jour.
+            limite = (now - timedelta(minutes=MODIFS_GROUPE_MINUTES)).strftime("%Y-%m-%d %H:%M:%S")
+            cursor = await db.execute(
+                """SELECT id, details, champs FROM modifications
+                   WHERE crew_member_id = ? AND fiche = ? AND action IN ('cree', 'modifie') AND updated_at >= ?
+                   ORDER BY id DESC LIMIT 1""",
+                (user["crew_member_id"], fiche["fiche"], limite))
+            row = await cursor.fetchone()
+            if row:
+                details = [d for d in (row[1] or "").split(" · ") if d]
+                if fiche["details"] and fiche["details"] not in details:
+                    details.append(fiche["details"])
+                anciens = [c for c in (row[2] or "").split(",") if c]
+                anciens += [c for c in champs if c not in anciens]
+                await db.execute(
+                    "UPDATE modifications SET updated_at = ?, nom = ?, url = ?, details = ?, champs = ? WHERE id = ?",
+                    (maintenant, fiche["nom"], fiche["url"], " · ".join(details) or None,
+                     ",".join(anciens) or None, row[0]))
+                await db.commit()
+                return
+        if fiche["action"] == "supprime":
+            # Les lignes plus anciennes ne mènent plus nulle part.
+            await db.execute("UPDATE modifications SET url = NULL WHERE fiche = ?", (fiche["fiche"],))
+            fiche["url"] = None
+        await db.execute(
+            """INSERT INTO modifications (crew_member_id, auteur, auteur_rang, ship_id, section, action,
+                                          fiche, quoi, nom, url, details, champs, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (user["crew_member_id"], auteur, user["rank"], fiche["ship_id"], trace["section"], fiche["action"],
+             fiche["fiche"], fiche["quoi"], fiche["nom"], fiche["url"], fiche["details"],
+             ",".join(champs) or None if fiche["action"] == "modifie" else None, maintenant, maintenant))
+        await db.commit()
+
+
+def _modifs_filtre(user: dict) -> tuple:
+    """Le WHERE des modifications qu'un utilisateur doit voir : celles des
+    autres, dans les rubriques qu'il peut voir."""
+    rubriques = [s for s in {*ACCESS_GRID, *YES_NO_GRID}
+                 if can(user, s if s in YES_NO_GRID else f"{s}.voir")]
+    marques = ", ".join("?" * len(rubriques)) or "NULL"
+    return (f"m.crew_member_id IS NOT ? AND (m.section IS NULL OR m.section IN ({marques}))",
+            [user["crew_member_id"], *rubriques])
+
+
+async def _modifs_vu(db, user_id: int) -> str:
+    cursor = await db.execute("SELECT seen_at FROM modifications_vues WHERE user_id = ?", (user_id,))
+    row = await cursor.fetchone()
+    return row[0] if row and row[0] else ""
+
+
+async def _modifs_nouvelles_compte(user: dict) -> int:
+    where, params = _modifs_filtre(user)
+    async with connect() as db:
+        vu = await _modifs_vu(db, user["id"])
+        cursor = await db.execute(
+            f"SELECT COUNT(*) FROM modifications m WHERE {where} AND m.updated_at > ?", (*params, vu))
+        return (await cursor.fetchone())[0]
+
+
+templates.env.globals["modifs_nouvelles"] = lambda request: getattr(request.state, "modifs_nouvelles", 0)
+
+MODIFS_PAGE = 300
+
+
+def _modif_lien(url: Optional[str], champs: Optional[str]) -> Optional[str]:
+    """L'adresse de la fiche, avec ?surligner=… avant l'ancre : la page
+    surligne ces champs (script « Surligner les champs modifiés », base.html)."""
+    if not url or not champs:
+        return url
+    base, diese, ancre = url.partition("#")
+    return f"{base}{'&' if '?' in base else '?'}surligner={quote(champs)}{diese}{ancre}"
+
+
+@app.get("/modifications", response_class=HTMLResponse)
+async def modifications_page(request: Request):
+    """Le journal des modifications : les plus récentes d'abord, groupées par
+    jour, celles d'après la dernière visite mises en avant ; la visite remet
+    la pastille à zéro."""
+    user = request.state.user
+    where, params = _modifs_filtre(user)
+    async with connect() as db:
+        db.row_factory = aiosqlite.Row
+        vu = await _modifs_vu(db, user["id"])
+        cursor = await db.execute(
+            f"""SELECT m.*, s.name AS ship_name FROM modifications m
+                LEFT JOIN ship_info s ON m.ship_id = s.id
+                WHERE {where} ORDER BY m.updated_at DESC, m.id DESC LIMIT {MODIFS_PAGE}""", params)
+        lignes = [dict(r) for r in await cursor.fetchall()]
+        cursor = await db.execute("SELECT COUNT(*) FROM ship_info")
+        plusieurs_navires = (await cursor.fetchone())[0] > 1
+        await db.execute(
+            "INSERT INTO modifications_vues (user_id, seen_at) VALUES (?, ?)"
+            " ON CONFLICT(user_id) DO UPDATE SET seen_at = excluded.seen_at",
+            (user["id"], datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+        await db.commit()
+    request.state.modifs_nouvelles = 0
+    jours = []
+    for l in lignes:
+        l["nouvelle"] = l["updated_at"] > vu
+        l["ship_name"] = l["ship_name"] if plusieurs_navires else None
+        l["lien"] = _modif_lien(l["url"], l["champs"])
+        jour = l["updated_at"][:10]
+        if not jours or jours[-1]["jour"] != jour:
+            jours.append({"jour": jour, "lignes": []})
+        jours[-1]["lignes"].append(l)
+    return templates.TemplateResponse(
+        "modifications.html",
+        {"request": request, "active_section": None, "jours": jours, "limite": MODIFS_PAGE,
+         "nb": len(lignes), "rubriques": MODIFS_RUBRIQUES},
+    )
 
 
 # ── Page introuvable ──────────────────────────────────────────────────────────
@@ -3894,6 +4392,8 @@ HELP_PAGES = [
      "summary": "pleins, consommation, réservoir et autonomie"},
     {"slug": "barometre", "title": "Alerte baromètre",
      "summary": "hausse et chute rapides de la pression, bandeaux d'alerte"},
+    {"slug": "modifications", "title": "Journal des modifications",
+     "summary": "ce que les autres écrivent, la pastille du compte, les champs surlignés"},
 ]
 
 

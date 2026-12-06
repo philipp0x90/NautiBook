@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Journal des modifications — NautiBook{% endblock %}
+{% block head %}
+<style>
+    /* Ce que les Capitaines et les Matelots ont écrit (main.py, « Journal des
+       modifications ») : par jour, le plus récent d'abord ; ce qui a bougé
+       depuis la dernière visite sur fond bleu pâle, marqué « Nouveau ». */
+    .modifs { max-width: 760px; margin: 0 auto; }
+    .modifs-jour { padding: 6px 16px 10px; margin-bottom: 14px; }
+    .modifs-jour h3 { font-size: 16px; font-weight: 700; color: var(--titre); letter-spacing: .5px;
+                      font-variant: small-caps; margin: 8px 0 6px; }
+    .modif { display: flex; gap: 12px; align-items: baseline; padding: 8px 6px; border-top: 1px solid var(--filet-clair);
+             border-radius: 6px; }
+    .modif:first-of-type { border-top: 0; }
+    .modif.nouvelle { background: var(--bleu-pale); }
+    .modif[onclick]:hover { background: var(--fond-ligne); }
+    .modif.nouvelle[onclick]:hover { background: var(--bleu-pale-fort); }
+    .modif .heure { flex: 0 0 44px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .modif .texte { flex: 1; min-width: 0; line-height: 1.4; }
+    .modif .auteur { font-weight: 600; }
+    .modif .nom { font-weight: 600; }
+    .modif a.nom { color: var(--accent); text-decoration: none; }
+    .modif a.nom:hover { text-decoration: underline; }
+    .modif .details, .modif .contexte { font-size: 13px; color: var(--muted); }
+    .modif .supprime { color: var(--rouge-texte); }
+    .modif .marque { font-size: 11px; font-weight: 700; color: var(--sur-couleur); background: var(--accent);
+                     border-radius: 10px; padding: 1px 8px; white-space: nowrap; }
+    .aide-rond { display: inline-flex; align-items: center; justify-content: center;
+                 width: 24px; height: 24px; margin: -10px 0; border: 2px solid var(--sur-couleur); border-radius: 50%;
+                 color: var(--sur-couleur); font-size: 15px; font-weight: 700; line-height: 1; text-decoration: none; }
+    .aide-rond:hover { background: rgba(255,255,255,.2); }
+    .modifs-vide { text-align: center; color: var(--muted); padding: 30px 16px; }
+</style>
+{% endblock %}
+{% block content %}
+
+{# À gauche, le mode d'emploi (« ? ») ; à droite son double invisible, qui
+   garde le titre centré — comme le Gasoil et le Baromètre. #}
+<div class="section-bar colonne" style="max-width:760px">
+    <a href="/help/modifications" class="aide-rond" title="Mode d'emploi" aria-label="Mode d'emploi">?</a>
+    <div class="section-bar-title">Journal des modifications</div>
+    <span class="aide-rond" style="visibility:hidden" aria-hidden="true">?</span>
+</div>
+
+<div class="modifs">
+
+    {% for j in jours %}
+    <section class="card modifs-jour">
+        <h3>{{ j.jour | jourfr | capitalize }} {{ j.jour | datefr }}</h3>
+        {% for m in j.lignes %}
+        {# Toute l'entrée mène à la fiche, ses champs modifiés surlignés (m.lien). #}
+        <div class="modif{{ ' nouvelle' if m.nouvelle else '' }}"
+             {% if m.lien %}style="cursor:pointer" onclick="rowLink(event, '{{ m.lien }}')"{% endif %}>
+            <span class="heure">{{ m.updated_at[11:16] }}</span>
+            <span class="texte">
+                <span class="auteur">{{ m.auteur or 'Quelqu\'un' }}</span>
+                <span class="{{ 'supprime' if m.action == 'supprime' else '' }}">{{ {'cree': 'a créé', 'supprime': 'a supprimé'}.get(m.action, 'a modifié') }}</span>
+                {% if m.quoi %}{{ m.quoi }}{% endif %}
+                {% if m.lien %}<a class="nom" href="{{ m.lien }}">{{ m.nom }}</a>{% else %}<span class="nom">{{ m.nom }}</span>{% endif %}
+                {% if m.details %}<div class="details">{{ m.details }}</div>{% endif %}
+                {% set ctx = [rubriques.get(m.section) if not m.fiche.startswith('page:') else none, m.ship_name,
+                              ('depuis ' ~ m.created_at[11:16]) if m.created_at[:16] != m.updated_at[:16] and m.created_at[:10] == m.updated_at[:10] else none] | select | list %}
+                {% if ctx %}<div class="contexte">{{ ctx | join(' · ') }}</div>{% endif %}
+            </span>
+            {% if m.nouvelle %}<span class="marque">Nouveau</span>{% endif %}
+        </div>
+        {% endfor %}
+    </section>
+    {% else %}
+    <div class="card modifs-vide">Aucune modification par les autres pour l'instant.</div>
+    {% endfor %}
+
+    {% if nb >= limite %}<p class="meta" style="text-align:center">Les {{ limite }} plus récentes.</p>{% endif %}
+</div>
+
+{% endblock %}
