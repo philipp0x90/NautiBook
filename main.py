@@ -1983,6 +1983,22 @@ def _bump_revision() -> None:
     _revision_changed.clear()
 
 
+# Le journal des modifications a sa propre révision : une écriture notée met à
+# jour la pastille des pages ouvertes sans les recharger (événement « modifs »
+# de /api/changes). Recharger ne convenait pas : les fiches qui s'enregistrent
+# seules (tâche, dépense, escale) répondent en JSON, sans redirection, donc
+# sans _bump_revision — et l'appareil qui écrit se verrait proposer de
+# recharger sa propre saisie.
+_modifs_revision = 0
+
+
+def _bump_modifs() -> None:
+    global _modifs_revision
+    _modifs_revision += 1
+    _revision_changed.set()
+    _revision_changed.clear()
+
+
 @app.middleware("http")
 async def announce_changes(request: Request, call_next):
     """Incrémente la révision dès qu'une écriture a eu lieu.
@@ -2660,6 +2676,7 @@ async def _modif_noter(request: Request, user: dict, trace: dict, location: str)
                 # Effacée par un lecteur, elle reparaît : il y a du nouveau.
                 await db.execute("DELETE FROM modifications_masquees WHERE modification_id = ?", (row[0],))
                 await db.commit()
+                _bump_modifs()
                 return
         if fiche["action"] == "supprime":
             # Les lignes plus anciennes ne mènent plus nulle part.
@@ -2673,6 +2690,7 @@ async def _modif_noter(request: Request, user: dict, trace: dict, location: str)
              fiche["fiche"], fiche["quoi"], fiche["nom"], fiche["url"], fiche["details"],
              ",".join(champs) or None if fiche["action"] == "modifie" else None, maintenant, maintenant))
         await db.commit()
+    _bump_modifs()
 
 
 def _modifs_filtre(user: dict) -> tuple:
@@ -2704,6 +2722,15 @@ async def _modifs_nouvelles_compte(user: dict) -> int:
 templates.env.globals["modifs_nouvelles"] = lambda request: getattr(request.state, "modifs_nouvelles", 0)
 
 MODIFS_PAGE = 300
+
+
+@app.get("/api/modifs-nouvelles")
+async def modifs_nouvelles_api(request: Request):
+    """La pastille du compte, relue par les pages ouvertes à l'événement
+    « modifs » du flux en direct (base.html)."""
+    user = request.state.user
+    n = await _modifs_nouvelles_compte(user) if user and can(user, "modifications") else 0
+    return JSONResponse({"n": n})
 
 
 @app.post("/modifications/{modif_id}/remove")
@@ -2754,14 +2781,31 @@ async def modifications_page(request: Request):
         # n'existe plus) : les fiches d'un autre passent par /ship/switch.
         navire = await _fetch_ship(db, get_current_ship_id(request))
         courant = navire["id"] if navire else None
+        # L'auteur par son prénom ; « Tom M. » quand un autre équipier porte
+        # le même (choix de l'utilisateur, 06/12/2026).
+        cursor = await db.execute("SELECT id, first_name, last_name FROM crew_members")
+        equipiers = {r[0]: (r[1] or "", r[2] or "") for r in await cursor.fetchall()}
         await db.execute(
             "INSERT INTO modifications_vues (user_id, seen_at) VALUES (?, ?)"
             " ON CONFLICT(user_id) DO UPDATE SET seen_at = excluded.seen_at",
             (user["id"], datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
         await db.commit()
     request.state.modifs_nouvelles = 0
+    prenoms = {}
+    for prenom, _ in equipiers.values():
+        cle = prenom.strip().casefold()
+        prenoms[cle] = prenoms.get(cle, 0) + 1
+
+    def court(crew_id, stocke):
+        if crew_id not in equipiers or not equipiers[crew_id][0].strip():
+            return stocke   # fiche supprimée ou sans prénom : le nom noté à l'écriture
+        prenom, nom = (x.strip() for x in equipiers[crew_id])
+        if prenoms.get(prenom.casefold(), 0) > 1 and nom:
+            return f"{prenom} {nom[0].upper()}."
+        return prenom
     jours = []
     for l in lignes:
+        l["auteur"] = court(l["crew_member_id"], l["auteur"])
         l["nouvelle"] = l["updated_at"] > vu
         l["ship_name"] = l["ship_name"] if plusieurs_navires else None
         l["lien"] = _modif_lien(l["url"], l["champs"], l["ship_id"], courant)
@@ -2895,7 +2939,9 @@ async def changes_stream(request: Request):
         # Le premier message donne au navigateur sa référence, pour qu'une page
         # chargée juste après une saisie ne se recharge pas aussitôt.
         sent = _revision
+        modifs = _modifs_revision
         yield f"data: {sent}\n\n"
+        yield f"event: modifs\ndata: {modifs}\n\n"
         while True:
             try:
                 await asyncio.wait_for(_revision_changed.wait(), timeout=LIVE_PING)
@@ -2908,6 +2954,9 @@ async def changes_stream(request: Request):
             if _revision != sent:
                 sent = _revision
                 yield f"data: {sent}\n\n"
+            elif _modifs_revision != modifs:
+                modifs = _modifs_revision
+                yield f"event: modifs\ndata: {modifs}\n\n"
             else:
                 yield ": ping\n\n"
 

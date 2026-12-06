@@ -1438,7 +1438,7 @@ window.carteTactile = function (map) {
     {# Pastille : les modifications des autres depuis la dernière visite du
        journal (Amiral et Capitaines, main.py, « Journal des modifications »). #}
     {% set n_modifs = modifs_nouvelles(request) %}
-    <a href="{{ '/account' if moi else '/login?next=' ~ (request.url.path | urlencode) }}"
+    <a href="{{ '/account' if moi else '/login?next=' ~ (request.url.path | urlencode) }}" id="compte-lien"
        class="topbar-settings nav-a-pastille{{ ' topbar-connecte' if moi else '' }}"
        title="{{ (moi.first_name or moi.username) ~ ' · ' ~ rank_labels[moi.rank] ~ (' — ' ~ n_modifs ~ ' modification(s) par d\'autres' if n_modifs else '') if moi else 'Connexion' }}"
        aria-label="{{ 'Mon compte' if moi else 'Connexion' }}">
@@ -2640,6 +2640,36 @@ const lbZoom = (function () {
         }
         location.reload();
     };
+
+    // Journal des modifications : une écriture notée ailleurs met à jour la
+    // pastille du compte, sans recharger la page (main.py, _bump_modifs). Le
+    // journal lui-même et « Mon compte » se rechargent, sauf saisie en cours.
+    var modifs = null;
+    flux.addEventListener('modifs', function (event) {
+        if (depart) return;
+        if (modifs === null) { modifs = event.data; return; }   // référence
+        if (event.data === modifs) return;
+        modifs = event.data;
+        var lien = document.getElementById('compte-lien');
+        if (!lien || !lien.classList.contains('topbar-connecte')) return;
+        fetch('/api/modifs-nouvelles', { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if ((location.pathname === '/modifications' || location.pathname === '/account') && !saisieEnCours()) {
+                    location.reload();
+                    return;
+                }
+                var pastille = lien.querySelector('.nav-pastille');
+                if (!d.n) { if (pastille) pastille.remove(); return; }
+                if (!pastille) {
+                    pastille = document.createElement('span');
+                    pastille.className = 'nav-pastille';
+                    lien.appendChild(pastille);
+                }
+                pastille.textContent = d.n < 100 ? d.n : '99+';
+            })
+            .catch(function () {});
+    });
     // Pas de flux.onerror : EventSource se reconnecte tout seul, et un serveur
     // relancé renvoie un numéro différent, donc la page se remet à jour d'elle-même.
 })();
