@@ -1,0 +1,69 @@
+{% extends "help/_page.html" %}
+{# Rédigé le 07/12/2026, brouillon à faire relire par l'utilisateur. #}
+{% block aide_titre %}Mot de passe oublié · {% endblock %}
+{% block aide_contenu %}
+<h1>Mot de passe oublié</h1>
+
+<h2>1. Un équipier</h2>
+<p>Un Capitaine ou un Matelot qui a oublié son mot de passe le demande à l'<b>Amiral</b>. Celui-ci ouvre sa fiche
+(menu <a href="/crew"><b>Équipages</b></a>) et choisit <b>« Réinitialiser son mot de passe »</b>, sous la photo :
+il donne un nouveau mot de passe, que l'équipier pourra changer ensuite dans <b>Mon compte</b>.</p>
+
+<h2>2. L'Amiral, avec son code de secours</h2>
+<p>À la création de l'Amiral, NautiBook a affiché un <b>code de secours</b>, à noter sur papier et à garder à bord.
+Sur la page de connexion, sous « L'Amiral a oublié son mot de passe ? », touchez
+<a href="/recover"><b>« Utiliser le code de secours »</b></a>, saisissez ce code
+et un nouveau mot de passe. Le code utilisé ne vaut plus : un nouveau s'affiche, à noter à la place de l'ancien.</p>
+
+<h2>3. L'Amiral, sans code de secours</h2>
+<p>En dernier recours, le mot de passe de l'Amiral se réinitialise directement sur l'<b>ordinateur de bord</b>
+(le Raspberry Pi). Il faut un ordinateur relié au wifi du bord, et le <b>mot de passe du Pi lui-même</b>, choisi à
+son installation.</p>
+<p>Copiez cette ligne, collez-la dans le <b>Terminal</b> de l'ordinateur, puis appuyez sur Entrée :</p>
+<div class="commande">
+    <code id="commande-reset">ssh -t pi@nautibook.local "cd ~/NautiBook &amp;&amp; .venv/bin/python reset_admiral.py"</code>
+    <button type="button" id="copier-reset">Copier</button>
+</div>
+<p>Elle demande d'abord le mot de passe du Pi, puis le nouveau mot de passe de l'Amiral (deux fois), et affiche un
+<b>nouveau code de secours</b>, à noter. Les mots de passe ne s'affichent pas pendant qu'on les tape : c'est normal.</p>
+
+<style>
+    .commande { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 12px;
+                padding: 10px 12px; border: 1px solid var(--filet); border-radius: 8px; background: var(--fond-ligne); }
+    .commande code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+    .commande button { flex: none; padding: 6px 14px; border: 0; border-radius: 6px; cursor: pointer;
+                       background: var(--accent); color: var(--sur-couleur); font: inherit; font-weight: 600; }
+</style>
+<script>
+// Copier la commande. navigator.clipboard n'existe qu'en HTTPS (ou sur
+// localhost) : servie en HTTP sur le wifi du bord, la page passe par une zone
+// de texte sélectionnée et execCommand('copy'), qui marche encore partout.
+(function () {
+    const bouton = document.getElementById('copier-reset');
+    const texte = document.getElementById('commande-reset').textContent;
+    function fait(ok) {
+        bouton.textContent = ok ? 'Copié ✓' : 'Sélectionnez et copiez';
+        setTimeout(() => { bouton.textContent = 'Copier'; }, 2500);
+    }
+    bouton.addEventListener('click', function () {
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(texte).then(() => fait(true), () => fait(false));
+            return;
+        }
+        const zone = document.createElement('textarea');
+        zone.value = texte;
+        zone.setAttribute('readonly', '');
+        zone.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+        document.body.appendChild(zone);
+        zone.select();
+        zone.setSelectionRange(0, texte.length);   // iOS
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
+        zone.remove();
+        fait(ok);
+    });
+})();
+</script>
+<p>Sans le mot de passe du Pi, il n'y a plus de recours : c'est pourquoi il doit être noté dès l'installation, et gardé
+à bord avec le code de secours.</p>
+{% endblock %}

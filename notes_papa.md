@@ -18,6 +18,10 @@ Normalement il n'y a pas besoin de redémarrer le serveur, il integre les modifi
 
 # Le Raspberry Pi du bord
 
+**Le mot de passe du Pi** (utilisateur `pi`, choisi à l'installation du système) doit
+être noté et gardé à bord avec le code de secours de l'Amiral : c'est lui qui permet,
+en dernier recours, de réinitialiser l'Amiral (voir plus bas).
+
 Le Pi fait tourner NautiBook en permanence via `nautibook.service`, sur la branche
 `production`. Contrairement au serveur de test, il n'a pas `--reload` : un changement
 n'est pris en compte qu'au redémarrage du service. Pour une mise à jour poussée sur
@@ -136,13 +140,12 @@ Le code utilisé ne vaut plus ; un nouveau s'affiche, à noter à la place de l'
 Dernier recours, depuis le terminal du Mac (le Pi doit être sur le même réseau) :
 
 ```bash
-ssh pi@nautibook.local
-cd ~/NautiBook && .venv/bin/python reset_admiral.py
+ssh -t pi@nautibook.local "cd ~/NautiBook && .venv/bin/python reset_admiral.py"
 ```
 
-La première commande demande le mot de passe du Pi lui-même. Le script demande
-ensuite le nouveau mot de passe de l'Amiral (deux fois), puis affiche un nouveau
-code de secours à noter. Pour l'Amiral du Mac, même script, lancé dans le dossier
+(La même ligne, avec un bouton « Copier », est dans l'Aide › « Mot de passe
+oublié ».) Elle demande d'abord le mot de passe du Pi lui-même, puis le nouveau
+mot de passe de l'Amiral (deux fois), et affiche un nouveau code de secours à noter. Pour l'Amiral du Mac, même script, lancé dans le dossier
 du projet sur le Mac, sans la ligne `ssh`.
 
 Un autre équipier qui a oublié son mot de passe : l'Amiral le réinitialise depuis

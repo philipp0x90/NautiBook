@@ -4587,6 +4587,8 @@ HELP_PAGES = [
      "summary": "pleins, consommation, réservoir et autonomie"},
     {"slug": "barometre", "title": "Alerte baromètre",
      "summary": "hausse et chute rapides de la pression, bandeaux d'alerte"},
+    {"slug": "mot-de-passe", "title": "Mot de passe oublié",
+     "summary": "équipier, Amiral avec ou sans code de secours"},
     {"slug": "modifications", "title": "Journal des modifications",
      "summary": "ce que les autres écrivent, la pastille du compte, les champs surlignés"},
 ]

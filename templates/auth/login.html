@@ -22,10 +22,15 @@
         <input type="password" name="password" autocomplete="current-password" required>
     </div>
     <button type="submit" class="btn btn-primary">Se connecter</button>
+    {# Retour à la page d'où l'on vient, si un visiteur non connecté peut la
+       voir : sinon le script des droits masquait le lien et laissait une
+       ligne vide sous le bouton. #}
+    {% if voit(request, next) %}
     <div class="auth-liens">
         <a href="{{ next }}">← Revenir sans se connecter</a>
-        <a href="/recover">Amiral : mot de passe oublié ?</a>
     </div>
-    <div class="meta">Un autre mot de passe oublié : demandez à l'Amiral de le réinitialiser depuis votre fiche.</div>
+    {% endif %}
+    <div class="meta">Mot de passe oublié : demandez à l'Amiral de le réinitialiser (depuis votre fiche).<br>
+        L'Amiral a oublié son mot de passe ? <a href="/recover" style="color:var(--accent);text-decoration:none">Utiliser le code de secours</a></div>
 </form>
 {% endblock %}
