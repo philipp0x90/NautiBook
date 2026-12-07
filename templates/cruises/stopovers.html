@@ -197,8 +197,9 @@
             {% endfor %}
         </tbody>
         {% endfor %}
-        {# Une seule croisière : son total suffit, pas de total général. #}
-        {% if not filtre %}
+        {# Une seule croisière : son total suffit, pas de total général. Ni
+           pour un Mousse (visiteur sans compte), le choix de l'utilisateur. #}
+        {% if not filtre and utilisateur(request) %}
         <tfoot>
             <tr>
                 <td colspan="5" style="text-align:right">Total général</td>
