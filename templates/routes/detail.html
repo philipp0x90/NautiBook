@@ -535,7 +535,9 @@
             <h4 class="j-titre">Notes de la route</h4>
             <div class="j-pdf">publiées dans le journal de bord</div>
         </div>
-        {% if blank_lines %}
+        {# Seulement pour qui peut écrire au journal : un bouton n'est pas figé
+           par le script des droits, qui ne voit que les formulaires et les liens. #}
+        {% if blank_lines and peut(request, 'journal.modifier') %}
         <button type="button" class="j-bouton-ajout"
                 onclick="document.getElementById('j-ajout').hidden = false; document.querySelector('#j-ajout textarea').focus(); this.hidden = true">
             + Note sur une ligne</button>
@@ -545,7 +547,7 @@
     {{ texte_journal('/routes/' ~ route.id ~ '/field/notes', route.notes,
                      "Notes libres — cliquer pour écrire…") }}
 
-    {% if blank_lines %}
+    {% if blank_lines and peut(request, 'journal.modifier') %}
     {# Une note se rattache à une ligne : par défaut la dernière qui n'en a
        pas encore ; elle apparaît ensuite sous sa ligne, dans le tableau. #}
     <form method="POST" action="/logbook/note" id="j-ajout" class="j-ajout" hidden>
@@ -590,12 +592,18 @@
                 </span>
             </a>
             {% endif %}
+            {# Sans droit d'écrire (un Mousse), le bouton n'ouvre rien : sa
+               fenêtre n'aurait que « Annuler ». #}
+            {% set peut_oubliee = peut(request, 'journal.modifier') %}
+            {% set peut_rouvrir = reopenable and peut(request, 'croisieres.modifier') %}
             <button type="button" class="btn-geant btn-geant-gris"
-                    onclick="document.getElementById('arrivee-choix').classList.add('open')">
+                    {% if peut_oubliee or peut_rouvrir %}onclick="document.getElementById('arrivee-choix').classList.add('open')"{% else %}style="cursor:default"{% endif %}>
                 <svg aria-hidden="true"><use href="#icone-ancre"></use></svg>
                 <span class="btn-geant-texte">
                     <span class="btn-geant-nom">Arrivée{% if route.destination_location %} à {{ route.destination_location }}{% endif %} le {{ arrivee[:10] | datefr }} à {{ arrivee[11:13] }}h{{ arrivee[14:16] }}</span>
-                    <span class="btn-geant-rappel">{{ 'Toucher pour ajouter une ligne oubliée ou rouvrir la route' if reopenable else 'Toucher pour ajouter une ligne oubliée' }}</span>
+                    {% if peut_oubliee and peut_rouvrir %}<span class="btn-geant-rappel">Toucher pour ajouter une ligne oubliée ou rouvrir la route</span>
+                    {% elif peut_oubliee %}<span class="btn-geant-rappel">Toucher pour ajouter une ligne oubliée</span>
+                    {% elif peut_rouvrir %}<span class="btn-geant-rappel">Toucher pour rouvrir la route</span>{% endif %}
                 </span>
             </button>
             {% else %}
@@ -622,7 +630,7 @@
                sa suppression se fait depuis la liste des escales. #}
             {% if not route.finished %}
             <button type="button" class="etape-route etape-arrivee"
-                    onclick="document.getElementById('arrivee-modal').classList.add('open')">
+                    {% if peut(request, 'croisieres.modifier') %}onclick="document.getElementById('arrivee-modal').classList.add('open')"{% else %}style="cursor:default"{% endif %}>
                 <svg aria-hidden="true"><use href="#icone-ancre"></use></svg>
                 <span class="btn-geant-texte">
                     <span class="etape-nom">Arrivée</span>
@@ -1068,13 +1076,15 @@ document.querySelectorAll('.journal textarea, .log-table textarea').forEach(func
         {% set arrivee = route.end_time | replace('T', ' ') %}
         <h3 style="margin:0;font-size:18px;text-align:center">Route arrivée
             <span style="display:block;font-size:13px;font-weight:400;color:var(--muted)">le {{ arrivee[:10] | datefr }} à {{ arrivee[11:13] }}h{{ arrivee[14:16] }}</span></h3>
+        {% if peut(request, 'journal.modifier') %}
         <a href="/routes/{{ route.id }}/new-line?oubliee=1" class="btn-geant btn-geant-bleu" style="min-height:56px">
             <span class="btn-geant-texte">
                 <span class="btn-geant-nom" style="font-size:17px">Ajouter une ligne oubliée</span>
                 <span class="btn-geant-rappel">datée avant l'arrivée, sans lecture des capteurs</span>
             </span>
         </a>
-        {% if reopenable %}
+        {% endif %}
+        {% if reopenable and peut(request, 'croisieres.modifier') %}
         {% set e = stopovers[0] if stopovers else none %}
         {% set message = "Rouvrir la route ?\n\nL'arrivée du " ~ (arrivee[:10] | datefr) ~ " à " ~ arrivee[11:13] ~ "h" ~ arrivee[14:16] ~ " et l'horamètre d'arrivée seront effacés." %}
         {% if e %}
