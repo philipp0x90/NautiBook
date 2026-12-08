@@ -32,6 +32,9 @@
     }
     .itin td.remarques .remarque-apercu:hover { border-color: var(--filet-survol); background: var(--fond-ligne); }
     .itin td.remarques .remarque-apercu.vide { color: var(--discret-clair); }
+    /* Sans droit d'écrire (formulaire figé) : un texte, rien de plus. */
+    .itin form.lecture-seule .remarque-apercu { cursor: default; }
+    .itin form.lecture-seule .remarque-apercu:hover { border-color: transparent; background: none; }
     .itin td.remarques [hidden] { display: none !important; }   /* hidden doit l'emporter sur les display ci-dessus */
     .itin td.remarques textarea {
         display: block; width: 100%; min-height: 24px; margin: 1px 0; padding: 2px 5px; resize: none; overflow: hidden;
@@ -496,6 +499,7 @@ function ajusterRemarque(zone) {
 }
 function deplierRemarque(apercu) {
     const zone = apercu.nextElementSibling;
+    if (zone.disabled) return;   // formulaire figé (script des droits) : rien à écrire
     apercu.hidden = true; zone.hidden = false;
     ajusterRemarque(zone); zone.focus();
 }

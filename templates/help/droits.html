@@ -1,0 +1,124 @@
+{% extends "help/_page.html" %}
+{# Rédigé le 08/12/2026, brouillon à faire relire par l'utilisateur. Les deux
+   tableaux viennent de la grille que l'app applique (grille, _grille_droits
+   dans main.py) : ils ne peuvent pas la contredire. #}
+{% block aide_titre %}Rangs et droits · {% endblock %}
+{% block head %}
+{{ super() }}
+<style>
+    /* Chaque case dit son niveau en toutes lettres et par un signe ; la
+       couleur ne fait que l'accompagner. */
+    .aide table.droits { width: 100%; font-size: 14px; }
+    .aide table.droits th, .aide table.droits td { padding: 6px 8px; }
+    .aide table.droits th.rang, .aide table.droits td.niveau { text-align: center; width: 15%; white-space: nowrap; }
+    .aide table.droits th.moi { box-shadow: inset 0 -3px 0 var(--accent); }
+    .aide table.droits td.moi { box-shadow: inset 3px 0 0 var(--accent), inset -3px 0 0 var(--accent); }
+    .aide table.droits .rubrique { font-weight: 700; }
+    .aide table.droits .detail { display: block; font-size: 12px; color: var(--muted); font-weight: 400; }
+    .oeil { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
+    /* Dans le tableau, le signe seul (sans libellé, 08/12/2026) : plus grand. */
+    .aide table.droits td.niveau { font-size: 18px; line-height: 1; }
+    .aide table.droits td.niveau .oeil { width: 24px; height: 24px; vertical-align: middle; }
+    .niv-cache    { color: var(--muted); }
+    .niv-voir     { background: var(--bleu-tres-pale); }
+    .niv-modifier { background: var(--bleu-pale); font-weight: 600; }
+    .niv-tout     { background: var(--bleu-pale-fort); font-weight: 700; }
+    .niv-oui      { background: var(--bleu-pale-fort); font-weight: 700; }
+    .niv-non      { color: var(--muted); }
+    @media (max-width: 600px) {
+        .aide table.droits .detail { display: none; }
+        .aide table.droits th, .aide table.droits td { padding: 5px 4px; font-size: 13px; }
+    }
+</style>
+{% endblock %}
+{% block aide_contenu %}
+{# L'œil de « Voir » : amande aux coins pointus et pupille ronde, au trait,
+   dans la couleur du texte (dessin choisi par l'utilisateur, 08/12/2026). #}
+{% macro oeil() %}<svg class="oeil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12Q12 0.5 22.5 12Q12 23.5 1.5 12z"/><circle cx="12" cy="12" r="4.3"/></svg>{% endmacro %}
+{# Le crayon de « Modifier » : une feuille ouverte en haut à droite, le crayon
+   en travers (dessin choisi par l'utilisateur, 08/12/2026). #}
+{# « Tout » : la liste cochée et son crayon (dessin choisi par l'utilisateur,
+   08/12/2026). #}
+{% macro liste() %}<svg class="oeil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 9V5.5a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v13a3 3 0 0 0 3 3h4"/><path d="M5.8 7l1.5 1.5L10 5.8M5.8 12l1.5 1.5L10 10.8M5.8 17l1.5 1.5L10 15.8M12.8 7H17M12.8 12H16"/><path d="M13.4 17.4L20.2 10.6a1.84 1.84 0 0 1 2.6 2.6L16 20L11.9 21.5Z"/><path d="M18.9 11.9l2.6 2.6"/></svg>{% endmacro %}
+{% macro crayon() %}<svg class="oeil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5H5.5a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2H17a2 2 0 0 0 2-2v-6.5"/><path d="M7.2 11.8L16.4 2.6a1.84 1.84 0 0 1 2.6 2.6L9.8 14.4L5.7 15.9Z"/></svg>{% endmacro %}
+{% set moi = utilisateur(request) %}
+{% set mon_rang = {'amiral': 'Amiral', 'capitaine': 'Capitaine', 'matelot': 'Matelot'}.get(moi.rank) if moi else 'Mousse' %}
+<h1>Rangs et droits</h1>
+
+<p>Chaque personne qui utilise NautiBook a un <b>rang</b>, qui décide de ce qu'elle peut voir et faire.
+{% if moi %}Vous êtes <b>{{ mon_rang }}</b> : votre colonne est encadrée.{% else %}Vous n'êtes pas connecté·e : vous êtes <b>Mousse</b>, votre colonne est encadrée.{% endif %}</p>
+
+<h2>1. Les quatre rangs</h2>
+<ul>
+    <li><b>Mousse</b> : toute personne qui n'est pas connectée — un·e équipier·ère sans compte, un·e invité·e,
+        ou quiconque ouvre l'adresse de NautiBook.</li>
+    <li><b>Matelot</b>, <b>Capitaine</b> : un compte, donné par l'Amiral depuis la fiche de l'équipier·ère.</li>
+    <li><b>Amiral</b> : un seul, qui a tous les droits et attribue les rangs. Pour changer d'Amiral, il en
+        nomme un autre depuis la fiche de celui-ci ; il devient alors Capitaine.</li>
+</ul>
+<p>« Skipper » n'est pas un rang : c'est la fonction d'une personne sur une croisière.</p>
+
+<h2>2. Ce que chaque rang peut faire, par rubrique</h2>
+<ul>
+    <li><b>—</b> Caché : la rubrique n'apparaît pas.</li>
+    <li><b>{{ oeil() }} Voir</b> : lire, sans rien changer.</li>
+    <li><b>{{ crayon() }} Modifier</b> : lire, créer et corriger.</li>
+    <li><b>{{ liste() }} Tout</b> : en plus, supprimer.</li>
+</ul>
+{% set signes = {'caché': ('—', 'Caché', 'niv-cache'), 'voir': (oeil(), 'Voir', 'niv-voir'),
+                 'modifier': (crayon(), 'Modifier', 'niv-modifier'), 'tout': (liste(), 'Tout', 'niv-tout')} %}
+<table class="droits">
+    <thead><tr>
+        <th>Rubrique</th>
+        {% for r in grille.rangs %}<th class="rang{{ ' moi' if r == mon_rang }}">{{ r }}</th>{% endfor %}
+    </tr></thead>
+    <tbody>
+    {% for l in grille.niveaux %}
+    <tr>
+        <td><span class="rubrique">{{ l.nom }}</span>{% if l.detail %}<span class="detail">{{ l.detail }}</span>{% endif %}</td>
+        {% for c in l.cases %}
+        {% set s = signes[c] %}
+        <td class="niveau {{ s[2] }}{{ ' moi' if grille.rangs[loop.index0] == mon_rang }} title="{{ s[1] }}" aria-label="{{ s[1] }}">{{ s[0] }}</td>
+        {% endfor %}
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+
+<h2>3. Droits particuliers</h2>
+<table class="droits">
+    <thead><tr>
+        <th>Droit</th>
+        {% for r in grille.rangs %}<th class="rang{{ ' moi' if r == mon_rang }}">{{ r }}</th>{% endfor %}
+    </tr></thead>
+    <tbody>
+    {% for l in grille.oui_non %}
+    <tr>
+        <td><span class="rubrique">{{ l.nom }}</span>{% if l.detail %}<span class="detail">{{ l.detail }}</span>{% endif %}</td>
+        {% for c in l.cases %}
+        <td class="niveau {{ 'niv-oui' if c else 'niv-non' }}{{ ' moi' if grille.rangs[loop.index0] == mon_rang }} title="{{ 'Oui' if c else 'Non' }}" aria-label="{{ 'Oui' if c else 'Non' }}">{{ '✓' if c else '—' }}</td>
+        {% endfor %}
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+
+<h2>4. Règles qui s'ajoutent au tableau</h2>
+<ul>
+    <li><b>Carnets</b> : chacun corrige ses propres publications et commentaires ; l'Amiral peut corriger
+        ceux de tous. Supprimer une publication est réservé à l'Amiral.</li>
+    <li><b>Photos</b> : le Mousse voit les photos du Carnet, de l'équipage et du navire, pas les autres
+        (factures, documents).</li>
+    <li><b>Journal de bord PDF</b> : l'adresse des propriétaires n'y figure que pour qui voit l'Identité.</li>
+    <li><b>Propriétaires</b> : tout le monde voit leurs noms ; leurs parts sont réservées à l'Amiral.</li>
+    <li><b>Journal des modifications</b> : seules les écritures des Capitaines et des Matelots y sont notées ;
+        chacun y voit celles des autres, pas les siennes (voir <a href="/help/modifications">Journal des modifications</a>).</li>
+    <li><b>Mon compte</b> : chacun change son propre mot de passe. Un mot de passe oublié se réinitialise
+        par l'Amiral (voir <a href="/help/mot-de-passe">Mot de passe oublié</a>).</li>
+</ul>
+
+<div class="attention">
+    <p>Ce qui est permis au <b>Mousse</b> l'est à <b>toute personne qui ouvre NautiBook sans se connecter</b>.
+    Les rubriques sensibles (Comptes, Contacts, Identité, Réglages) lui restent donc cachées.</p>
+</div>
+{% endblock %}

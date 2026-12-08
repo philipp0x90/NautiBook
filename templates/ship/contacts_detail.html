@@ -350,6 +350,7 @@ function ajusterNotes(zone) {
 function deplierNotes(apercu, event) {
     if (event && event.target.closest('a')) return;   // un lien s'ouvre, la note reste repliée
     const zone = apercu.nextElementSibling;
+    if (zone.disabled) return;   // formulaire figé (script des droits) : rien à écrire
     apercu.hidden = true; zone.hidden = false;
     ajusterNotes(zone); zone.focus();
 }

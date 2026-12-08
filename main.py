@@ -4591,7 +4591,45 @@ HELP_PAGES = [
      "summary": "équipier, Amiral avec ou sans code de secours"},
     {"slug": "modifications", "title": "Journal des modifications",
      "summary": "ce que les autres écrivent, la pastille du compte, les champs surlignés"},
+    {"slug": "droits", "title": "Rangs et droits",
+     "summary": "ce que le Mousse, le Matelot, le Capitaine et l'Amiral peuvent voir et faire"},
 ]
+
+# « Rangs et droits » (/help/droits, 08/12/2026) : la grille telle que l'app
+# l'applique (ACCESS_GRID, YES_NO_GRID), lue ici pour ne jamais la contredire.
+# Chaque rubrique : son nom et ce qu'elle couvre. Une rubrique ajoutée à la
+# grille sans libellé ici s'affiche sous son nom de code.
+DROITS_LIBELLES = {
+    "navire": ("Navire", "la fiche du navire et ses documents"),
+    "todo": ("To-Do List", "les tâches du bord"),
+    "gasoil": ("Gasoil", "les pleins, la consommation, le réservoir"),
+    "comptes": ("Comptes", "les dépenses et leurs factures"),
+    "contacts": ("Contacts", "le carnet d'adresses des fournisseurs"),
+    "equipiers": ("Équipages", "les fiches des équipier·ères : nom, photo, coordonnées"),
+    "identite": ("Identité", "date et lieu de naissance, nationalité, pièce d'identité, adresse ; la liste d'équipage PDF"),
+    "croisieres": ("Croisières", "croisières, routes, escales, itinéraire, cartes"),
+    "journal": ("Journal de bord", "les lignes du journal d'une route"),
+    "carnet": ("Carnets", "le carnet de voyage : textes, photos, commentaires"),
+    "outils": ("Outils", "baromètre, carte, autres outils"),
+    "parametres": ("Réglages", "connexion SignalK, wifi du bord, sauvegardes"),
+    "imports": ("Imports", "importer croisières, dépenses, contacts, journal Diarly"),
+    "rangs": ("Rangs", "donner un rang à un équipier, réinitialiser un mot de passe"),
+    "proprietaires": ("Propriétaires", "ajouter ou retirer un propriétaire, voir les parts"),
+    "modifications": ("Journal des modifications", "être prévenu de ce que les autres écrivent"),
+}
+
+
+def _grille_droits() -> dict:
+    """Les deux grilles, prêtes pour le gabarit help/droits.html."""
+    def libelle(section):
+        return DROITS_LIBELLES.get(section, (section, ""))
+    return {
+        "rangs": ["Mousse", "Matelot", "Capitaine", "Amiral"],
+        "niveaux": [{"section": s, "nom": libelle(s)[0], "detail": libelle(s)[1], "cases": list(c)}
+                    for s, c in ACCESS_GRID.items()],
+        "oui_non": [{"section": s, "nom": libelle(s)[0], "detail": libelle(s)[1], "cases": list(c)}
+                    for s, c in YES_NO_GRID.items()],
+    }
 
 
 @app.get("/help", response_class=HTMLResponse)
@@ -4609,7 +4647,8 @@ async def help_page(request: Request, slug: str):
         raise HTTPException(status_code=404, detail="Page d'aide inconnue")
     return templates.TemplateResponse(
         f"help/{slug}.html",
-        {"request": request, "active_section": None, "help_pages": HELP_PAGES, "help_page": page},
+        {"request": request, "active_section": None, "help_pages": HELP_PAGES, "help_page": page,
+         "grille": _grille_droits() if slug == "droits" else None},
     )
 
 
