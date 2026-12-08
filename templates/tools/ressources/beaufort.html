@@ -9,12 +9,19 @@
     .beaufort-cadre { overflow-x: auto; }
     .ressource table.beaufort { font-size: 14px; min-width: 640px; }
     .ressource table.beaufort th { white-space: nowrap; }
-    .ressource table.beaufort th:first-child { white-space: normal; width: 7em; }
-    .ressource table.beaufort td.force { text-align: center; font-weight: 700; width: 2.5em; }
-    .ressource table.beaufort td.terme { font-weight: 600; width: 9em; }
-    .ressource table.beaufort td.symbole { text-align: center; vertical-align: middle; width: 70px; }
-    .ressource table.beaufort td.noeuds { white-space: nowrap; width: 5.5em; }
+    /* Les quatre premières colonnes à la largeur de leur contenu (width: 1 %,
+       sans retour à la ligne) ; l'état de la mer et les effets à terre se
+       partagent le reste à parts égales, pour revenir à la ligne pareil.
+       Tout centré en hauteur : une ligne se lit d'un bloc. */
+    .ressource table.beaufort td { vertical-align: middle; }
+    .ressource table.beaufort td.noeuds, .ressource table.beaufort td.force,
+    .ressource table.beaufort td.terme, .ressource table.beaufort td.symbole { width: 1%; white-space: nowrap; }
+    .ressource table.beaufort td.noeuds { font-variant-numeric: tabular-nums; }
+    .ressource table.beaufort td.force { text-align: center; font-weight: 700; font-size: 16px; }
+    .ressource table.beaufort td.terme { font-weight: 600; }
+    .ressource table.beaufort td.symbole { text-align: center; }
     .ressource table.beaufort td.symbole svg { width: 60px; height: 26px; display: block; margin: 0 auto; }
+    .ressource table.beaufort td.mer, .ressource table.beaufort td.terre { width: 38%; }
     .ressource table.beaufort tbody tr:nth-child(even) td { background: var(--fond-ligne); }
     .ressource table.beaufort p { margin: 0 0 6px; }
     .ressource table.beaufort p:last-child { margin: 0; }
@@ -56,37 +63,37 @@
 triangle sur la hampe marque un degré de force.</p>
 
 {% set echelle = [
-    (0, "Calme", (0, 0, 0), "moins de 1", ["La mer est comme un miroir"], ["La fumée monte verticalement."]),
-    (1, "Très légère brise", (0, 0, 0), "1 à 3", ["Quelques rides ressemblant à des écailles de poisson, mais sans aucune écume"],
+    (0, "Calme", (0, 0, 0), "moins de 1 kn", ["La mer est comme un miroir"], ["La fumée monte verticalement."]),
+    (1, "Très légère brise", (0, 0, 0), "1 à 3 kn", ["Quelques rides ressemblant à des écailles de poisson, mais sans aucune écume"],
         ["La fumée indique la direction du vent. Les girouettes ne s'orientent pas."]),
-    (2, "Légère brise", (0, 0, 1), "4 à 6", ["Vaguelettes ne déferlant pas"],
+    (2, "Légère brise", (0, 0, 1), "4 à 6 kn", ["Vaguelettes ne déferlant pas"],
         ["On sent le vent sur le visage.", "Les feuilles s'agitent. Les girouettes s'orientent."]),
-    (3, "Petite brise", (0, 1, 0), "7 à 10", ["Très petites vagues. Les crêtes commencent à déferler. Écume d'aspect vitreux. Parfois quelques moutons épars"],
+    (3, "Petite brise", (0, 1, 0), "7 à 10 kn", ["Très petites vagues. Les crêtes commencent à déferler. Écume d'aspect vitreux. Parfois quelques moutons épars"],
         ["Les drapeaux flottent au vent.", "Les feuilles sont sans cesse en mouvement."]),
-    (4, "Jolie brise", (0, 1, 1), "11 à 16", ["Petites vagues, de nombreux moutons"],
+    (4, "Jolie brise", (0, 1, 1), "11 à 16 kn", ["Petites vagues, de nombreux moutons"],
         ["Les poussières s'envolent. Les petites branches plient."]),
-    (5, "Bonne brise", (0, 2, 0), "17 à 21", ["Vagues modérées, moutons, éventuellement embruns"],
+    (5, "Bonne brise", (0, 2, 0), "17 à 21 kn", ["Vagues modérées, moutons, éventuellement embruns"],
         ["La cime de tous les arbres est agitée. Des vaguelettes se forment sur les eaux intérieures."]),
-    (6, "Vent frais", (0, 2, 1), "22 à 27", ["Crêtes d'écume blanches, lames, embruns"],
+    (6, "Vent frais", (0, 2, 1), "22 à 27 kn", ["Crêtes d'écume blanches, lames, embruns"],
         ["On entend siffler le vent. Les branches de large diamètre s'agitent. Les parapluies sont susceptibles de se retourner."]),
-    (7, "Grand frais", (0, 3, 0), "28 à 33", ["Traînées d'écume, lames déferlantes"],
+    (7, "Grand frais", (0, 3, 0), "28 à 33 kn", ["Traînées d'écume, lames déferlantes"],
         ["Tous les arbres balancent. La marche contre le vent peut devenir difficile."]),
-    (8, "Coup de vent", (0, 3, 1), "34 à 40", ["Tourbillons d'écume à la crête des lames, traînées d'écume"],
+    (8, "Coup de vent", (0, 3, 1), "34 à 40 kn", ["Tourbillons d'écume à la crête des lames, traînées d'écume"],
         ["La marche contre le vent est très difficile, voire impossible."]),
-    (9, "Fort coup de vent", (0, 4, 0), "41 à 47", ["Lames déferlantes grosses à énormes, visibilité réduite par les embruns"],
+    (9, "Fort coup de vent", (0, 4, 0), "41 à 47 kn", ["Lames déferlantes grosses à énormes, visibilité réduite par les embruns"],
         ["Risque pour les bâtiments : envols de tuiles, d'ardoises, chutes de cheminées."]),
-    (10, "Tempête", (1, 0, 0), "48 à 55", ["Conditions exceptionnelles : très grosses lames à longue crête en panache. Dans son ensemble, la surface des eaux semble blanche. Le déferlement en rouleaux devient intense et brutal. Visibilité réduite."],
+    (10, "Tempête", (1, 0, 0), "48 à 55 kn", ["Conditions exceptionnelles : très grosses lames à longue crête en panache. Dans son ensemble, la surface des eaux semble blanche. Le déferlement en rouleaux devient intense et brutal. Visibilité réduite."],
         ["Dégâts importants aux bâtiments. Les toits sont susceptibles de s'envoler. Certains arbres sont déracinés."]),
-    (11, "Violente tempête", (1, 1, 0), "56 à 63", ["Conditions exceptionnelles : lames exceptionnellement hautes (les navires de petit et moyen tonnage peuvent, par instants, être perdus de vue). La mer est complètement recouverte de bancs d'écume blanche allongés dans la direction du vent. Partout, le bord de la crête des lames est soufflé et donne de la mousse. Visibilité réduite."],
+    (11, "Violente tempête", (1, 1, 0), "56 à 63 kn", ["Conditions exceptionnelles : lames exceptionnellement hautes (les navires de petit et moyen tonnage peuvent, par instants, être perdus de vue). La mer est complètement recouverte de bancs d'écume blanche allongés dans la direction du vent. Partout, le bord de la crête des lames est soufflé et donne de la mousse. Visibilité réduite."],
         none),
-    (12, "Ouragan", (1, 2, 0), "64 et plus", ["Conditions exceptionnelles : l'air est plein d'écume et d'embruns. La mer est entièrement blanche du fait des bancs d'écume dérivants. Visibilité fortement réduite.",
+    (12, "Ouragan", (1, 2, 0), "64 kn et plus", ["Conditions exceptionnelles : l'air est plein d'écume et d'embruns. La mer est entièrement blanche du fait des bancs d'écume dérivants. Visibilité fortement réduite.",
         "Dégâts très importants, de l'ordre de la catastrophe naturelle."], none),
 ] %}
 
 <div class="beaufort-cadre">
 <table class="beaufort">
     <thead><tr>
-        <th>Vitesse du vent en nœuds</th><th>Force</th><th>Terme</th><th>Symbole</th><th>État de la mer</th><th>Effets à terre</th>
+        <th>Vent</th><th title="Force sur l'échelle de Beaufort">Bft</th><th>Terme</th><th>Symbole</th><th>État de la mer</th><th>Effets à terre</th>
     </tr></thead>
     <tbody>
     {% for force, terme, sym, noeuds, mer, terre in echelle %}
@@ -95,8 +102,10 @@ triangle sur la hampe marque un degré de force.</p>
         <td class="force">{{ force }}</td>
         <td class="terme">{{ terme }}</td>
         <td class="symbole" title="Force {{ force }}">{{ symbole(*sym) }}</td>
-        <td{% if terre is none %} colspan="2"{% endif %}>{% for t in mer %}<p>{{ t }}</p>{% endfor %}</td>
-        {% if terre is not none %}<td>{% for t in terre %}<p>{{ t }}</p>{% endfor %}</td>{% endif %}
+        <td class="mer"{% if terre is none %} colspan="2"{% endif %}>{% for t in mer %}<p>{{ t }}</p>{% endfor %}</td>
+        {# Effets à terre : un seul paragraphe, comme l'état de la mer — les retours
+           à la ligne du document d'origine n'y sont pas repris. #}
+        {% if terre is not none %}<td class="terre"><p>{{ terre | join(' ') }}</p></td>{% endif %}
     </tr>
     {% endfor %}
     </tbody>
