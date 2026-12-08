@@ -1,0 +1,55 @@
+{% extends "tools/ressources/_page.html" %}
+{# Alphabet phonétique international (08/12/2026) : l'alphabet
+   radiotéléphonique de l'UIT et de l'OACI, et les chiffres du Code
+   international de signaux. Prononciation approchée en français, la syllabe
+   accentuée en capitales. #}
+{% block ressource_style %}
+<style>
+    .alphabet { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 6px 0 18px; }
+    .alphabet .signe { border: 1px solid var(--filet); border-radius: 8px; padding: 8px 12px; display: grid;
+                       grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
+    .alphabet .car { grid-row: span 2; font-size: 30px; font-weight: 700; color: var(--accent); min-width: 1ch; text-align: center; }
+    .alphabet .mot { font-weight: 700; color: var(--encre); font-size: 16px; }
+    .alphabet .dit { font-size: 13px; color: var(--muted); letter-spacing: .3px; }
+    .ressource h2 { font-size: 16px; margin: 18px 0 6px; color: var(--encre); }
+    @media (max-width: 600px) {
+        .alphabet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+</style>
+{% endblock %}
+{% block ressource_contenu %}
+<p>Pour épeler à la radio (VHF) un nom de bateau, un indicatif ou un port, sans confusion possible.
+La prononciation est approchée en français, la syllabe accentuée en capitales.</p>
+
+{% set lettres = [
+    ("A", "Alfa", "AL-fa"), ("B", "Bravo", "BRA-vo"), ("C", "Charlie", "TCHAR-li"), ("D", "Delta", "DEL-ta"),
+    ("E", "Echo", "ÈK-o"), ("F", "Foxtrot", "FOX-trott"), ("G", "Golf", "GOLF"), ("H", "Hotel", "ho-TÈL"),
+    ("I", "India", "IN-di-a"), ("J", "Juliett", "DJOU-li-ètt"), ("K", "Kilo", "KI-lo"), ("L", "Lima", "LI-ma"),
+    ("M", "Mike", "MAÏK"), ("N", "November", "no-VÈMM-ber"), ("O", "Oscar", "OSS-kar"), ("P", "Papa", "pa-PA"),
+    ("Q", "Quebec", "ké-BÈK"), ("R", "Romeo", "RO-mi-o"), ("S", "Sierra", "si-ÈR-ra"), ("T", "Tango", "TANG-go"),
+    ("U", "Uniform", "YOU-ni-form"), ("V", "Victor", "VIK-tor"), ("W", "Whiskey", "OUISS-ki"), ("X", "X-ray", "ÈKSS-ré"),
+    ("Y", "Yankee", "YANG-ki"), ("Z", "Zulu", "ZOU-lou"),
+] %}
+{% set chiffres = [
+    ("0", "Nadazero", "na-da-zé-RO"), ("1", "Unaone", "ou-na-OUANN"), ("2", "Bissotwo", "bis-so-TOU"),
+    ("3", "Terrathree", "tèr-ra-TRI"), ("4", "Kartefour", "kar-té-FO-eur"), ("5", "Pantafive", "pan-ta-FAÏF"),
+    ("6", "Soxisix", "sok-si-SIKS"), ("7", "Setteseven", "sèt-té-SÈV-n"), ("8", "Oktoeight", "ok-to-ÉÏT"),
+    ("9", "Novenine", "no-vé-NAÏ-neu"), (",", "Decimal", "dé-si-MAL"), (".", "Stop", "STOP"),
+] %}
+
+<h2>Lettres</h2>
+<div class="alphabet">
+    {% for c, mot, dit in lettres %}
+    <div class="signe"><span class="car">{{ c }}</span><span class="mot">{{ mot }}</span><span class="dit">{{ dit }}</span></div>
+    {% endfor %}
+</div>
+
+<h2>Chiffres</h2>
+<p>Ceux du Code international de signaux. En pratique, beaucoup se contentent de dire les chiffres en anglais,
+un à un : « one, two, three » plutôt que « cent vingt-trois ».</p>
+<div class="alphabet">
+    {% for c, mot, dit in chiffres %}
+    <div class="signe"><span class="car">{{ c }}</span><span class="mot">{{ mot }}</span><span class="dit">{{ dit }}</span></div>
+    {% endfor %}
+</div>
+{% endblock %}

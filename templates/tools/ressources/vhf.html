@@ -1,0 +1,372 @@
+{% extends "tools/ressources/_page.html" %}
+{# Appel VHF (08/12/2026), d'après la fiche « Procédures VHF et d'urgence »
+   de la FNPPSF (2014) que l'utilisateur a fournie, préremplie avec le navire
+   courant : nom, indicatif épelé en alphabet phonétique, MMSI, position
+   (SignalK, sinon la dernière du journal) et personnes à bord (croisière en
+   cours) — _ressource_vhf dans main.py. En tête, trois boutons vers les
+   procédures MAYDAY, PAN PAN et SÉCURITÉ. Chaque message a son mot en clair
+   (Détresse, Urgence…) : la couleur du cadre ne fait que l'accompagner. #}
+{% block ressource_style %}
+<style>
+    .vhf-navire { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px 16px;
+                  background: var(--fond-encart); border-radius: 8px; padding: 10px 14px; margin: 0 0 14px; }
+    .vhf-navire .lib { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+    .vhf-navire .val { font-weight: 700; color: var(--encre); }
+    .vhf-navire .vide { font-weight: 400; color: var(--muted); font-style: italic; }
+    .vhf-canaux { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+    .vhf-canal { border: 1px solid var(--filet); border-radius: 8px; padding: 6px 12px; text-align: center; min-width: 92px; }
+    .vhf-canal b { display: block; font-size: 22px; color: var(--encre); }
+    .vhf-canal span { font-size: 12px; color: var(--muted); }
+    .vhf-canal.fort { border: 2px solid var(--rouge); }
+    .vhf-canal.fort b { color: var(--rouge-texte); }
+    /* FR | EN : une seule version visible (data-vhf-langue sur <html>). */
+    .vhf-version[data-version="en"] { display: none; }
+    html[data-vhf-langue="en"] .vhf-version[data-version="en"] { display: block; }
+    html[data-vhf-langue="en"] .vhf-version[data-version="fr"] { display: none; }
+    .vhf-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
+    .vhf-tete h1 { margin: 0; }
+    .vhf-langues { display: inline-flex; border: 1px solid var(--filet); border-radius: 8px; overflow: hidden; flex: none; }
+    .vhf-langues button { border: 0; background: var(--card); color: var(--muted); font-weight: 700; font-size: 14px;
+                          padding: 6px 14px; min-height: 36px; cursor: pointer; }
+    .vhf-langues button + button { border-left: 1px solid var(--filet); }
+    .vhf-langues button[aria-pressed="true"] { background: var(--accent); color: var(--sur-couleur); }
+    .vhf-proc .fin { margin-top: 8px; }
+    .vhf-modele { margin: 0; font-size: 14px; color: var(--muted); }
+    .vhf-modele b { color: var(--encre); }
+    .vhf-proc .menu { font-weight: 700; white-space: nowrap; }
+    .vhf-proc .sans-asn { font-size: 13px; font-style: italic; color: var(--muted); margin: -2px 0 6px; }
+    /* Les trois boutons, collés sous la barre de titre (--barre-h). */
+    .vhf-boutons { position: sticky; top: calc(14px + var(--barre-h, 0px) + 4px); z-index: 140;
+                   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+                   background: var(--card); margin: -6px -6px 14px; padding: 6px; border-radius: 10px; }
+    .vhf-boutons a { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+                     min-height: 64px; padding: 6px 8px; border: 3px solid; border-radius: 10px; text-decoration: none;
+                     background: var(--card); }
+    .vhf-boutons a b { font-size: 20px; letter-spacing: .5px; }
+    .vhf-boutons a span { font-size: 12px; color: var(--muted); line-height: 1.25; }
+    .vhf-boutons .detresse { border-color: var(--rouge); color: var(--rouge-texte); }
+    .vhf-boutons .urgence  { border-color: var(--orange-alerte); color: var(--orange-alerte); }
+    .vhf-boutons .securite { border-color: var(--accent); color: var(--accent); }
+    .vhf-boutons a:hover { background: var(--fond-ligne); }
+    /* Une ancre atteinte : sa procédure sous les barres collées, pas dessous. */
+    .vhf-proc { scroll-margin-top: calc(14px + var(--barre-h, 0px) + 96px);
+                border: 3px solid; border-radius: 10px; padding: 10px 14px; margin: 0 0 14px; }
+    .vhf-proc.detresse { border-color: var(--rouge); }
+    .vhf-proc.urgence  { border-color: var(--orange-alerte); }
+    .vhf-proc.securite { border-color: var(--accent); }
+    .vhf-proc h2 { font-size: 18px; margin: 0 0 2px; color: var(--encre); }
+    .vhf-proc h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin: 0 0 6px; }
+    .vhf-proc .quand { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+    .vhf-proc .dire { font-weight: 700; margin: 0 0 4px; }
+    .vhf-proc.detresse .cri { color: var(--rouge-texte); }
+    .vhf-proc.urgence .cri { color: var(--orange-alerte); }
+    .vhf-proc.securite .cri { color: var(--accent); }
+    .vhf-proc ol { margin: 6px 0 0; padding-left: 22px; }
+    .vhf-proc li { margin-bottom: 3px; }
+    .vhf-proc .epele { font-weight: 400; font-size: 13px; color: var(--muted); }
+    .vhf-proc .ou { margin: 8px 0 4px; font-size: 14px; }
+    .vhf-etapes { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; }
+    .vhf-etapes .vhf-asn { border-right: 1px solid var(--filet-clair); padding-right: 16px; }
+    .vhf-asn .touche { display: inline-block; background: var(--rouge); color: var(--sur-couleur); font-weight: 700;
+                       font-family: Georgia, serif; padding: 0 8px; border-radius: 3px; letter-spacing: .5px; }
+    .ressource h2.titre { font-size: 16px; margin: 18px 0 8px; color: var(--titre); font-variant: small-caps; letter-spacing: .5px; }
+    /* Téléphone (09/12/2026) : une ligne par donnée, l'étiquette à gauche,
+       la valeur à droite, en plus grand. */
+    @media (max-width: 600px) {
+        .vhf-navire { grid-template-columns: 1fr; gap: 0; padding: 4px 14px; }
+        .vhf-navire > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+                            padding: 10px 0; border-top: 1px solid var(--filet-clair); }
+        .vhf-navire > div:first-child { border-top: 0; }
+        .vhf-navire .lib { font-size: 13px; flex: none; }
+        .vhf-navire .val { font-size: 20px; text-align: right; }
+        .vhf-navire .vhf-position { display: block; text-align: right; }
+        .vhf-navire .vhf-position .lib { font-size: 12px; margin-top: 2px; }
+    }
+    @media (max-width: 700px) {
+        .vhf-etapes { grid-template-columns: 1fr; }
+        .vhf-etapes .vhf-asn { border-right: 0; padding-right: 0; border-bottom: 1px solid var(--filet-clair); padding-bottom: 10px; }
+        .vhf-boutons { gap: 6px; }
+        .vhf-boutons a { min-height: 58px; padding: 4px; }
+        .vhf-boutons a b { font-size: 16px; }
+        .vhf-boutons a span { font-size: 11px; }
+    }
+</style>
+{% endblock %}
+{% block ressource_contenu %}
+{% set phon = {'A': 'Alfa', 'B': 'Bravo', 'C': 'Charlie', 'D': 'Delta', 'E': 'Echo', 'F': 'Foxtrot', 'G': 'Golf',
+               'H': 'Hotel', 'I': 'India', 'J': 'Juliett', 'K': 'Kilo', 'L': 'Lima', 'M': 'Mike', 'N': 'November',
+               'O': 'Oscar', 'P': 'Papa', 'Q': 'Quebec', 'R': 'Romeo', 'S': 'Sierra', 'T': 'Tango', 'U': 'Uniform',
+               'V': 'Victor', 'W': 'Whiskey', 'X': 'X-ray', 'Y': 'Yankee', 'Z': 'Zulu'} %}
+{% set n = navire or {} %}
+{% set nom = n.name or 'NAVIRE' %}
+{% set indicatif = (n.call_sign or '') | trim %}
+{# L'indicatif épelé : chaque lettre par son mot, les chiffres tels quels. #}
+{% set epele = [] %}
+{% for c in indicatif | upper %}{% if c in phon %}{% set _ = epele.append(phon[c]) %}{% elif c.strip() %}{% set _ = epele.append(c) %}{% endif %}{% endfor %}
+{# Deux langues (09/12/2026) : la fiche entière est écrite deux fois par
+   fiche(en), et le sélecteur FR | EN n'en montre qu'une (html[data-vhf-langue],
+   localStorage nb-vhf-langue, par appareil ; français par défaut). L'anglais
+   suit les formules de la radio maritime internationale, pas un mot à mot. Les
+   ancres de l'anglais finissent en -en. #}
+<script>
+try { document.documentElement.dataset.vhfLangue = localStorage.getItem('nb-vhf-langue') === 'en' ? 'en' : 'fr'; } catch (e) {}
+</script>
+
+{% macro ici(en) %}
+<p class="dire">{{ 'THIS IS' if en else 'ICI' }} {{ nom }}, {{ nom }}, {{ nom }}{% if indicatif %} — {{ 'call sign' if en else 'indicatif' }} {{ indicatif }}
+    <span class="epele">({{ epele | join(' ') }})</span>{% endif %}{% if n.mmsi %} — MMSI {{ n.mmsi }}{% endif %}</p>
+{% endmacro %}
+
+{% macro renseignements(en) %}
+<ol>
+    <li><b>Position</b> : <span data-vhf-pos>{% if position %}{{ position.lat | lat }}, {{ position.lon | lon }}{% else %}{{ 'GPS, or approximate' if en else 'GPS, ou approximative' }}{% endif %}</span></li>
+    {% if en %}
+    <li><b>Nature</b> of distress</li>
+    <li><b>Assistance required</b></li>
+    <li><b>Persons on board</b>{% if a_bord %} : {{ a_bord }}{% endif %}</li>
+    <li><b>Actions taken</b></li>
+    <li>Any other useful information: sailing yacht, engine, hull colour ({{ nom }}{% if n.loa %}, {{ n.loa | dec(1) }} m{% endif %})</li>
+    {% else %}
+    <li><b>Nature</b> de la détresse</li>
+    <li><b>Ce que vous demandez</b></li>
+    <li><b>Nombre de personnes à bord</b>{% if a_bord %} : {{ a_bord }}{% endif %}</li>
+    <li><b>Ce que vous faites</b></li>
+    <li>Tous les renseignements possibles : voilier, moteur, couleur de coque ({{ nom }}{% if n.loa %}, {{ n.loa | dec(1) }} m{% endif %})</li>
+    {% endif %}
+</ol>
+{% endmacro %}
+
+{% macro fin(en, termine=false) %}
+<p class="dire cri fin">{% if termine %}{{ 'OUT' if en else 'TERMINÉ' }}{% else %}{{ 'OVER' if en else 'À VOUS' }}{% endif %}</p>
+{% endmacro %}
+
+{% macro fiche(en) %}
+{% set x = '-en' if en else '' %}
+{# Trois grands boutons, collés en haut pendant le défilement : chacun mène
+   à sa procédure entière, alerte ASN puis message en phonie (09/12/2026,
+   idée de l'utilisateur). Le mot en clair et un exemple sur chacun : la
+   couleur ne fait que l'accompagner. #}
+<nav class="vhf-boutons" aria-label="{{ 'Procedures' if en else 'Procédures' }}">
+    <a href="#mayday{{ x }}" class="detresse"><b>MAYDAY</b><span>{{ 'fire, flooding, man overboard' if en else "feu, voie d'eau, homme à la mer" }}</span></a>
+    <a href="#panpan{{ x }}" class="urgence"><b>PAN PAN</b><span>{{ 'grounding, illness, breakdown' if en else 'échouage, malade, avarie' }}</span></a>
+    <a href="#securite{{ x }}" class="securite"><b>{{ 'SECURITE' if en else 'SÉCURITÉ' }}</b><span>{{ 'hazard to navigation' if en else 'danger pour la navigation' }}</span></a>
+</nav>
+
+<div class="vhf-tete">
+    {# Les étapes ASN suivent les menus de la VHF du bord (manuel Raymarine
+       Ray53/63/73, 09/12/2026) ; une autre VHF peut avoir d'autres menus. #}
+    <p class="vhf-modele">{{ "Procedure for the ship's VHF:" if en else 'Procédure de la VHF du bord :' }} <b>Raymarine Ray73</b></p>
+    <div class="vhf-langues" role="group" aria-label="Langue / Language">
+        <button type="button" data-langue="fr" aria-pressed="{{ 'false' if en else 'true' }}">FR</button>
+        <button type="button" data-langue="en" aria-pressed="{{ 'true' if en else 'false' }}">EN</button>
+    </div>
+</div>
+
+<div class="vhf-navire">
+    <div><span class="lib">{{ 'Vessel' if en else 'Navire' }}</span><span class="val">{{ n.name or '—' }}</span></div>
+    <div><span class="lib">{{ 'Call sign' if en else 'Indicatif radio' }}</span>{% if indicatif %}<span class="val">{{ indicatif }}</span>{% else %}<span class="val vide">{{ 'not set' if en else 'à renseigner' }}</span>{% endif %}</div>
+    <div><span class="lib">MMSI</span>{% if n.mmsi %}<span class="val">{{ n.mmsi }}</span>{% else %}<span class="val vide">{{ 'not set' if en else 'à renseigner' }}</span>{% endif %}</div>
+    <div><span class="lib">{{ 'Registration' if en else 'Immatriculation' }}</span>{% if n.registration %}<span class="val">{{ n.registration }}</span>{% else %}<span class="val vide">—</span>{% endif %}</div>
+    <div><span class="lib">Position</span>
+        {# La dernière du journal ; celle du GPS la remplace dès qu'elle arrive
+           (script en bas de page). #}
+        <span class="vhf-position" data-gps="{{ "ship's GPS, at" if en else 'GPS du bord, à' }}">
+        {% if position %}<span class="val">{{ position.lat | lat }}<br>{{ position.lon | lon }}</span>
+        <span class="lib" style="text-transform:none">{{ 'last logbook position,' if en else 'dernière du journal,' }} {{ position.heure | datefr }} {{ position.heure[11:16] }}</span>
+        {% else %}<span class="val vide">{{ 'unknown' if en else 'inconnue' }}</span>{% endif %}
+        </span></div>
+    {% if a_bord %}<div><span class="lib">{{ 'Persons on board' if en else 'Personnes à bord' }}</span><span class="val">{{ a_bord }}</span></div>{% endif %}
+</div>
+{% if not indicatif or not n.mmsi %}
+<p class="meta">{% if en %}The call sign and MMSI are set on the <a href="/ship/info">ship's page</a>.{% else %}L'indicatif radio et le MMSI se renseignent sur la <a href="/ship/info">fiche du navire</a>.{% endif %}</p>
+{% endif %}
+{% if en %}
+<p>Do not clutter channel 16: use dual watch. Speak slowly and clearly, holding the microphone a few centimetres
+from your mouth; release the transmit button to hear the reply. Spell the call sign with the
+<a href="/tools/resources/alphabet">phonetic alphabet</a>.</p>
+{% else %}
+<p>N'encombrez pas le canal 16 : utilisez la double veille. Parlez lentement, distinctement, en tenant le micro
+à quelques centimètres de la bouche ; relâchez le bouton d'appel pour écouter la réponse. Épelez l'indicatif avec
+l'<a href="/tools/resources/alphabet">alphabet phonétique international</a>.</p>
+{% endif %}
+
+{# Chaque procédure : 1. l'alerte ASN (si la VHF en a une), 2. le message en
+   phonie sur le canal 16, qui la confirme après l'accusé de réception. #}
+<section class="vhf-proc detresse" id="mayday{{ x }}">
+    <h2><span class="cri">MAYDAY</span> — {{ 'Distress' if en else 'Détresse' }}</h2>
+    <p class="quand">{{ 'Grave and imminent danger: fire on board, sinking, man overboard.' if en else 'Danger grave et imminent : navire en feu, le navire coule, homme à la mer.' }}</p>
+    <div class="vhf-etapes">
+        <div class="vhf-asn">
+            <h3>{{ '1. DSC alert, if the VHF has DSC' if en else "1. Alerte ASN, si la VHF en est équipée" }}</h3>
+            {% if en %}
+            <ol>
+                <li>Lift the cover of the red button.</li>
+                <li>Press <span class="touche">DISTRESS</span> for <b>5 seconds</b>.</li>
+            </ol>
+            <p class="ou">Or, if you have time:</p>
+            <ol>
+                <li><span class="menu">Menu › DSC Calls › Distress calls</span>, select the type of distress.</li>
+                <li>Check the position shown (enter it if asked), then <span class="menu">OK</span>.</li>
+                <li>Press <span class="touche">DISTRESS</span> for <b>5 seconds</b>.</li>
+            </ol>
+            <p class="ou">Once acknowledged on channel 70: <b>channel 16</b>, and the message alongside.</p>
+            {% else %}
+            <ol>
+                <li>Soulevez le couvercle du bouton rouge.</li>
+                <li>Appuyez <b>5 secondes</b> sur <span class="touche">DISTRESS</span>.</li>
+            </ol>
+            <p class="ou">Ou, si vous avez le temps :</p>
+            <ol>
+                <li><span class="menu">Menu › DSC Calls › Distress calls</span>, choisissez le type de détresse.</li>
+                <li>Vérifiez la position affichée (saisissez-la si elle est demandée), puis <span class="menu">OK</span>.</li>
+                <li>Appuyez <b>5 secondes</b> sur <span class="touche">DISTRESS</span>.</li>
+            </ol>
+            <p class="ou">Après l'accusé de réception sur le canal 70 : <b>canal 16</b>, et le message ci-contre.</p>
+            {% endif %}
+        </div>
+        <div>
+            <h3>{{ '2. Message, channel 16' if en else '2. Message, canal 16' }}</h3>
+            <p class="sans-asn">{{ 'No DSC: start here.' if en else 'Sans ASN : commencez ici.' }}</p>
+            <p class="dire cri">MAYDAY, MAYDAY, MAYDAY</p>
+            {{ ici(en) }}
+            <p class="dire">MAYDAY {{ nom }}{% if indicatif %} — {{ indicatif }}{% endif %}{% if n.mmsi %} — MMSI {{ n.mmsi }}{% endif %}</p>
+            {{ renseignements(en) }}
+            {{ fin(en) }}
+        </div>
+    </div>
+</section>
+
+<section class="vhf-proc urgence" id="panpan{{ x }}">
+    <h2><span class="cri">PAN PAN</span> — {{ 'Urgency' if en else 'Urgence' }}</h2>
+    <p class="quand">{{ 'Urgent situation, no immediate danger to life: grounding, illness on board, engine or steering failure, etc.' if en else 'Danger sans menace immédiate : échouage, malade à bord, panne de moteur ou de barre, etc.' }}</p>
+    <div class="vhf-etapes">
+        <div class="vhf-asn">
+            <h3>{{ '1. DSC alert, if the VHF has DSC' if en else "1. Alerte ASN, si la VHF en est équipée" }}</h3>
+            <p class="dire cri menu-asn">Menu › DSC Calls › All ships call › Urgency</p>
+            <p class="ou">{% if en %}Select channel <b>16</b> for the follow-up, then <span class="menu">OK</span>: the VHF shows “Sent” and switches to it.{% else %}Choisissez le canal <b>16</b> pour la suite, puis <span class="menu">OK</span> : la VHF affiche « Sent » et y passe.{% endif %}</p>
+            <p class="ou">{% if en %}Then the message alongside.{% else %}Puis le message ci-contre.{% endif %}</p>
+        </div>
+        <div>
+            <h3>{{ '2. Message, channel 16' if en else '2. Message, canal 16' }}</h3>
+            <p class="sans-asn">{{ 'No DSC: start here.' if en else 'Sans ASN : commencez ici.' }}</p>
+            <p class="dire cri">PAN PAN, PAN PAN, PAN PAN</p>
+            <p class="dire cri">{{ 'ALL STATIONS, ALL STATIONS, ALL STATIONS' if en else 'À TOUS, À TOUS, À TOUS' }}</p>
+            {{ ici(en) }}
+            {{ renseignements(en) }}
+            {{ fin(en) }}
+        </div>
+    </div>
+</section>
+
+<section class="vhf-proc securite" id="securite{{ x }}">
+    <h2><span class="cri">{{ 'SECURITE' if en else 'SÉCURITÉ' }}</span> — {{ 'Safety' if en else 'Sécurité' }}</h2>
+    <p class="quand">{{ 'A hazard to navigation: wreck, floating tree trunk, container, etc.' if en else "Un danger pour la navigation : épave, tronc d'arbre, conteneur, etc." }}</p>
+    <div class="vhf-etapes">
+        <div class="vhf-asn">
+            <h3>{{ '1. DSC alert, if the VHF has DSC' if en else "1. Alerte ASN, si la VHF en est équipée" }}</h3>
+            <p class="dire cri menu-asn">Menu › DSC Calls › All ships call › Safety</p>
+            <p class="ou">{% if en %}Select channel <b>16</b> for the follow-up, then <span class="menu">OK</span>: the VHF shows “Sent” and switches to it.{% else %}Choisissez le canal <b>16</b> pour la suite, puis <span class="menu">OK</span> : la VHF affiche « Sent » et y passe.{% endif %}</p>
+            <p class="ou">{% if en %}Then the message alongside.{% else %}Puis le message ci-contre.{% endif %}</p>
+        </div>
+        <div>
+            <h3>{{ '2. Message, channel 16' if en else '2. Message, canal 16' }}</h3>
+            <p class="sans-asn">{{ 'No DSC: start here.' if en else 'Sans ASN : commencez ici.' }}</p>
+            <p class="dire cri">{{ 'SECURITE, SECURITE, SECURITE' if en else 'SÉCURITÉ, SÉCURITÉ, SÉCURITÉ' }}</p>
+            <p class="dire cri">{{ 'ALL STATIONS, ALL STATIONS, ALL STATIONS' if en else 'À TOUS, À TOUS, À TOUS' }}</p>
+            {{ ici(en) }}
+            <ol>
+                {% if en %}<li><b>Type</b> of hazard</li><li><b>Position</b> of hazard</li>
+                {% else %}<li><b>Type</b> du danger</li><li><b>Position</b> du danger</li>{% endif %}
+            </ol>
+            {{ fin(en, true) }}
+        </div>
+    </div>
+</section>
+
+<section class="vhf-proc detresse" id="relais{{ x }}">
+    <h2><span class="cri">MAYDAY RELAY</span> — {{ 'Distress relay' if en else 'Relais de détresse' }}</h2>
+    <p class="quand">{{ 'You hear a MAYDAY left unanswered, or you see a vessel in distress.' if en else 'Vous entendez un MAYDAY resté sans réponse, ou vous voyez un navire en détresse.' }}</p>
+    <p class="dire cri">MAYDAY RELAY, MAYDAY RELAY, MAYDAY RELAY</p>
+    <p class="dire cri">{{ 'ALL STATIONS, ALL STATIONS, ALL STATIONS' if en else 'À TOUS, À TOUS, À TOUS' }}</p>
+    {{ ici(en) }}
+    {% if en %}
+    <p class="dire">MAYDAY <i>name of the vessel in distress</i> (its call sign)</p>
+    <ol>
+        <li><b>Position</b> of the vessel in distress</li>
+        <li><b>Nature</b> of distress</li>
+        <li><b>Persons on board</b> the vessel in distress</li>
+    </ol>
+    {% else %}
+    <p class="dire">MAYDAY <i>nom du navire en détresse</i> (son indicatif)</p>
+    <ol>
+        <li><b>Position</b> du navire en difficulté</li>
+        <li><b>Nature</b> de la détresse</li>
+        <li><b>Nombre de personnes à bord</b> du navire en difficulté</li>
+    </ol>
+    {% endif %}
+    {{ fin(en) }}
+</section>
+
+<h2 class="titre">{{ 'Channels' if en else 'Canaux' }}</h2>
+<div class="vhf-canaux">
+    <div class="vhf-canal fort"><b>16</b><span>{{ 'watch and distress' if en else 'veille et détresse' }}</span></div>
+    <div class="vhf-canal"><b>70</b><span>{{ 'DSC (digital, never voice)' if en else 'ASN (numérique, jamais en phonie)' }}</span></div>
+    <div class="vhf-canal"><b>9</b><span>{{ 'harbours' if en else 'ports' }}</span></div>
+    <div class="vhf-canal"><b>6 · 8 · 72 · 77</b><span>{{ 'ship to ship' if en else 'navire à navire' }}</span></div>
+</div>
+
+<h2 class="titre">{{ 'By telephone' if en else 'Par téléphone' }}</h2>
+<div class="vhf-canaux">
+    <div class="vhf-canal fort"><b>112</b><span>{{ 'emergency' if en else 'urgence' }}</span></div>
+    <div class="vhf-canal fort"><b>196</b><span>{{ 'coastguard, CROSS (France)' if en else 'CROSS (France)' }}</span></div>
+</div>
+
+<h2 class="titre">{{ 'Good practice' if en else 'Bonnes pratiques' }}</h2>
+{% if en %}
+<ul>
+    <li>Always check that the VHF is on and the squelch properly set.</li>
+    <li>Use dual watch; in an emergency, the <b>16</b> key switches to channel 16 at 25 W.</li>
+    <li>Use ship-to-ship channels for “private” conversations — beware, everyone can hear you,
+        not everything can be said on the VHF.</li>
+    <li>Misusing the VHF can jeopardise saving a life.</li>
+</ul>
+<p class="meta">Based on the FNPPSF “VHF and emergency procedures” card (2014).</p>
+{% else %}
+<ul>
+    <li>Vérifiez toujours que la VHF est sous tension et que le squelch est bien réglé.</li>
+    <li>Utilisez la double veille ; en cas d'urgence, la touche <b>16</b> bascule sur le canal 16 en 25 W.</li>
+    <li>Utilisez les canaux navire à navire pour vos conversations « privées » — attention, on vous écoute,
+        on ne peut pas tout dire à la VHF.</li>
+    <li>Mal utiliser la VHF peut compromettre le sauvetage d'une vie.</li>
+</ul>
+<p class="meta">D'après la fiche « Procédures VHF et d'urgence » de la FNPPSF (2014).</p>
+{% endif %}
+{% endmacro %}
+
+<div class="vhf-version" data-version="fr" lang="fr">{{ fiche(false) }}</div>
+<div class="vhf-version" data-version="en" lang="en">{{ fiche(true) }}</div>
+
+<script>
+// FR | EN : montre une version, retenue sur cet appareil. Une ancre de
+// l'autre langue (#mayday ↔ #mayday-en) suit le changement.
+document.querySelectorAll('.vhf-langues button').forEach(function (b) {
+    b.addEventListener('click', function () {
+        const l = b.dataset.langue;
+        document.documentElement.dataset.vhfLangue = l;
+        try { localStorage.setItem('nb-vhf-langue', l); } catch (e) {}
+    });
+});
+// Position du GPS du bord (SignalK), lue après l'affichage : la page n'attend
+// pas un serveur muet. Elle remplace la dernière du journal partout.
+fetch('/tools/resources/vhf/position').then(r => r.json()).then(function (p) {
+    if (!p.lat) return;
+    const heure = new Date().toTimeString().slice(0, 5);
+    document.querySelectorAll('.vhf-position').forEach(function (t) {
+        t.innerHTML = '<span class="val"></span><span class="lib" style="text-transform:none"></span>';
+        t.querySelector('.val').append(p.lat, document.createElement('br'), p.lon);
+        t.querySelector('.lib').textContent = t.dataset.gps + ' ' + heure;
+    });
+    document.querySelectorAll('[data-vhf-pos]').forEach(s => { s.textContent = p.lat + ', ' + p.lon; });
+}).catch(function () {});
+</script>
+{% endblock %}

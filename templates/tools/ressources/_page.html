@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{# Outils › Ressources : la liste (index.html) et chaque document, qui étend ce
+   gabarit ; les documents viennent de RESSOURCES (main.py). #}
+{% block title %}{% if ressource %}{{ ressource.title }} · {% endif %}Ressources — NautiBook{% endblock %}
+{% block head %}
+<style>
+    .ressource { box-sizing: border-box; max-width: 1000px; margin: 0 auto; font-size: 15px; line-height: 1.55; color: var(--texte); }
+    .ressource-fil { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    .ressource-fil a { color: var(--accent); text-decoration: none; }
+    .ressource h1 { font-size: 20px; margin: 0 0 14px; color: var(--encre); }
+    .ressource p { margin: 0 0 10px; }
+    .ressource table { border-collapse: collapse; margin: 4px 0 12px; width: 100%; }
+    .ressource th, .ressource td { border: 1px solid var(--filet); padding: 6px 10px; text-align: left; vertical-align: top; }
+    .ressource th { background: var(--bleu-tres-pale); }
+    /* Le menu de la barre de titre : le titre et son chevron, centrés ; la
+       liste s'ouvre dessous, centrée elle aussi, par-dessus la page. */
+    .ressources-menu { flex: 1; position: relative; text-align: center; }
+    .ressources-menu summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+                               font-size: 17px; font-weight: 700; padding: 2px 10px; border-radius: 6px; }
+    .ressources-menu summary::-webkit-details-marker { display: none; }
+    .ressources-menu summary:hover { background: rgba(255,255,255,.2); }
+    .ressources-menu summary svg { width: 18px; height: 18px; transition: transform .15s; }
+    .ressources-menu[open] summary svg { transform: rotate(180deg); }
+    .ressources-menu ul { position: absolute; left: 50%; transform: translateX(-50%); top: calc(100% + 10px); z-index: 200;
+                          width: min(440px, 92vw); list-style: none; margin: 0; padding: 6px 0; text-align: left;
+                          background: var(--card); border: 1px solid var(--filet); border-radius: 10px;
+                          box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+    .ressources-menu li a { display: block; padding: 9px 16px; color: var(--texte); text-decoration: none;
+                            border-left: 3px solid transparent; }
+    .ressources-menu li a:hover { background: var(--bleu-tres-pale); }
+    .ressources-menu li a.actif { border-left-color: var(--bandeau); background: var(--bleu-tres-pale); }
+    .ressources-menu .titre { display: block; font-weight: 700; color: var(--encre); font-size: 15px; }
+    .ressources-menu .resume { display: block; font-size: 12px; color: var(--muted); }
+</style>
+{% block ressource_style %}{% endblock %}
+{% endblock %}
+{% block content %}
+
+{# Le titre de la barre est un menu : les documents par ordre alphabétique
+   (_ressources_alpha), le document affiché marqué. Ouvert d'emblée sur la
+   page Ressources, qui n'a rien d'autre à montrer (index.html). <details> : il marche
+   sans script ; le script le referme au clic ailleurs ou sur Échap. #}
+<div class="section-bar section-bar-collee" style="box-sizing:border-box;max-width:1000px;margin-left:auto;margin-right:auto">
+    <details class="ressources-menu" {{ 'open' if not ressource }}>
+        <summary>{{ ressource.title if ressource else 'Ressources' }}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+        <ul>
+            {% for r in ressources %}
+            <li><a href="/tools/resources/{{ r.slug }}"{% if ressource and ressource.slug == r.slug %} class="actif" aria-current="page"{% endif %}>
+                <span class="titre">{{ r.title }}</span><span class="resume">{{ r.summary }}</span></a></li>
+            {% endfor %}
+        </ul>
+    </details>
+</div>
+
+{% if ressource %}
+<article class="card ressource">
+    {# Pas de titre dans le cadre : celui du document est dans la barre bleue
+       (choix de l'utilisateur, 09/12/2026). #}
+    {% block ressource_contenu %}{% endblock %}
+</article>
+{% endif %}
+
+<script>
+(function () {
+    const menu = document.querySelector('.ressources-menu');
+    if (!menu) return;
+    // Sur la page Ressources, le menu est tout ce qu'il y a : il reste ouvert.
+    const garder = {{ 'true' if not ressource else 'false' }};
+    if (garder) return;
+    document.addEventListener('click', function (e) {
+        if (menu.open && !menu.contains(e.target)) menu.open = false;
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menu.open = false; });
+})();
+</script>
+
+{% endblock %}

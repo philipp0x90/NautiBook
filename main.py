@@ -9088,6 +9088,93 @@ async def tools_chart(request: Request):
     )
 
 
+# Outils › Ressources (08/12/2026) : des documents de référence, consultés à
+# bord sans internet. Une page par document, templates/tools/ressources/<slug>.html
+# (étendant _page.html) ; en ajouter un = son gabarit + une entrée ici (l'ordre
+# est celui de la liste).
+RESSOURCES = [
+    {"slug": "beaufort", "title": "Échelle de Beaufort",
+     "summary": "force du vent, vitesse en nœuds, état de la mer, effets à terre"},
+    {"slug": "alphabet", "title": "Alphabet phonétique international",
+     "summary": "épeler à la radio : lettres et chiffres, avec leur prononciation"},
+    {"slug": "vhf", "title": "Appel VHF",
+     "summary": "canaux, MAYDAY, PAN PAN, SÉCURITÉ, appel ASN — avec le nom, l'indicatif et la position du navire"},
+]
+
+
+async def _ressource_vhf(request: Request) -> dict:
+    """La fiche « Appel VHF » : le navire courant (nom, indicatif, MMSI,
+    immatriculation) et la dernière position du journal de bord, avec son
+    heure. Celle du GPS (SignalK) arrive ensuite, lue par la page elle-même
+    (/tools/resources/vhf/position) : SignalK muet faisait attendre la page
+    trois secondes."""
+    ship_id = get_current_ship_id(request)
+    async with connect() as db:
+        db.row_factory = aiosqlite.Row
+        ship = await _fetch_ship(db, ship_id)
+        cursor = await db.execute(
+            """SELECT l.position_lat, l.position_lon, l.timestamp FROM logbook_lines l
+               JOIN routes r ON r.id = l.route_id JOIN cruises c ON c.id = r.cruise_id
+               WHERE c.ship_id = ? AND l.position_lat IS NOT NULL AND l.position_lon IS NOT NULL
+               ORDER BY l.timestamp DESC LIMIT 1""",
+            (ship["id"] if ship else ship_id,),
+        )
+        derniere = await cursor.fetchone()
+        # Personnes à bord : l'équipage de la croisière en cours encore embarqué.
+        a_bord = None
+        cruise_id = await _current_cruise_id(db, ship["id"]) if ship else None
+        if cruise_id:
+            today = datetime.now().strftime("%Y-%m-%d")
+            cursor = await db.execute(
+                """SELECT COUNT(*) FROM cruise_crew WHERE cruise_id = ?
+                   AND (embark_date IS NULL OR embark_date <= ?)
+                   AND (disembark_date IS NULL OR disembark_date > ?)""",
+                (cruise_id, today, today),
+            )
+            a_bord = (await cursor.fetchone())[0] or None
+    position = None
+    if derniere:
+        position = {"lat": derniere["position_lat"], "lon": derniere["position_lon"],
+                    "source": "journal", "heure": derniere["timestamp"]}
+    return {"navire": dict(ship) if ship else None, "position": position, "a_bord": a_bord}
+
+
+def _ressources_alpha() -> list:
+    """Les ressources par ordre alphabétique, accents ignorés (« Échelle »
+    avec les E) : l'ordre du menu de la barre de titre."""
+    return sorted(RESSOURCES, key=lambda r: _fold(r["title"]))
+
+
+@app.get("/tools/resources/vhf/position")
+async def tools_resource_vhf_position():
+    """La position du GPS du bord pour la fiche « Appel VHF », déjà écrite
+    comme à l'écran ; {} quand SignalK ne répond pas."""
+    vivante = await _boat_position()
+    if not vivante:
+        return JSONResponse({})
+    return JSONResponse({"lat": _lat(vivante[0]), "lon": _lon(vivante[1])})
+
+
+@app.get("/tools/resources", response_class=HTMLResponse)
+async def tools_resources(request: Request):
+    return templates.TemplateResponse(
+        "tools/ressources/index.html",
+        {"request": request, "active_section": "tools", "ressources": _ressources_alpha()},
+    )
+
+
+@app.get("/tools/resources/{slug}", response_class=HTMLResponse)
+async def tools_resource(request: Request, slug: str):
+    ressource = next((r for r in RESSOURCES if r["slug"] == slug), None)
+    if ressource is None:
+        raise HTTPException(status_code=404, detail="Ressource inconnue")
+    extra = await _ressource_vhf(request) if slug == "vhf" else {}
+    return templates.TemplateResponse(
+        f"tools/ressources/{slug}.html",
+        {"request": request, "active_section": "tools", "ressources": _ressources_alpha(), "ressource": ressource, **extra},
+    )
+
+
 # ── Gallery ───────────────────────────────────────────────────────────────────
 
 # ── Carnet de voyage ──────────────────────────────────────────────────────────
