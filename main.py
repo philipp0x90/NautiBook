@@ -8189,6 +8189,10 @@ async def route_set_field(route_id: int, field: str, value: Optional[str] = Form
         if field == "end_time":
             # Effacer l'arrivée rouvre la route, la saisir la termine.
             await db.execute(f"UPDATE routes SET finished = {ROUTE_FINISHED_SQL} WHERE id = ?", (route_id,))
+            # Une arrivée tapée dans l'en-tête arrête l'enregistrement comme
+            # le bouton « Arrivée » : la trace est allégée de même (09/12/2026).
+            if value:
+                await _simplifier_trace(db, route_id)
         await db.commit()
     # Sans ancre : la page revient où l'on était (script « Garder sa place »
     # de base.html) — #journal la remontait en haut des Notes (03/12/2026).
