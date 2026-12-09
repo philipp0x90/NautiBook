@@ -1617,7 +1617,7 @@ app.mount("/icons", StaticFiles(directory=ICONS_DIR), name="icons")
 # Bibliothèques tierces servies par l'app elle-même plutôt que par un CDN, pour
 # marcher sans Internet en mer : PDF.js (vendor/pdfjs, version dans VERSION),
 # la visionneuse des PDF de base.html — sur iPad, un PDF posé dans la page
-# n'affiche que sa première page.
+# n'affiche que sa première page ; Leaflet (vendor/leaflet, idem), les cartes.
 VENDOR_DIR = Path(__file__).parent / "vendor"
 app.mount("/vendor", StaticFiles(directory=VENDOR_DIR), name="vendor")
 
