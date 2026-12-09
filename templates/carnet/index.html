@@ -382,11 +382,14 @@
                 <a href="?{{ 'croisiere=tout&' if voir_tout else ('croisiere=' ~ selected ~ '&' if selected else '') }}edit={{ e.id }}#publication-{{ e.id }}"
                    class="btn" style="background:var(--gris-clair);color:var(--texte-gris);padding:3px 10px">Modifier</a>
                 {% endif %}
-                <form method="POST" action="/carnet/{{ e.id }}/delete"
+                {# Supprimer : son auteur, ou l'Amiral (carnet_delete, …/remove). #}
+                {% if corrige %}
+                <form method="POST" action="/carnet/{{ e.id }}/remove"
                       onsubmit="return confirm('Supprimer cette publication et ses photos du carnet ?')">
                     <input type="hidden" name="back" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query else '' }}">
                     <button type="submit" class="btn" style="background:var(--rouge-fond);color:var(--rouge-texte);padding:3px 10px">✕</button>
                 </form>
+                {% endif %}
             </div>
         </div>
         {% if e.morceaux %}<div class="pub-texte">

@@ -2447,7 +2447,7 @@ MODIFS_REGLES = [
     # Carnet
     _R(r"^/carnet/new$", "carnet", "cree"),
     _R(r"^/carnet/photos/(\d+)/remove$", "photo_carnet", "modifie", "photo retirée"),
-    _R(r"^/carnet/(\d+)/delete$", "carnet", "supprime"),
+    _R(r"^/carnet/(\d+)/remove$", "carnet", "supprime"),
     _R(r"^/carnet/(\d+)/", "carnet"),
     # Équipiers
     _R(r"^/crew/new$", "equipier", "cree"),
@@ -4582,17 +4582,17 @@ async def about(request: Request):
 
 HELP_PAGES = [
     {"slug": "signalk", "title": "Connexion SignalK",
-     "summary": "adresse du serveur, accès en lecture seule, aucune mesure"},
+     "summary": "adresse du serveur, paramétrage"},
     {"slug": "gasoil", "title": "Gasoil",
      "summary": "pleins, consommation, réservoir et autonomie"},
     {"slug": "barometre", "title": "Alerte baromètre",
      "summary": "hausse et chute rapides de la pression, bandeaux d'alerte"},
     {"slug": "mot-de-passe", "title": "Mot de passe oublié",
-     "summary": "équipier, Amiral avec ou sans code de secours"},
+     "summary": "équipier, amiral avec ou sans code de secours"},
     {"slug": "modifications", "title": "Journal des modifications",
      "summary": "ce que les autres écrivent, la pastille du compte, les champs surlignés"},
     {"slug": "droits", "title": "Rangs et droits",
-     "summary": "ce que le Mousse, le Matelot, le Capitaine et l'Amiral peuvent voir et faire"},
+     "summary": "ce que les mousse, matelot, capitaine et amiral peuvent voir et faire dans NautiBook"},
 ]
 
 # « Rangs et droits » (/help/droits, 08/12/2026) : la grille telle que l'app
@@ -9655,11 +9655,15 @@ async def carnet_edit(request: Request, entry_id: int, text: Optional[str] = For
     return RedirectResponse(url=back + f"#publication-{entry_id}", status_code=303)
 
 
-@app.post("/carnet/{entry_id}/delete")
-async def carnet_delete(entry_id: int, back: Optional[str] = Form(None)):
-    """Suppression d'une publication (Amiral). Ses photos partent de la base
-    avec elle ; les fichiers restent dans IMG/Carnet/, comme partout."""
+@app.post("/carnet/{entry_id}/remove")
+async def carnet_delete(request: Request, entry_id: int, back: Optional[str] = Form(None)):
+    """Suppression d'une publication : par son auteur, ou par l'Amiral
+    (09/12/2026 ; l'Amiral seul auparavant). « remove » et non « delete »,
+    comme pour les photos : delete exigerait carnet.supprimer avant que le
+    gestionnaire puisse vérifier l'auteur. Ses photos partent de la base avec
+    elle ; les fichiers restent dans IMG/Carnet/, comme partout."""
     async with connect() as db:
+        await _own_entry(db, request, entry_id)
         await db.execute("DELETE FROM carnet_entries WHERE id = ?", (entry_id,))
         await db.commit()
     return RedirectResponse(url=_safe_next(back, "/carnet"), status_code=303)

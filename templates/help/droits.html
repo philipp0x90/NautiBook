@@ -45,7 +45,7 @@
 {% set mon_rang = {'amiral': 'Amiral', 'capitaine': 'Capitaine', 'matelot': 'Matelot'}.get(moi.rank) if moi else 'Mousse' %}
 <h1>Rangs et droits</h1>
 
-<p>Chaque personne qui utilise NautiBook a un <b>rang</b>, qui décide de ce qu'elle peut voir et faire.
+<p>Chaque membre d’équipage se voit attribuer un <b>rang</b>, qui définit ce qu’il peut voir et faire.
 {% if moi %}Vous êtes <b>{{ mon_rang }}</b> : votre colonne est encadrée.{% else %}Vous n'êtes pas connecté·e : vous êtes <b>Mousse</b>, votre colonne est encadrée.{% endif %}</p>
 
 <h2>1. Les quatre rangs</h2>
@@ -53,8 +53,8 @@
     <li><b>Mousse</b> : toute personne qui n'est pas connectée — un·e équipier·ère sans compte, un·e invité·e,
         ou quiconque ouvre l'adresse de NautiBook.</li>
     <li><b>Matelot</b>, <b>Capitaine</b> : un compte, donné par l'Amiral depuis la fiche de l'équipier·ère.</li>
-    <li><b>Amiral</b> : un seul, qui a tous les droits et attribue les rangs. Pour changer d'Amiral, il en
-        nomme un autre depuis la fiche de celui-ci ; il devient alors Capitaine.</li>
+    <li><b>Amiral</b> : un seul, qui a tous les droits (sur NautiBook 😉) et attribue les rangs. Pour changer
+        d'Amiral, il en nomme un autre depuis la fiche de celui-ci ; il devient alors Capitaine.</li>
 </ul>
 <p>« Skipper » n'est pas un rang : c'est la fonction d'une personne sur une croisière.</p>
 
@@ -105,15 +105,15 @@
 
 <h2>4. Règles qui s'ajoutent au tableau</h2>
 <ul>
-    <li><b>Carnets</b> : chacun corrige ses propres publications et commentaires ; l'Amiral peut corriger
-        ceux de tous. Supprimer une publication est réservé à l'Amiral.</li>
+    <li><b>Carnets</b> : chacun peut corriger et/ou supprimer ses propres publications et commentaires ;
+        l'Amiral peut corriger ceux de tous.</li>
     <li><b>Photos</b> : le Mousse voit les photos du Carnet, de l'équipage et du navire, pas les autres
         (factures, documents).</li>
     <li><b>Journal de bord PDF</b> : l'adresse des propriétaires n'y figure que pour qui voit l'Identité.</li>
     <li><b>Propriétaires</b> : tout le monde voit leurs noms ; leurs parts sont réservées à l'Amiral.</li>
     <li><b>Journal des modifications</b> : seules les écritures des Capitaines et des Matelots y sont notées ;
         chacun y voit celles des autres, pas les siennes (voir <a href="/help/modifications">Journal des modifications</a>).</li>
-    <li><b>Mon compte</b> : chacun change son propre mot de passe. Un mot de passe oublié se réinitialise
+    <li><b>Mon compte</b> : chacun peut modifier son mot de passe. Un mot de passe oublié sera réinitialisé
         par l'Amiral (voir <a href="/help/mot-de-passe">Mot de passe oublié</a>).</li>
 </ul>
 
