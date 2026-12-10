@@ -8820,7 +8820,14 @@ async def new_line_form(request: Request, route_id: int, oubliee: int = 0, hors:
         async with connect() as db:
             quille = await _ecart_quille(db, route_id=route_id)
         data = await asyncio.to_thread(get_sensor_data, quille)
+    # Ce que les instruments n'ont pas envoyé, pour le dire en haut du
+    # formulaire : rien du tout (bandeau) ou quelques mesures (ligne discrète)
+    # — 10/12/2026. Pas pour une ligne oubliée, vide exprès.
+    manquantes = []
     if data:
+        manquantes = [lib for k, lib in SIGNALK_LABELS.items() if k not in data]
+        if "lat" not in data:
+            manquantes.append("position")
         async with connect() as db:
             trip = await _route_trip(db, route_id, data.get("log"), data.get("trip"))
         # get_sensor_data n'a pas de clé vide ; le gabarit lit data.trip.
@@ -8836,6 +8843,8 @@ async def new_line_form(request: Request, route_id: int, oubliee: int = 0, hors:
             "previous": previous,
             "oubliee": bool(oubliee),
             "hors": bool(hors),
+            "sans_donnees": not oubliee and not data,
+            "manquantes": manquantes,
         },
     )
 

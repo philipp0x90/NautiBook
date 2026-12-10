@@ -43,6 +43,10 @@
     .ligne-entete h2 { margin: 0; font-size: 18px; text-align: center; }
     .ligne-entete .annuler { justify-self: end; color: var(--muted); text-decoration: none; font-size: 14px; padding: 6px 4px; }
     .ligne-entete button { justify-self: start; }
+    .sans-donnees { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px;
+        margin: 0 0 10px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--rouge-texte);
+        background: var(--rouge-fond); color: var(--rouge-texte); font-size: 14px; }
+    .sans-donnees .btn { flex: none; }
     /* Plus serré, pour que tout tienne sur un écran d'iPad. */
     .field-groups { gap: 6px 16px !important; }
     .field-group { gap: 6px !important; }
@@ -101,6 +105,19 @@
     <h2>{{ 'Ajouter une ligne oubliée' if oubliee else 'Ajouter une ligne au journal de bord' }}</h2>
     <a href="/routes/{{ route.id }}" class="annuler">Annuler</a>
 </div>
+
+{# Instruments muets (SignalK injoignable ou silencieux) : le formulaire
+   s'ouvrirait vide sans rien dire. Quelques mesures absentes seulement :
+   une ligne discrète les nomme (10/12/2026). #}
+{% if sans_donnees %}
+<div class="sans-donnees" role="alert">
+    <span><strong>NautiBook ne reçoit pas de données des instruments.</strong>
+    Vérifiez la connexion au serveur SignalK, ou saisissez les données manuellement.</span>
+    <a href="/routes/{{ route.id }}/new-line" class="btn btn-blue">Réessayer</a>
+</div>
+{% elif manquantes %}
+<div class="meta" style="margin:0 0 8px">Mesures non reçues : {{ manquantes | join(', ') }}.</div>
+{% endif %}
 
 <form method="POST" action="/routes/{{ route.id }}/new-line" class="card" id="ligne-form" style="display:grid;gap:12px"
       data-avertir="La ligne n'est pas enregistrée."
