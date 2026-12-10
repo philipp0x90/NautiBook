@@ -8,6 +8,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from datetime import datetime, date, timedelta
 import asyncio
 import math
+import statistics
 import os
 import hashlib
 import secrets
@@ -32,7 +33,7 @@ from markupsafe import Markup, escape
 from pathlib import Path, PurePosixPath
 from typing import List, Optional
 from urllib.parse import quote, unquote
-from utils import get_sensor_data, get_meteo, get_position, get_awa, _get_signalk_http_url, mdns_name, resolve_host
+from utils import get_sensor_data, get_meteo, get_position, get_mouillage, get_awa, _get_signalk_http_url, mdns_name, resolve_host
 import import_filemaker
 import import_gpx
 import import_diarly
@@ -40,7 +41,7 @@ import backup
 import passwords
 import pdf_journal
 import invitation
-from config import get_ikommunicate_url, get_ikommunicate_host, save_config, is_configured, get_recent_hosts, remember_host, forget_host, get_wifi, detect_wifi, wifi_du_bord
+from config import get_ikommunicate_url, get_ikommunicate_host, save_config, is_configured, get_recent_hosts, remember_host, forget_host, get_wifi, detect_wifi, wifi_du_bord, get_keel_offset
 
 # NAUTIBOOK_DB : une autre base que logbook.db, pour regarder une copie dans
 # l'app sans toucher la vraie (essai d'un import, par exemple) :
@@ -626,7 +627,11 @@ async def init_db():
                 photo_crop TEXT,
                 cruising_speed REAL,
                 ce_category TEXT,
-                max_persons INTEGER
+                max_persons INTEGER,
+                gps_bow_distance REAL,
+                keel_offset REAL,
+                transducer_depth REAL,
+                bow_roller_height REAL
             )
         """)
 
@@ -1004,6 +1009,7 @@ async def init_db():
                 position_lat REAL,
                 position_lon REAL,
                 parking INTEGER NOT NULL DEFAULT 0,
+                chain_length REAL,
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (route_id) REFERENCES routes(id) ON DELETE CASCADE
             )
@@ -1074,6 +1080,23 @@ async def init_db():
                 FOREIGN KEY (route_id) REFERENCES routes(id) ON DELETE CASCADE
             )
         """)
+
+        # Trace au mouillage (_route_au_mouillage) : jetable, rattachée à la
+        # route arrivée — son escale peut ne pas exister encore.
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS mouillage_points (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                route_id INTEGER NOT NULL,
+                timestamp TEXT NOT NULL,
+                lat REAL NOT NULL,
+                lon REAL NOT NULL,
+                heading REAL,
+                depth REAL,
+                FOREIGN KEY (route_id) REFERENCES routes(id) ON DELETE CASCADE
+            )
+        """)
+        await db.execute(
+            "CREATE INDEX IF NOT EXISTS mouillage_points_route ON mouillage_points (route_id)")
 
         # Catégories de contacts ajoutées depuis le carnet d'adresses
         # (« + Catégorie »), en plus de CONTACT_CATEGORIES.
@@ -1322,6 +1345,34 @@ async def _migrate(db):
     if "parking" not in stopover_cols:
         await db.execute("ALTER TABLE stopovers ADD COLUMN parking INTEGER NOT NULL DEFAULT 0")
         print("Migration: stopovers.parking added")
+    # Trace au mouillage : la chaîne mouillée (escale), le cap et la
+    # profondeur de chaque point, la distance antenne GPS – davier (navire),
+    # de quoi placer l'ancre (_ancre_par_chaine).
+    if "chain_length" not in stopover_cols:
+        await db.execute("ALTER TABLE stopovers ADD COLUMN chain_length REAL")
+        print("Migration: stopovers.chain_length added")
+    cursor = await db.execute("PRAGMA table_info(mouillage_points)")
+    mouillage_cols = {row[1] for row in await cursor.fetchall()}
+    for col in ("heading", "depth"):
+        if col not in mouillage_cols:
+            await db.execute(f"ALTER TABLE mouillage_points ADD COLUMN {col} REAL")
+            print(f"Migration: mouillage_points.{col} added")
+    cursor = await db.execute("PRAGMA table_info(ship_info)")
+    if "gps_bow_distance" not in {row[1] for row in await cursor.fetchall()}:
+        await db.execute("ALTER TABLE ship_info ADD COLUMN gps_bow_distance REAL")
+        print("Migration: ship_info.gps_bow_distance added")
+    # Carte Dimensions (10/12/2026) : sondeur > bas de la quille (l'ancien
+    # keel_offset de config.yaml, propre à la machine, passe sur la fiche du
+    # navire), surface > sondeur, et hauteur du davier au-dessus de l'eau.
+    cursor = await db.execute("PRAGMA table_info(ship_info)")
+    ship_cols = {row[1] for row in await cursor.fetchall()}
+    for col in ("keel_offset", "transducer_depth", "bow_roller_height"):
+        if col not in ship_cols:
+            await db.execute(f"ALTER TABLE ship_info ADD COLUMN {col} REAL")
+            print(f"Migration: ship_info.{col} added")
+            if col == "keel_offset" and get_keel_offset() > 0:
+                await db.execute("UPDATE ship_info SET keel_offset = ?", (get_keel_offset(),))
+                print("Migration: keel_offset de config.yaml copié sur les navires")
 
     # La dépense qu'une escale crée dans les Comptes (_sync_stopover_expense) :
     # une au plus par escale, supprimée avec elle.
@@ -1492,6 +1543,65 @@ async def _route_a_tracer(db) -> Optional[int]:
     return meilleure[0] if meilleure else None
 
 
+# Trace au mouillage (09/12/2026, décidé avec l'utilisateur) : pour voir si
+# l'on chasse, sans alarme (une app sur le téléphone s'en charge, le Pi n'a pas
+# de son). Enregistrée dès l'arrivée d'une route, toutes les TRACK_INTERVAL
+# secondes et sans seuil de distance (l'évitage tient en quelques dizaines de
+# mètres) ; gardée seulement si l'escale de la route est d'un de ces types —
+# tant qu'elle n'en a pas, ou pas de type, les points attendent. Jetable : un
+# mouillage confirmé efface les précédents (_purger_mouillages).
+MOUILLAGE_TYPES = ("Mouillage", "Bouée")
+_MOUILLAGE_SQL = ", ".join(f"'{t}'" for t in MOUILLAGE_TYPES)
+
+
+async def _route_au_mouillage(db) -> Optional[int]:
+    """La route arrivée au bout de laquelle le bateau attend : sur chaque
+    navire, la dernière route déjà partie de sa croisière en cours, si elle
+    est arrivée et que son escale n'est pas d'un autre type (port, marina) ;
+    parmi les navires, la plus récemment arrivée. None en route, au port,
+    sans croisière en cours — et dès que la route suivante est partie."""
+    maintenant = datetime.now().strftime("%Y-%m-%dT%H:%M")
+    meilleure = None
+    cursor = await db.execute("SELECT id FROM ship_info")
+    for (ship_id,) in await cursor.fetchall():
+        cruise_id = await _current_cruise_id(db, ship_id)
+        if cruise_id is None:
+            continue
+        cursor = await db.execute(
+            "SELECT id, replace(substr(COALESCE(end_time, ''), 1, 16), ' ', 'T') AS fin FROM routes "
+            "WHERE cruise_id = ? "
+            "AND replace(substr(COALESCE(start_time, created_at, ''), 1, 16), ' ', 'T') <= ? "
+            "ORDER BY COALESCE(start_time, created_at) DESC, id DESC LIMIT 1",
+            (cruise_id, maintenant),
+        )
+        row = await cursor.fetchone()
+        if not row or not row[1] or row[1] > maintenant:
+            continue
+        cursor = await db.execute(
+            f"SELECT 1 FROM stopovers WHERE route_id = ? AND COALESCE(type, '') <> '' "
+            f"AND type NOT IN ({_MOUILLAGE_SQL}) LIMIT 1", (row[0],))
+        if await cursor.fetchone():
+            continue
+        if meilleure is None or row[1] > meilleure[1]:
+            meilleure = (row[0], row[1])
+    return meilleure[0] if meilleure else None
+
+
+async def _purger_mouillages(db, route_id: Optional[int]) -> None:
+    """Efface les points qui ne servent plus : ceux d'une route dont l'escale
+    a pris un autre type que MOUILLAGE_TYPES, et, quand la route en cours
+    (route_id) est confirmée au mouillage, ceux de toutes les autres — le
+    mouillage précédent reste visible jusqu'au suivant. Ne valide pas."""
+    await db.execute(
+        f"DELETE FROM mouillage_points WHERE route_id IN (SELECT route_id FROM stopovers "
+        f"WHERE COALESCE(type, '') <> '' AND type NOT IN ({_MOUILLAGE_SQL}))")
+    if route_id is not None:
+        cursor = await db.execute(
+            f"SELECT 1 FROM stopovers WHERE route_id = ? AND type IN ({_MOUILLAGE_SQL}) LIMIT 1", (route_id,))
+        if await cursor.fetchone():
+            await db.execute("DELETE FROM mouillage_points WHERE route_id <> ?", (route_id,))
+
+
 async def _simplifier_trace(db, route_id: int) -> None:
     """Douglas-Peucker (import_gpx.simplifier) sur la trace d'une route, dans
     l'ordre d'enregistrement : à l'arrivée, et une fois pour les traces
@@ -1510,14 +1620,33 @@ async def _simplifier_trace(db, route_id: int) -> None:
 async def track_recorder_loop():
     """Toutes les TRACK_INTERVAL secondes, la position lue sur SignalK devient
     un point de la route en cours (_route_a_tracer), si le bateau a bougé
-    d'au moins TRACK_MIN_METERS depuis le dernier point de cette route.
+    d'au moins TRACK_MIN_METERS depuis le dernier point de cette route — ou,
+    arrivé, un point de la trace au mouillage (_route_au_mouillage).
     Toute erreur est avalée : l'enregistreur ne doit jamais arrêter l'app."""
     while True:
         await asyncio.sleep(TRACK_INTERVAL)
         try:
             async with connect() as db:
                 route_id = await _route_a_tracer(db)
-            if route_id is None:
+                mouillage_id = None if route_id else await _route_au_mouillage(db)
+                await _purger_mouillages(db, mouillage_id)
+                await db.commit()
+            if route_id is None and mouillage_id is None:
+                continue
+            if mouillage_id is not None:
+                async with connect() as db:
+                    quille = await _ecart_quille(db, route_id=mouillage_id)
+                point = await asyncio.to_thread(get_mouillage, quille)
+                if point is None:
+                    continue
+                async with connect() as db:
+                    await db.execute(
+                        "INSERT INTO mouillage_points (route_id, timestamp, lat, lon, heading, depth) "
+                        "VALUES (?, ?, ?, ?, ?, ?)",
+                        (mouillage_id, datetime.now().strftime("%Y-%m-%dT%H:%M:%S"),
+                         point["lat"], point["lon"], point["heading"], point["depth"]),
+                    )
+                    await db.commit()
                 continue
             position = await asyncio.to_thread(get_position)
             if position is None:
@@ -1921,6 +2050,21 @@ def get_current_ship_id(request: Request) -> int:
         return int(request.cookies.get('ship_id', 1))
     except (ValueError, TypeError):
         return 1
+
+
+async def _ecart_quille(db, ship_id=None, route_id=None):
+    """L'écart sondeur > bas de la quille de la fiche du navire (carte
+    Dimensions), à passer à get_sensor_data / get_mouillage — le navire donné,
+    ou celui de la route. None quand la fiche n'en a pas : utils prend alors
+    celui de config.yaml."""
+    if route_id is not None:
+        cursor = await db.execute(
+            """SELECT sh.keel_offset FROM routes r JOIN cruises c ON c.id = r.cruise_id
+               JOIN ship_info sh ON sh.id = c.ship_id WHERE r.id = ?""", (route_id,))
+    else:
+        cursor = await db.execute("SELECT keel_offset FROM ship_info WHERE id = ?", (ship_id,))
+    row = await cursor.fetchone()
+    return row[0] if row else None
 
 
 async def _fetch_ship(db, ship_id: int):
@@ -3339,7 +3483,8 @@ SHIP_FIELDS = {
         "mast_height", "clearance_no_mast", "displacement", "ballast",
         "sail_main", "sail_genoa", "sail_spinnaker", "sail_trinquette", "sail_portant",
         "tank_fuel", "tank_water", "engine_power", "engine_consumption", "engine_hours_initial",
-        "cruising_speed", "max_persons",
+        "cruising_speed", "max_persons", "gps_bow_distance",
+        "keel_offset", "transducer_depth", "bow_roller_height",
     )},
     **{f: "date" for f in (
         "issued_date", "valid_until", "engine_hours_date", "insurance_start", "insurance_end",
@@ -7837,7 +7982,8 @@ async def create_stopover(
 
 
 @app.get("/stopovers/{stopover_id}/edit", response_class=HTMLResponse)
-async def edit_stopover_form(request: Request, stopover_id: int, escales: Optional[str] = None):
+async def edit_stopover_form(request: Request, stopover_id: int, escales: Optional[str] = None,
+                             ancre: Optional[str] = None):
     """?escales=tout : ouverte depuis la page Escales non filtrée ; son bouton
     « Escales » et ses flèches gardent ce choix."""
     async with connect() as db:
@@ -7862,6 +8008,7 @@ async def edit_stopover_form(request: Request, stopover_id: int, escales: Option
         suppliers = await _supplier_names(db, stopover["route_id"]) if stopover else []
         prev_id, next_id = await _stopover_neighbours(db, stopover_id)
         signature = await _signature(db, "stopovers", stopover_id)
+        mouillage = await _mouillage(db, stopover_id) if stopover else None
     if stopover is None:
         raise HTTPException(status_code=404, detail="Stopover not found")
     stopover = {**dict(stopover), "signature": signature}
@@ -7869,7 +8016,8 @@ async def edit_stopover_form(request: Request, stopover_id: int, escales: Option
     return templates.TemplateResponse(
         "routes/stopover_form.html",
         {"request": request, "active_section": "cruises", "stopover": stopover, "nouveau": False,
-         "escales_tout": escales == "tout", "suppliers": suppliers, "prev_id": prev_id, "next_id": next_id, "documents": documents, "doc_max_bytes": DOC_MAX_BYTES, "doc_accept": ",".join(sorted(DOC_SUFFIXES))},
+         "escales_tout": escales == "tout", "mouillage": mouillage, "ancre_sans_gps": ancre == "sans-gps",
+         "suppliers": suppliers, "prev_id": prev_id, "next_id": next_id, "documents": documents, "doc_max_bytes": DOC_MAX_BYTES, "doc_accept": ",".join(sorted(DOC_SUFFIXES))},
     )
 
 
@@ -7973,6 +8121,126 @@ async def set_stopover_position(
     if not retour or not retour.startswith("/") or retour.startswith("//"):
         retour = "/cruises/stopovers"
     return RedirectResponse(url=retour, status_code=303)
+
+
+# ── Trace au mouillage (fiche de l'escale) ──
+MOUILLAGE_ANCRE_POINTS = 120   # l'ancre se calcule sur la première heure de points
+DAVIER_HAUTEUR_DEFAUT = 1.0    # m, quand la fiche du navire n'a ni hauteur du davier ni franc-bord
+
+
+def _ancre_par_chaine(points, chaine: float, gps_davier: float, davier: float) -> Optional[tuple]:
+    """L'ancre d'après la chaîne mouillée, le bateau supposé dans l'axe de
+    sa chaîne : chaque point la place devant l'étrave, sur son cap, à la
+    distance antenne – davier plus √(chaîne² − hauteur²) — hauteur = fond +
+    davier au-dessus de l'eau. Chaîne tendue : par calme elle fait une courbe
+    et l'ancre est un peu plus près. La médiane écarte les points où le
+    bateau n'était pas dans l'axe (vent contre courant, embardée). Les points
+    sans cap ne comptent pas ; None s'il n'en reste aucun. La profondeur lue
+    est sous la quille (utils._read_depth) : sur √(chaîne² − hauteur²), les
+    deux mètres de tirant d'eau pèsent moins d'un mètre."""
+    estimations = []
+    for p in points[:MOUILLAGE_ANCRE_POINTS]:
+        lat, lon, cap, fond = p[1], p[2], p[3], p[4]
+        if cap is None:
+            continue
+        h = (fond or 0) + davier
+        d = gps_davier + (math.sqrt(chaine ** 2 - h ** 2) if chaine > h else 0)
+        k = 111320.0
+        estimations.append((lat + d * math.cos(math.radians(cap)) / k,
+                            lon + d * math.sin(math.radians(cap)) / (k * math.cos(math.radians(lat)))))
+    if not estimations:
+        return None
+    return statistics.median(e[0] for e in estimations), statistics.median(e[1] for e in estimations)
+
+
+async def _mouillage(db, stopover_id: int) -> Optional[dict]:
+    """La trace au mouillage d'une escale de type MOUILLAGE_TYPES : ses points
+    ([heure, lat, lon, cap, fond], dans l'ordre), l'ancre et d'où elle vient
+    (`source`) — la position de l'escale (« ⚓ Ancre ici », ou tapée), sinon
+    la chaîne mouillée (_ancre_par_chaine), sinon le centre des
+    MOUILLAGE_ANCRE_POINTS premiers points, l'évitage tournant autour — et
+    si l'enregistrement continue. None pour une escale d'un autre type."""
+    cursor = await db.execute(
+        """SELECT s.route_id, s.type, s.position_lat, s.position_lon, s.chain_length,
+                  sh.gps_bow_distance, sh.freeboard, sh.bow_roller_height
+           FROM stopovers s LEFT JOIN routes r ON r.id = s.route_id
+           LEFT JOIN cruises c ON c.id = r.cruise_id LEFT JOIN ship_info sh ON sh.id = c.ship_id
+           WHERE s.id = ?""", (stopover_id,))
+    escale = await cursor.fetchone()
+    if escale is None or escale[1] not in MOUILLAGE_TYPES:
+        return None
+    route_id, chaine = escale[0], escale[4]
+    cursor = await db.execute(
+        "SELECT timestamp, lat, lon, heading, depth FROM mouillage_points WHERE route_id = ? ORDER BY id",
+        (route_id,))
+    points = [list(p) for p in await cursor.fetchall()]
+    ancre = None
+    if escale[2] is not None and escale[3] is not None:
+        ancre = {"lat": escale[2], "lon": escale[3], "source": "escale"}
+    elif points and chaine:
+        # Hauteur du davier au-dessus de l'eau (carte Dimensions) ; à
+        # défaut le franc-bord, qui en tenait lieu avant le 10/12/2026.
+        davier = DAVIER_HAUTEUR_DEFAUT
+        for hauteur in (escale[7], escale[6]):
+            try:
+                if hauteur not in (None, ""):
+                    davier = float(hauteur)
+                    break
+            except (TypeError, ValueError):   # franc-bord d'avant la migration, en texte
+                continue
+        calcul = _ancre_par_chaine(points, chaine, escale[5] or 0, davier)
+        if calcul:
+            ancre = {"lat": calcul[0], "lon": calcul[1], "source": "chaine",
+                     "sans_gps_davier": escale[5] is None}
+    if ancre is None and points:
+        debut = points[:MOUILLAGE_ANCRE_POINTS]
+        ancre = {"lat": sum(p[1] for p in debut) / len(debut),
+                 "lon": sum(p[2] for p in debut) / len(debut), "source": "centre"}
+    return {"points": points, "ancre": ancre, "chaine": chaine, "intervalle": TRACK_INTERVAL,
+            "en_cours": route_id is not None and await _route_au_mouillage(db) == route_id}
+
+
+@app.get("/stopovers/{stopover_id}/mouillage")
+async def stopover_mouillage(stopover_id: int):
+    """Les données de la carte Mouillage (stopover_form.html), relues toutes
+    les 30 s par la page tant que l'enregistrement continue."""
+    async with connect() as db:
+        donnees = await _mouillage(db, stopover_id)
+    if donnees is None:
+        raise HTTPException(status_code=404, detail="Not an anchorage")
+    return JSONResponse(donnees)
+
+
+@app.post("/stopovers/{stopover_id}/chaine")
+async def stopover_chaine(stopover_id: int, value: Optional[str] = Form(None)):
+    """La longueur de chaîne mouillée (m), tapée sur la carte Mouillage quand
+    on veut, la manœuvre finie ; vide l'efface."""
+    try:
+        chaine = _import_amount((value or "").strip())
+    except ValueError:
+        return RedirectResponse(url=f"/stopovers/{stopover_id}/edit#mouillage", status_code=303)
+    if chaine is not None and not 0 < chaine < 1000:
+        chaine = None
+    async with connect() as db:
+        await db.execute("UPDATE stopovers SET chain_length = ? WHERE id = ?", (chaine, stopover_id))
+        await db.commit()
+    return RedirectResponse(url=f"/stopovers/{stopover_id}/edit#mouillage", status_code=303)
+
+
+@app.post("/stopovers/{stopover_id}/ancre")
+async def stopover_ancre_ici(stopover_id: int):
+    """« ⚓ Ancre ici » : la position du bateau (SignalK) devient celle de
+    l'escale, donc le centre de la carte Mouillage — à presser quand l'ancre
+    tombe. Sans GPS, rien ne change et la page le dit (?ancre=sans-gps)."""
+    position = await _boat_position()
+    if position is None:
+        return RedirectResponse(url=f"/stopovers/{stopover_id}/edit?ancre=sans-gps#mouillage", status_code=303)
+    async with connect() as db:
+        await db.execute(
+            "UPDATE stopovers SET position_lat = ?, position_lon = ? WHERE id = ?",
+            (round(position[0], 6), round(position[1], 6), stopover_id))
+        await db.commit()
+    return RedirectResponse(url=f"/stopovers/{stopover_id}/edit#mouillage", status_code=303)
 
 
 async def _add_stopover_document(db, stopover_id: int, title: Optional[str],
@@ -8155,6 +8423,7 @@ async def route_reopen(route_id: int):
         if route is None or not await _reopenable(db, route):
             return RedirectResponse(url=f"/routes/{route_id}", status_code=303)
         await db.execute("DELETE FROM stopovers WHERE route_id = ?", (route_id,))
+        await db.execute("DELETE FROM mouillage_points WHERE route_id = ?", (route_id,))
         await db.execute(
             "UPDATE routes SET end_time = NULL, motor_hours_end = NULL, finished = 0 WHERE id = ?",
             (route_id,))
@@ -8545,7 +8814,12 @@ async def new_line_form(request: Request, route_id: int, oubliee: int = 0, hors:
     # SignalK (jusqu'à 5 s par mesure quand il ne répond pas).
     # Ligne oubliée, datée avant l'arrivée : les capteurs donneraient les
     # valeurs de maintenant, fausses pour cette heure-là. Formulaire vide.
-    data = None if oubliee else await asyncio.to_thread(get_sensor_data)
+    if oubliee:
+        data = None
+    else:
+        async with connect() as db:
+            quille = await _ecart_quille(db, route_id=route_id)
+        data = await asyncio.to_thread(get_sensor_data, quille)
     if data:
         async with connect() as db:
             trip = await _route_trip(db, route_id, data.get("log"), data.get("trip"))
@@ -8714,7 +8988,9 @@ async def create_quick_line(
     la position et le vent soient ceux du même instant. Si rien ne revient
     (SignalK coupé entre l'ouverture et l'envoi), aucune ligne vide n'est
     créée : on renvoie au formulaire complet."""
-    data = await asyncio.to_thread(get_sensor_data)
+    async with connect() as db:
+        quille = await _ecart_quille(db, route_id=route_id)
+    data = await asyncio.to_thread(get_sensor_data, quille)
     if not data:
         return RedirectResponse(url=f"/routes/{route_id}/new-line", status_code=303)
     async with connect() as db:
@@ -10749,7 +11025,7 @@ SIGNALK_LABELS = {
 
 
 @app.post("/settings/test-signalk")
-async def settings_test_signalk(ikommunicate_url: Optional[str] = Form(None)):
+async def settings_test_signalk(request: Request, ikommunicate_url: Optional[str] = Form(None)):
     """Interroge SignalK et rapporte le résultat dans la page.
 
     Le bouton partage le formulaire du champ d'adresse via `formaction`, donc
@@ -10774,7 +11050,9 @@ async def settings_test_signalk(ikommunicate_url: Optional[str] = Form(None)):
     # requests bloquant, comme get_position() dans le traqueur. Un hôte muet
     # coûte les 5 s du timeout de découverte, pas la somme des endpoints :
     # get_sensor_data() renonce d'emblée si la découverte échoue.
-    data = await asyncio.to_thread(get_sensor_data)
+    async with connect() as db:
+        quille = await _ecart_quille(db, ship_id=get_current_ship_id(request))
+    data = await asyncio.to_thread(get_sensor_data, quille)
 
     if not data:
         # Rien lu : soit personne ne répond à l'adresse, soit un serveur

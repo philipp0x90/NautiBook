@@ -257,6 +257,256 @@
 
 </form>
 
+{# Trace au mouillage (main.py, _mouillage) : pour voir si l'on chasse. Le
+   plan est centré sur l'ancre, nord en haut, la trace colorée par l'heure ou
+   par le fond ; un toucher montre l'heure, la distance et le fond d'un
+   point. En SVG, sans fond de carte :
+   au mouillage, pas d'Internet. Relu toutes les 30 s tant qu'on enregistre. #}
+{% if mouillage %}
+<style>
+    .mouillage h3 { margin: 0 0 10px; font-size: 16px; font-weight: 700; color: var(--titre); font-variant: small-caps; letter-spacing: .5px; }
+    .mouillage-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .mouillage-tete form { margin: 0; }
+    .mouillage-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .mouillage-chaine { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--texte-moyen); }
+    .mouillage-chaine label { margin: 0; font-weight: 600; }
+    .mouillage-chaine input { width: 64px; text-align: right; }
+    .mouillage-chiffres { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 4px 0 10px; text-align: center; }
+    @media (max-width: 560px) { .mouillage-chiffres { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } }
+    .mouillage-chiffres b { display: block; font-size: 22px; color: var(--encre); font-variant-numeric: tabular-nums; }
+    .mouillage-chiffres span { font-size: 12px; color: var(--muted); }
+    .mouillage-cadre { position: relative; max-width: 420px; margin: 0 auto; }
+    .mouillage-plan { display: block; width: 100%; touch-action: pan-y; }
+    .mouillage-plan .visee { fill: none; stroke: var(--encre); stroke-width: 2; }
+    .mouillage-bulle { position: absolute; pointer-events: none; background: var(--texte-ardoise); color: var(--card);
+                       font-size: 12px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; transform: translateX(-50%); }
+    .mouillage-bulle b { font-size: 13px; }
+    /* Heure | fond : deux boutons, le choisi en bleu, et la légende. */
+    .mouillage-couleur { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center;
+                         font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+    .mouillage-couleur button { border: 1px solid var(--filet); background: var(--bg); color: var(--texte-moyen);
+                                border-radius: 6px; padding: 3px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .mouillage-couleur button.actif { background: var(--accent); border-color: var(--accent); color: var(--sur-couleur); }
+    .mouillage-legende { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-variant-numeric: tabular-nums; }
+    .mouillage-degrade { display: inline-block; width: 60px; height: 6px; border-radius: 3px;
+                         background: linear-gradient(to right, color-mix(in srgb, var(--accent) 15%, transparent), var(--accent)); }
+    .mouillage-degrade.rouge { background: linear-gradient(to right, color-mix(in srgb, var(--rouge-fonce) 15%, transparent), var(--rouge-fonce)); }
+    @media (pointer: coarse) { .mouillage-couleur button { padding: 0 16px; height: 36px; } }
+    .mouillage-plan .anneau { fill: none; stroke: var(--filet); stroke-width: 1; }
+    .mouillage-plan .axe-nord { stroke: var(--filet-clair); stroke-width: 1; }
+    .mouillage-plan text { font-size: 12px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+    .mouillage-plan .trace { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    /* Après .trace, qu'elle remplace en mode fond. */
+    .mouillage-plan .trace-fond { stroke: var(--rouge-fonce); }
+    .mouillage-plan .bateau { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+    .mouillage-plan .ancre { font-size: 20px; fill: var(--encre); }
+    .mouillage-plan .nord { font-weight: 700; fill: var(--texte-gris); }
+    .mouillage-note { font-size: 13px; color: var(--muted); margin-top: 6px; }
+</style>
+<section class="card escale-docs mouillage" id="mouillage">
+    <div class="mouillage-tete">
+        <h3>Mouillage</h3>
+        <div class="mouillage-actions">
+            {# La chaîne mouillée, à taper quand on veut, la manœuvre finie :
+               l'ancre se calcule d'après elle, le cap et le fond (main.py,
+               _ancre_par_chaine). #}
+            <form method="POST" action="/stopovers/{{ stopover.id }}/chaine" class="mouillage-chaine">
+                <label for="mouillage-chaine">Chaîne</label>
+                <input type="text" inputmode="decimal" name="value" id="mouillage-chaine" placeholder="—"
+                       value="{{ ('%g' | format(mouillage.chaine)).replace('.', ',') if mouillage.chaine else '' }}"
+                       onchange="this.form.submit()">
+                <span>m</span>
+            </form>
+            {# Facultatif : place l'ancre exactement, si quelqu'un est libre
+               quand elle tombe ; prime sur le calcul. #}
+            <form method="POST" action="/stopovers/{{ stopover.id }}/ancre"
+                  onsubmit="return confirm('Placer l\'ancre à la position actuelle du bateau ?')">
+                <button type="submit" class="btn" title="À presser quand l'ancre tombe : la position du GPS devient celle de l'escale">⚓ Ancre ici</button>
+            </form>
+        </div>
+    </div>
+    {% if ancre_sans_gps %}<div class="mouillage-note" style="color:var(--rouge-texte)">Pas de position GPS : l'ancre n'a pas bougé.</div>{% endif %}
+    <div id="mouillage-contenu"></div>
+</section>
+<script>
+(function () {
+    const URL_DONNEES = '/stopovers/{{ stopover.id }}/mouillage';
+    const contenu = document.getElementById('mouillage-contenu');
+    const NS = 'http://www.w3.org/2000/svg', BLEU = '#2b79c6';
+    const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+    const deux = n => String(n).padStart(2, '0');
+    const heure = s => { const t = new Date(s.replace(' ', 'T')); return JOURS[t.getDay()] + ' ' + deux(t.getDate()) + '/' + deux(t.getMonth() + 1) + ' ' + deux(t.getHours()) + ':' + deux(t.getMinutes()); };
+    const decimal = v => v.toFixed(1).replace('.', ',') + ' m';
+    const metres = v => v >= 10000 ? Math.round(v / 1000) + ' km' : v >= 1000 ? (v / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(v) + ' m';
+    function el(nom, attrs, parent) {
+        const e = document.createElementNS(NS, nom);
+        for (const k in attrs) e.setAttribute(k, attrs[k]);
+        if (parent) parent.appendChild(e);
+        return e;
+    }
+    // En mètres autour de l'ancre, à plat (même calcul que _metres, main.py).
+    function plat(ancre, lat, lon) {
+        const k = 111320;
+        return { x: (lon - ancre.lon) * k * Math.cos(ancre.lat * Math.PI / 180), y: (lat - ancre.lat) * k };
+    }
+
+    // Couleur de la trace choisie (heure | fond), par appareil ; les dernières
+    // données, pour redessiner quand on change de couleur.
+    let couleur = 'heure', dernieres = null;
+    try { couleur = localStorage.getItem('nb-mouillage-couleur') || 'heure'; } catch (e) {}
+
+    function dessiner(d) {
+        dernieres = d;
+        contenu.innerHTML = '';
+        if (!d.points.length || !d.ancre) {
+            contenu.innerHTML = '<div class="mouillage-note">Aucun point enregistré. La trace commence à l\'arrivée de la route, '
+                + 'quand le Pi reçoit la position du GPS, et elle s\'arrête au départ suivant.</div>';
+            return;
+        }
+        const pts = d.points.map(p => Object.assign(plat(d.ancre, p[1], p[2]), { t: p[0], fond: p[4] }));
+        pts.forEach(p => { p.dist = Math.hypot(p.x, p.y); });
+        const dernier = pts[pts.length - 1];
+        const max = Math.max(...pts.map(p => p.dist));
+
+        // Chiffres : maintenant, au plus loin, depuis quand.
+        const chiffres = document.createElement('div');
+        chiffres.className = 'mouillage-chiffres';
+        chiffres.innerHTML = '<div><b>' + metres(dernier.dist) + '</b><span>de l\'ancre</span></div>'
+            + '<div><b>' + metres(max) + '</b><span>au plus loin</span></div>'
+            + (d.points[d.points.length - 1][4] != null
+               ? '<div><b>' + decimal(d.points[d.points.length - 1][4]) + '</b><span>de fond</span></div>' : '')
+            + '<div><b>' + heure(pts[0].t).replace(/ \d\d:\d\d$/, '') + '</b><span>depuis ' + pts[0].t.slice(11, 16) + '</span></div>';
+        contenu.appendChild(chiffres);
+
+        // Couleur de la trace : l'heure, en bleu (clair = ancien, foncé =
+        // récent), ou le fond, en rouge (rose = profond, rouge foncé = peu
+        // profond : de quel côté de l'évitage le fond remonte). Chaque mode
+        // une seule teinte plus ou moins foncée, lisible par les daltoniens ;
+        // le choix reste sur l'appareil.
+        const fonds = pts.filter(p => p.fond != null).map(p => p.fond);
+        const parFond = couleur === 'fond' && fonds.length > 0;
+        const barre = document.createElement('div');
+        barre.className = 'mouillage-couleur';
+        barre.innerHTML = '<span>Couleur :</span>'
+            + '<button type="button" data-couleur="heure">heure</button>'
+            + (fonds.length ? '<button type="button" data-couleur="fond">fond</button>' : '')
+            + '<span class="mouillage-legende"></span>';
+        barre.querySelectorAll('button').forEach(b => {
+            b.classList.toggle('actif', b.dataset.couleur === (parFond ? 'fond' : 'heure'));
+            b.addEventListener('click', () => {
+                couleur = b.dataset.couleur;
+                try { localStorage.setItem('nb-mouillage-couleur', couleur); } catch (e) {}
+                dessiner(dernieres);
+            });
+        });
+        contenu.appendChild(barre);
+        const fmin = fonds.length ? Math.min(...fonds) : 0, fmax = fonds.length ? Math.max(...fonds) : 0;
+        const legende = barre.querySelector('.mouillage-legende');
+        const degrade = '<i class="mouillage-degrade' + (parFond ? ' rouge' : '') + '"></i>';
+        legende.innerHTML = parFond
+            ? decimal(fmax) + ' ' + degrade + ' ' + decimal(fmin)
+            : 'ancien ' + degrade + ' récent';
+        // Niveau 0..1 de chaque point, puis 10 teintes ; un point sans fond
+        // garde la teinte de son voisin.
+        const N = 10;
+        let precedent = 0;
+        pts.forEach((p, i) => {
+            let v;
+            if (parFond) v = p.fond != null ? (fmax > fmin ? (fmax - p.fond) / (fmax - fmin) : 1) : precedent;
+            else v = pts.length > 1 ? i / (pts.length - 1) : 1;
+            precedent = v;
+            p.niveau = Math.min(N - 1, Math.floor(v * N));
+        });
+
+        // Plan : anneaux de distance, pas choisi pour en avoir 2 à 4.
+        let pas = 5;
+        for (let e = 1; pas * 4 < Math.max(max, 10); e *= 10) pas = [5 * e, 10 * e, 20 * e, 50 * e].find(p => Math.max(max, 10) / p <= 4) || 50 * e;
+        const rayon = Math.ceil(Math.max(max, 10) / pas) * pas;
+        const T = 400, C = T / 2, ech = (C - 22) / rayon;
+        const X = p => C + p.x * ech, Y = p => C - p.y * ech;
+        const cadre = document.createElement('div');
+        cadre.className = 'mouillage-cadre';
+        contenu.appendChild(cadre);
+        const svg = el('svg', { viewBox: `0 0 ${T} ${T}`, class: 'mouillage-plan', role: 'img',
+                                'aria-label': 'Trace autour de l\'ancre' }, cadre);
+        el('line', { x1: C, x2: C, y1: 14, y2: T - 4, class: 'axe-nord' }, svg);
+        el('line', { y1: C, y2: C, x1: 4, x2: T - 4, class: 'axe-nord' }, svg);
+        el('text', { x: C, y: 12, 'text-anchor': 'middle', class: 'nord' }, svg).textContent = 'N';
+        for (let r = pas; r <= rayon + pas / 2; r += pas) {
+            el('circle', { cx: C, cy: C, r: r * ech, class: 'anneau' }, svg);
+            el('text', { x: C + r * ech * 0.707 + 3, y: C - r * ech * 0.707 - 3 }, svg).textContent = r >= 1000 ? (r / 1000) + ' km' : r + ' m';
+        }
+        // La trace par morceaux d'une même teinte ; chaque morceau reprend le
+        // dernier point du précédent pour ne pas laisser de trou.
+        let debut = 0;
+        for (let i = 1; i <= pts.length; i++) {
+            if (i < pts.length && pts[i].niveau === pts[debut].niveau) continue;
+            const morceau = pts.slice(Math.max(0, debut - 1), i);
+            if (morceau.length >= 2) {
+                el('polyline', { points: morceau.map(p => X(p).toFixed(1) + ',' + Y(p).toFixed(1)).join(' '),
+                                 class: 'trace' + (parFond ? ' trace-fond' : ''), 'stroke-opacity': (0.15 + 0.85 * (pts[debut].niveau + 1) / N).toFixed(2) }, svg);
+            }
+            debut = i;
+        }
+        el('text', { x: C, y: C + 7, 'text-anchor': 'middle', class: 'ancre' }, svg).textContent = '⚓';
+        el('circle', { cx: X(dernier), cy: Y(dernier), r: 6, class: 'bateau' }, svg);
+
+        // Survol (ou toucher) : le point le plus proche, son heure, sa
+        // distance à l'ancre et son fond, comme les courbes du Baromètre.
+        const visee = el('circle', { r: 5, class: 'visee', visibility: 'hidden' }, svg);
+        const bulle = document.createElement('div');
+        bulle.className = 'mouillage-bulle';
+        bulle.hidden = true;
+        cadre.appendChild(bulle);
+        function viser(e) {
+            const r = svg.getBoundingClientRect(), k = T / r.width;
+            const sx = (e.clientX - r.left) * k, sy = (e.clientY - r.top) * k;
+            let p = null, best = Infinity;
+            for (const q of pts) {
+                const dd = (X(q) - sx) ** 2 + (Y(q) - sy) ** 2;
+                if (dd < best) { best = dd; p = q; }
+            }
+            if (!p || best > 30 * 30) { cacher(); return; }
+            visee.setAttribute('cx', X(p)); visee.setAttribute('cy', Y(p)); visee.setAttribute('visibility', 'visible');
+            bulle.innerHTML = '<b>' + p.t.slice(11, 16) + '</b> · ' + metres(p.dist) + ' de l\'ancre'
+                + (p.fond != null ? ' · ' + decimal(p.fond) + ' de fond' : '');
+            bulle.hidden = false;
+            const lb = bulle.offsetWidth;
+            bulle.style.left = Math.min(Math.max(X(p) / k, lb / 2), r.width - lb / 2) + 'px';
+            bulle.style.top = Math.max(0, Y(p) / k - 38) + 'px';
+        }
+        function cacher() { visee.setAttribute('visibility', 'hidden'); bulle.hidden = true; }
+        svg.addEventListener('pointermove', viser);
+        svg.addEventListener('pointerdown', viser);
+        svg.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') cacher(); });
+
+        const note = document.createElement('div');
+        note.className = 'mouillage-note';
+        const SOURCES = {
+            escale: 'Ancre à la position de l\'escale (« ⚓ Ancre ici » ou cases Position)'
+                    + (d.chaine ? ' : la chaîne n\'est pas utilisée tant qu\'elles sont remplies. ' : '. '),
+            chaine: 'Ancre calculée d\'après ' + String(d.chaine).replace('.', ',') + ' m de chaîne, le cap et le fond, '
+                    + 'le bateau supposé dans l\'axe de sa chaîne'
+                    + (d.ancre.sans_gps_davier ? ' — la distance antenne GPS – davier manque sur la fiche du navire (Dimensions). ' : '. '),
+            centre: 'Ancre estimée au centre de la première heure d\'évitage — indiquez la chaîne mouillée pour la calculer. ',
+        };
+        note.textContent = SOURCES[d.ancre.source]
+            + (d.en_cours ? 'Enregistrement en cours, dernier point ' + heure(dernier.t) + '.'
+                          : 'Enregistrement arrêté, dernier point ' + heure(dernier.t) + '.');
+        contenu.appendChild(note);
+    }
+
+    dessiner({{ mouillage | tojson }});
+    {% if mouillage.en_cours %}
+    setInterval(function () {
+        if (document.hidden) return;
+        fetch(URL_DONNEES).then(r => r.ok ? r.json() : null).then(d => { if (d) dessiner(d); }).catch(() => {});
+    }, 30000);
+    {% endif %}
+})();
+</script>
+{% endif %}
+
 {# Reçu du port et autres documents de l'escale (stopover_documents, fichiers
    dans IMG/Escales/) : PDF, ou photo prise sur place depuis l'iPad. #}
 {{ section_documents(documents, '/stopovers', none if nouveau else stopover.id, 'escale-form',

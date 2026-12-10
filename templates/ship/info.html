@@ -38,6 +38,11 @@
     }
     .ligne:last-child { border-bottom: 0; }
     .ligne > span.libelle { flex: 1; color: var(--texte-moyen); font-size: 14px; }
+    /* ⓘ d'une ligne (macro ligne, argument aide) et son explication dépliée. */
+    .aide-ligne-bouton { border: 0; background: none; padding: 0 4px; font-size: 15px; line-height: 0;
+                         color: var(--accent); cursor: pointer; vertical-align: -1px; }
+    .aide-ligne { font-size: 13px; color: var(--muted); padding: 4px 0 8px; border-bottom: 1px solid var(--filet-pale); }
+    .aide-ligne:last-child { border-bottom: 0; }
     .valeur {
         display: flex; align-items: center; justify-content: flex-end;
         min-width: 150px; border: 1px solid transparent; border-radius: 6px;
@@ -114,6 +119,24 @@
     .photo-navire-retirer { margin: 0; }
     .photo-navire-retirer button { background: none; border: 0; padding: 0; cursor: pointer; font-size: 12px; color: var(--rouge-texte); }
     .photo-navire-retirer button:hover { text-decoration: underline; }
+    /* Carte Dimensions (10/12/2026, maquette de l'utilisateur) : les cotes
+       rangées par famille, le libellé au-dessus de la valeur, la cote
+       principale de chaque famille en gras. Les colonnes passent à la ligne
+       d'elles-mêmes quand la carte est étroite. */
+    .dim-groupe { padding: 8px 0 6px; border-bottom: 1px solid var(--filet-pale); }
+    .dim-titre { text-align: center; font-size: 16px; font-weight: 700; color: var(--titre); font-variant: small-caps; letter-spacing: .5px; margin-bottom: 10px; }
+    .dim-cotes { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 2px 10px; align-items: end; }
+    .dim-cote { margin: 0; display: flex; flex-direction: column; min-width: 0; }
+    .dim-cote .dim-libelle { font-size: 12px; line-height: 1.25; color: var(--texte-moyen); padding: 0 6px; }
+    .dim-cote.principale .dim-libelle { font-weight: 700; color: var(--texte); }
+    .dim-cote .valeur { min-width: 0; justify-content: flex-start; }
+    /* Case à la largeur de sa valeur (style posé par la macro cote, refait à
+       la frappe) : l'unité suit la valeur, « 14,15 m ». */
+    .dim-cote .valeur input { flex: none; text-align: left; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .dim-cote.principale .valeur input { font-weight: 700; }
+    .dim-cote .valeur .unite { width: auto; flex: none; padding: 0 6px 0 0; font-weight: 500; }
+    .dim-ecart { font-size: 12px; color: var(--orange-alerte); padding: 4px 6px 0; }
+    .dim-carte .ligne:first-of-type { border-top: 0; }
     /* Carte Propriétaire(s) : un nom par ligne, la part et le ✕ à droite. */
     .proprio a.libelle { flex: 1; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; }
     .proprio a.libelle:hover { text-decoration: underline; }
@@ -138,7 +161,8 @@
 
 {# Une ligne de fiche : son propre formulaire, enregistré dès qu'on la quitte,
    comme sur la page actuelle. `echeance` colore une date de fin de validité. #}
-{% macro ligne(field, label, unit='', echeance=false) %}
+{# aide : un ⓘ après le libellé, qui déplie l'explication sous la ligne. #}
+{% macro ligne(field, label, unit='', echeance=false, aide=none) %}
 {% set kind = ship_fields[field] %}
 {% set val = ship[field] %}
 {% set etat = none %}
@@ -146,7 +170,9 @@
 {% set etat = 'expire' if val[:10] < today else ('bientot' if val[:10] <= soon else none) %}
 {% endif %}
 <form method="POST" action="/ship/info/field/{{ field }}" class="ligne">
-    <span class="libelle">{{ label }}</span>
+    <span class="libelle">{{ label }}{% if aide %}
+        <button type="button" class="aide-ligne-bouton" title="{{ aide }}" aria-label="{{ aide }}"
+                onclick="const t = this.closest('form').nextElementSibling; t.hidden = !t.hidden">ⓘ</button>{% endif %}</span>
     {% if etat %}<span class="echeance {{ etat }}">{{ 'Expiré' if etat == 'expire' else 'Expire bientôt' }}</span>{% endif %}
     <span class="valeur {{ etat or '' }}">
         {% if kind == 'date' %}
@@ -171,6 +197,26 @@
         {# Case d'unité sur toutes les lignes, même vide : les valeurs
            s'alignent ainsi sur un même bord, avec ou sans unité. #}
         <span class="unite">{{ unit }}</span>
+    </span>
+</form>
+{% if aide %}<div class="aide-ligne" hidden>{{ aide }}</div>{% endif %}
+{% endmacro %}
+
+{# Une cote de la carte Dimensions : libellé au-dessus, valeur en mètres
+   dessous, enregistrée comme une ligne (POST /ship/info/field/<champ>).
+   `principale` : la cote qu'on cherche d'abord dans la famille, en gras. #}
+{% macro cote(field, label, principale=false, titre=none) %}
+{% set val = ship[field] %}
+{% set nombre = val | float(none) if val is not none and val != '' else none %}
+<form method="POST" action="/ship/info/field/{{ field }}" class="dim-cote{{ ' principale' if principale }}"{% if titre %} title="{{ titre }}"{% endif %}>
+    <span class="dim-libelle">{{ label }}</span>
+    <span class="valeur">
+        {% set texte = ('%g' | format(nombre)).replace('.', ',') if nombre is not none else (val or '') | string %}
+        <input type="text" inputmode="decimal" name="value" placeholder="—" aria-label="{{ label }}" onchange="this.form.submit()"
+               style="width: calc({{ [texte | length, 1] | max }}ch + 10px)"
+               oninput="this.style.width = 'calc(' + Math.max(this.value.length, 1) + 'ch + 10px)'"
+               value="{{ texte }}">
+        <span class="unite">m</span>
     </span>
 </form>
 {% endmacro %}
@@ -271,17 +317,51 @@
         {{ ligne('cruising_speed', 'Vitesse de croisière', 'kn') }}
     </section>
 
-    <section class="card fiche-carte">
+    <section class="card fiche-carte dim-carte">
         <h3>Dimensions</h3>
-        {{ ligne('loa', 'Longueur hors-tout', 'm') }}
-        {{ ligne('hull_length', 'Longueur de coque', 'm') }}
-        {{ ligne('waterline_length', 'Longueur à la flottaison', 'm') }}
-        {{ ligne('beam', 'Largeur (bau)', 'm') }}
-        {{ ligne('draft', "Tirant d'eau", 'm') }}
-        {{ ligne('air_draft', "Tirant d'air", 'm') }}
-        {{ ligne('mast_height', 'Hauteur du mât', 'm') }}
-        {{ ligne('clearance_no_mast', 'Hauteur sans mât', 'm') }}
-        {{ ligne('freeboard', 'Hauteur de franc-bord', 'm') }}
+        <div class="dim-groupe">
+            <div class="dim-titre">Longueurs</div>
+            <div class="dim-cotes">
+                {{ cote('loa', 'Hors-tout', principale=true) }}
+                {{ cote('hull_length', 'Coque') }}
+                {{ cote('waterline_length', 'Flottaison') }}
+            </div>
+        </div>
+        <div class="dim-groupe">
+            <div class="dim-titre">Largeur</div>
+            <div class="dim-cotes">
+                {{ cote('beam', 'Bau', principale=true) }}
+            </div>
+        </div>
+        <div class="dim-groupe">
+            <div class="dim-titre">Sous l'eau</div>
+            <div class="dim-cotes">
+                {{ cote('draft', "Tirant d'eau", principale=true) }}
+                {{ cote('keel_offset', 'Sondeur > bas de la quille',
+                        titre="Corrige la profondeur quand le sondeur ne donne que la mesure sous le capteur : elle est diminuée de cette valeur pour donner le fond sous la quille.") }}
+                {{ cote('transducer_depth', 'Surface > sondeur',
+                        titre="Profondeur du sondeur sous la surface de l'eau.") }}
+            </div>
+            {# Les deux écarts font, ensemble, le tirant d'eau : un écart de
+               plus de 5 cm trahit une faute de frappe. Signalé, rien de plus. #}
+            {% set te, sur, qu = ship.draft | float(none), ship.transducer_depth | float(none), ship.keel_offset | float(none) %}
+            {% if te is not none and sur is not none and qu is not none and ((sur + qu) - te) | abs > 0.05 %}
+            <div class="dim-ecart">Surface > sondeur + sondeur > quille = {{ ('%g' | format(sur + qu)).replace('.', ',') }} m, pour un tirant d'eau de {{ ('%g' | format(te)).replace('.', ',') }} m.</div>
+            {% endif %}
+        </div>
+        <div class="dim-groupe">
+            <div class="dim-titre">Hauteurs</div>
+            <div class="dim-cotes">
+                {{ cote('air_draft', "Tirant d'air", principale=true) }}
+                {{ cote('mast_height', 'Mât') }}
+                {{ cote('clearance_no_mast', 'Sans mât') }}
+                {{ cote('freeboard', 'Franc-bord') }}
+                {{ cote('bow_roller_height', 'Davier',
+                        titre="Hauteur du davier d'étrave au-dessus de l'eau : sert à placer l'ancre au mouillage.") }}
+            </div>
+        </div>
+        {{ ligne('gps_bow_distance', 'Antenne GPS – davier', 'm',
+                 aide="Distance entre l'antenne GPS et le davier d'étrave. Au mouillage, elle sert à placer l'ancre sur la fiche de l'escale : la position du GPS n'est pas celle de l'étrave, et l'ancre se calcule devant l'étrave, d'après la chaîne mouillée, le fond et le cap, avec la hauteur du davier au-dessus de l'eau (le franc-bord à défaut).") }}
     </section>
 
     {# Voilure ouvre toujours la colonne de droite (fiche-colonne-droite) : sans

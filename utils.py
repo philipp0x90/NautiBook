@@ -28,6 +28,9 @@ endpoints = {
     # Repli : tous les serveurs ne publient pas belowKeel. Voir _read_depth.
     "depth_transducer": f"vessels/{VESSEL}/environment/depth/belowTransducer",
     "position": f"vessels/{VESSEL}/navigation/position",
+    # Déclinaison : seulement pour placer l'ancre au mouillage (get_mouillage),
+    # jamais pour le cap du journal.
+    "magvar": f"vessels/{VESSEL}/navigation/magneticVariation",
     "stw": f"vessels/{VESSEL}/navigation/speedThroughWater",
     "sog": f"vessels/{VESSEL}/navigation/speedOverGround",
     "tws": f"vessels/{VESSEL}/environment/wind/speedTrue",
@@ -111,14 +114,29 @@ def _read(signalk_url: str, key: str, convert=None):
         return None
 
 
-def _read_depth(signalk_url: str):
+def _ecart_quille(keel_offset) -> float:
+    """L'écart sondeur > bas de la quille, en mètres : celui de la fiche du
+    navire (ship_info.keel_offset, carte Dimensions) quand l'appelant le
+    passe, sinon celui de config.yaml (get_keel_offset), l'ancien réglage
+    propre à la machine. Jamais négatif : un écart négatif augmenterait la
+    profondeur reportée, le sens qui rassure à tort."""
+    if keel_offset is None:
+        return get_keel_offset()
+    try:
+        return max(float(keel_offset), 0.0)
+    except (TypeError, ValueError):
+        return get_keel_offset()
+
+
+def _read_depth(signalk_url: str, keel_offset=None):
     """Profondeur sous la quille en mètres, une décimale.
 
     belowKeel est ce que le journal veut : le dégagement sous la quille. À
     défaut, belowTransducer sert de repli — mais il est mesuré depuis le
-    capteur, donc **plus grand** que le dégagement réel. get_keel_offset() le
-    corrige ; non réglé, il vaut 0 et la valeur reportée surestime le fond.
-    C'est le sens dangereux de l'erreur, d'où le réglage.
+    capteur, donc **plus grand** que le dégagement réel. L'écart sondeur >
+    bas de la quille le corrige (_ecart_quille) ; non réglé, il vaut 0 et la
+    valeur reportée surestime le fond. C'est le sens dangereux de l'erreur,
+    d'où le réglage.
     """
     sous_quille = _read(signalk_url, "depth", _round1)
     if sous_quille is not None:
@@ -127,7 +145,7 @@ def _read_depth(signalk_url: str):
     sous_capteur = _read(signalk_url, "depth_transducer")
     if sous_capteur is None:
         return None
-    return _round1(sous_capteur - get_keel_offset())
+    return _round1(sous_capteur - _ecart_quille(keel_offset))
 
 
 def get_position() -> tuple[float, float] | None:
@@ -140,6 +158,29 @@ def get_position() -> tuple[float, float] | None:
         return None
     coord = r["value"]
     return coord["latitude"], coord["longitude"]
+
+
+def get_mouillage(keel_offset=None) -> dict | None:
+    """Position, cap et profondeur d'un point de la trace au mouillage
+    (main.py, track_recorder_loop), ou None sans position.
+
+    Le cap sert à placer l'ancre devant l'étrave : c'est un relèvement sur la
+    carte, donc vrai — le cap magnétique plus la déclinaison quand le serveur
+    la publie, le magnétique seul sinon (quelques degrés, ~2 m à 40 m de
+    chaîne). Le journal, lui, garde le cap magnétique (voir endpoints)."""
+    signalk_url = _get_signalk_http_url()
+    if not signalk_url:
+        return None
+    r = get_data_at_endpoint(signalk_url, endpoints["position"])
+    if not r or not r.get("value"):
+        return None
+    cap = _read(signalk_url, "heading")
+    if cap is not None:
+        declinaison = _read(signalk_url, "magvar")
+        cap = math.degrees(cap + (declinaison or 0)) % 360
+    return {"lat": r["value"]["latitude"], "lon": r["value"]["longitude"],
+            "heading": round(cap, 1) if cap is not None else None,
+            "depth": _read_depth(signalk_url, keel_offset)}
 
 
 def get_awa() -> tuple[bool, float | None]:
@@ -170,7 +211,7 @@ def get_meteo() -> dict | None:
     }
 
 
-def get_sensor_data() -> dict:
+def get_sensor_data(keel_offset=None) -> dict:
     signalk_url = _get_signalk_http_url()
     if not signalk_url:
         return {}
@@ -188,7 +229,7 @@ def get_sensor_data() -> dict:
             "cog": _read(signalk_url, "cog", _bearing_deg),    # rad  → °
             "log": _read(signalk_url, "log", _nm),             # m    → NM
             "trip": _read(signalk_url, "trip", _nm),           # m    → NM
-            "depth": _read_depth(signalk_url),                 # m    → m
+            "depth": _read_depth(signalk_url, keel_offset),    # m    → m
             "stw": _read(signalk_url, "stw", _knots),          # m/s  → nds
             "sog": _read(signalk_url, "sog", _knots),          # m/s  → nds
         }
