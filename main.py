@@ -1010,6 +1010,7 @@ async def init_db():
                 position_lon REAL,
                 parking INTEGER NOT NULL DEFAULT 0,
                 chain_length REAL,
+                mouillage_efface_at TEXT,
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (route_id) REFERENCES routes(id) ON DELETE CASCADE
             )
@@ -1351,6 +1352,10 @@ async def _migrate(db):
     if "chain_length" not in stopover_cols:
         await db.execute("ALTER TABLE stopovers ADD COLUMN chain_length REAL")
         print("Migration: stopovers.chain_length added")
+    # Heure du dernier « Effacer la trace » de la carte Mouillage.
+    if "mouillage_efface_at" not in stopover_cols:
+        await db.execute("ALTER TABLE stopovers ADD COLUMN mouillage_efface_at TEXT")
+        print("Migration: stopovers.mouillage_efface_at added")
     cursor = await db.execute("PRAGMA table_info(mouillage_points)")
     mouillage_cols = {row[1] for row in await cursor.fetchall()}
     for col in ("heading", "depth"):
@@ -8184,7 +8189,7 @@ async def _mouillage(db, stopover_id: int) -> Optional[dict]:
     si l'enregistrement continue. None pour une escale d'un autre type."""
     cursor = await db.execute(
         """SELECT s.route_id, s.type, s.position_lat, s.position_lon, s.chain_length,
-                  sh.gps_bow_distance, sh.freeboard, sh.bow_roller_height
+                  sh.gps_bow_distance, sh.freeboard, sh.bow_roller_height, s.mouillage_efface_at
            FROM stopovers s LEFT JOIN routes r ON r.id = s.route_id
            LEFT JOIN cruises c ON c.id = r.cruise_id LEFT JOIN ship_info sh ON sh.id = c.ship_id
            WHERE s.id = ?""", (stopover_id,))
@@ -8219,6 +8224,7 @@ async def _mouillage(db, stopover_id: int) -> Optional[dict]:
         ancre = {"lat": sum(p[1] for p in debut) / len(debut),
                  "lon": sum(p[2] for p in debut) / len(debut), "source": "centre"}
     return {"points": points, "ancre": ancre, "chaine": chaine, "intervalle": TRACK_INTERVAL,
+            "efface": escale[8],
             "en_cours": route_id is not None and (await _a_enregistrer(db))[1] == route_id}
 
 
@@ -8231,6 +8237,25 @@ async def stopover_mouillage(stopover_id: int):
     if donnees is None:
         raise HTTPException(status_code=404, detail="Not an anchorage")
     return JSONResponse(donnees)
+
+
+@app.post("/stopovers/{stopover_id}/mouillage/remove")
+async def stopover_mouillage_effacer(stopover_id: int):
+    """« Effacer la trace » de la carte Mouillage : au mouillage depuis
+    longtemps, la trace devient illisible. Efface les points enregistrés
+    jusque-là, l'enregistrement repartant au suivant ; l'ancre (position de
+    l'escale ou chaîne mouillée) ne bouge pas. L'heure est notée pour que la
+    carte dise « Depuis l'effacement ». `remove`, pas `delete` : le droit
+    croisieres.modifier suffit, comme « Effacer la trace » d'une route."""
+    async with connect() as db:
+        cursor = await db.execute("SELECT route_id FROM stopovers WHERE id = ?", (stopover_id,))
+        row = await cursor.fetchone()
+        if row:
+            await db.execute("DELETE FROM mouillage_points WHERE route_id = ?", (row[0],))
+            await db.execute("UPDATE stopovers SET mouillage_efface_at = ? WHERE id = ?",
+                             (datetime.now().strftime("%Y-%m-%dT%H:%M:%S"), stopover_id))
+            await db.commit()
+    return RedirectResponse(url=f"/stopovers/{stopover_id}/edit#mouillage", status_code=303)
 
 
 @app.post("/stopovers/{stopover_id}/chaine")
