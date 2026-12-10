@@ -270,6 +270,13 @@
     .mouillage-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .mouillage-chaine { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--texte-moyen); }
     .mouillage-chaine label { margin: 0; font-weight: 600; }
+    /* Même bleu que le bouton choisi de « Couleur » (.mouillage-couleur button.actif). */
+    .mouillage-ancre { background: var(--accent); border-color: var(--accent); color: var(--sur-couleur);
+                       display: inline-flex; align-items: center; gap: 6px; }
+    /* L'ancre du logo (symbole icone-ancre de base.html). */
+    .mouillage-ancre-icone { width: 15px; height: 15px; }
+    /* La flèche : l'ancre qu'on laisse tomber, collée à elle. */
+    .mouillage-ancre-fleche { font-size: 15px; line-height: 1; margin-right: -4px; }
     .mouillage-chaine input { width: 64px; text-align: right; }
     .mouillage-chiffres { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 4px 0 10px; text-align: center; }
     @media (max-width: 560px) { .mouillage-chiffres { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } }
@@ -299,7 +306,7 @@
     /* Après .trace, qu'elle remplace en mode fond. */
     .mouillage-plan .trace-fond { stroke: var(--rouge-fonce); }
     .mouillage-plan .bateau { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
-    .mouillage-plan .ancre { font-size: 20px; fill: var(--encre); }
+    .mouillage-plan .ancre { color: var(--encre); }
     .mouillage-plan .nord { font-weight: 700; fill: var(--texte-gris); }
     .mouillage-note { font-size: 13px; color: var(--muted); margin-top: 6px; }
 </style>
@@ -321,7 +328,7 @@
                quand elle tombe ; prime sur le calcul. #}
             <form method="POST" action="/stopovers/{{ stopover.id }}/ancre"
                   onsubmit="return confirm('Placer l\'ancre à la position actuelle du bateau ?')">
-                <button type="submit" class="btn" title="À presser quand l'ancre tombe : la position du GPS devient celle de l'escale">⚓ Ancre ici</button>
+                <button type="submit" class="btn mouillage-ancre" title="À presser quand l'ancre tombe : la position du GPS devient celle de l'escale"><span class="mouillage-ancre-fleche" aria-hidden="true">↓</span><svg class="mouillage-ancre-icone" aria-hidden="true"><use href="#icone-ancre"/></svg>Ancre ici</button>
             </form>
         </div>
     </div>
@@ -448,7 +455,8 @@
             }
             debut = i;
         }
-        el('text', { x: C, y: C + 7, 'text-anchor': 'middle', class: 'ancre' }, svg).textContent = '⚓';
+        // L'ancre du logo (symbole icone-ancre de base.html), centrée.
+        el('use', { href: '#icone-ancre', x: C - 11, y: C - 11, width: 22, height: 22, class: 'ancre' }, svg);
         el('circle', { cx: X(dernier), cy: Y(dernier), r: 6, class: 'bateau' }, svg);
 
         // Survol (ou toucher) : le point le plus proche, son heure, sa
@@ -483,7 +491,7 @@
         const note = document.createElement('div');
         note.className = 'mouillage-note';
         const SOURCES = {
-            escale: 'Ancre à la position de l\'escale (« ⚓ Ancre ici » ou cases Position)'
+            escale: 'Ancre à la position de l\'escale (« Ancre ici » ou cases Position)'
                     + (d.chaine ? ' : la chaîne n\'est pas utilisée tant qu\'elles sont remplies. ' : '. '),
             chaine: 'Ancre calculée d\'après ' + String(d.chaine).replace('.', ',') + ' m de chaîne, le cap et le fond, '
                     + 'le bateau supposé dans l\'axe de sa chaîne'
