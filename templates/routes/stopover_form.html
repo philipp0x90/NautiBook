@@ -265,30 +265,60 @@
 {% if mouillage %}
 <style>
     .mouillage h3 { margin: 0 0 10px; font-size: 16px; font-weight: 700; color: var(--titre); font-variant: small-caps; letter-spacing: .5px; }
-    .mouillage-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    /* Le titre seul et centré, la chaîne et « Ancre ici » centrés dessous :
+       sur une même ligne, ils étaient trop larges pour laisser le titre au
+       milieu de la carte. */
+    .mouillage-tete { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .mouillage-tete h3 { margin: 0; text-align: center; }
     .mouillage-tete form { margin: 0; }
     .mouillage-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .mouillage-chaine { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--texte-moyen); }
     .mouillage-chaine label { margin: 0; font-weight: 600; }
     /* Même bleu que le bouton choisi de « Couleur » (.mouillage-couleur button.actif). */
     .mouillage-ancre { background: var(--accent); border-color: var(--accent); color: var(--sur-couleur);
-                       display: inline-flex; align-items: center; gap: 6px; }
+                       display: inline-flex; align-items: center; gap: 8px;
+                       /* Grand : on le presse au mouillage, souvent debout, d'une main. */
+                       font-size: 16px; padding: 0 20px; height: 44px; border-radius: 10px; }
     /* L'ancre du logo (symbole icone-ancre de base.html). */
-    .mouillage-ancre-icone { width: 15px; height: 15px; }
+    .mouillage-ancre-icone { width: 20px; height: 20px; }
     /* La flèche : l'ancre qu'on laisse tomber, collée à elle. */
-    .mouillage-ancre-fleche { font-size: 15px; line-height: 1; margin-right: -4px; }
-    .mouillage-chaine input { width: 64px; text-align: right; }
-    .mouillage-chiffres { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 4px 0 10px; text-align: center; }
-    @media (max-width: 560px) { .mouillage-chiffres { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } }
-    .mouillage-chiffres b { display: block; font-size: 22px; color: var(--encre); font-variant-numeric: tabular-nums; }
-    .mouillage-chiffres span { font-size: 12px; color: var(--muted); }
+    .mouillage-ancre-fleche { font-size: 19px; line-height: 1; margin-right: -5px; }
+    /* !important : sur téléphone, base.html force les champs à 16 px. */
+    .mouillage-chaine input { width: 76px; height: 44px; box-sizing: border-box; text-align: right;
+                              font-size: 22px !important; font-weight: 700; color: var(--encre); font-variant-numeric: tabular-nums; }
+    /* Deux blocs : « Maintenant », un peu plus large et sur fond bleu pâle,
+       et « Depuis l'arrivée » ; empilés sur téléphone. */
+    .mouillage-chiffres { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; margin: 6px 0 10px; text-align: center; }
+    @media (max-width: 560px) { .mouillage-chiffres { grid-template-columns: 1fr; } }
+    .mouillage-bloc { border: 1px solid var(--filet-pale); border-radius: 10px; padding: 8px 6px; }
+    .mouillage-bloc.maintenant { border-color: var(--accent); }
+    .mouillage-bloc-titre { font-size: 12px; font-weight: 700; color: var(--texte-gris); font-variant: small-caps;
+                            letter-spacing: .5px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .mouillage-rond { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+    /* Les valeurs sur une ligne de texte, les nombres en gras. */
+    .mouillage-ligne { margin-top: 4px; font-size: 15px; color: var(--texte-moyen); }
+    .mouillage-ligne b { font-size: 22px; color: var(--encre); font-variant-numeric: tabular-nums; }
     .mouillage-cadre { position: relative; max-width: 420px; margin: 0 auto; }
     .mouillage-plan { display: block; width: 100%; touch-action: pan-y; }
-    .mouillage-plan .visee { fill: none; stroke: var(--encre); stroke-width: 2; }
-    .mouillage-bulle { position: absolute; pointer-events: none; background: var(--texte-ardoise); color: var(--card);
-                       font-size: 12px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; transform: translateX(-50%); }
-    .mouillage-bulle b { font-size: 13px; }
-    /* Heure | fond : deux boutons, le choisi en bleu, et la légende. */
+    .mouillage-plan .visee { fill: var(--card); stroke: var(--encre); stroke-width: 2.5; }
+    .mouillage-plan .rayon { stroke: var(--encre); stroke-width: 1.5; stroke-dasharray: 4 3; }
+    /* Bande du temps : touch-action none, le doigt la parcourt sans faire
+       défiler la page. */
+    .mouillage-temps { display: block; width: 100%; margin-top: 6px; touch-action: none; cursor: crosshair; overflow: visible; }
+    .mouillage-temps .temps-fond { fill: var(--filet-pale); }
+    .mouillage-temps .temps-morceau { fill: var(--accent); }
+    .mouillage-temps .temps-morceau.trace-fond { fill: var(--rouge-fonce); }
+    .mouillage-temps .temps-trait { stroke: var(--filet); }
+    .mouillage-temps .temps-texte { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+    .mouillage-temps .temps-curseur { stroke: var(--encre); stroke-width: 2; }
+    /* Le point choisi, à une place fixe entre le plan et la bande du temps ;
+       sans point, une consigne discrète, sur la même hauteur. */
+    .mouillage-lecture { text-align: center; font-size: 15px; color: var(--encre); font-variant-numeric: tabular-nums;
+                         min-height: 22px; line-height: 22px; margin-top: 4px; }
+    .mouillage-lecture b { font-size: 16px; }
+    .mouillage-lecture.vide { font-size: 13px; color: var(--muted); }
+    /* Heure | fond : deux boutons, le choisi en bleu, et la légende (sans
+       le mot « Couleur », retiré à la demande de l'utilisateur). */
     .mouillage-couleur { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center;
                          font-size: 13px; color: var(--muted); margin-bottom: 4px; }
     .mouillage-couleur button { border: 1px solid var(--filet); background: var(--bg); color: var(--texte-moyen);
@@ -314,21 +344,21 @@
     <div class="mouillage-tete">
         <h3>Mouillage</h3>
         <div class="mouillage-actions">
-            {# La chaîne mouillée, à taper quand on veut, la manœuvre finie :
-               l'ancre se calcule d'après elle, le cap et le fond (main.py,
-               _ancre_par_chaine). #}
-            <form method="POST" action="/stopovers/{{ stopover.id }}/chaine" class="mouillage-chaine">
-                <label for="mouillage-chaine">Chaîne</label>
-                <input type="text" inputmode="decimal" name="value" id="mouillage-chaine" placeholder="—"
-                       value="{{ ('%g' | format(mouillage.chaine)).replace('.', ',') if mouillage.chaine else '' }}"
-                       onchange="this.form.submit()">
-                <span>m</span>
-            </form>
             {# Facultatif : place l'ancre exactement, si quelqu'un est libre
                quand elle tombe ; prime sur le calcul. #}
             <form method="POST" action="/stopovers/{{ stopover.id }}/ancre"
                   onsubmit="return confirm('Placer l\'ancre à la position actuelle du bateau ?')">
                 <button type="submit" class="btn mouillage-ancre" title="À presser quand l'ancre tombe : la position du GPS devient celle de l'escale"><span class="mouillage-ancre-fleche" aria-hidden="true">↓</span><svg class="mouillage-ancre-icone" aria-hidden="true"><use href="#icone-ancre"/></svg>Ancre ici</button>
+            </form>
+            {# La chaîne mouillée, à taper quand on veut, la manœuvre finie :
+               l'ancre se calcule d'après elle, le cap et le fond (main.py,
+               _ancre_par_chaine). #}
+            <form method="POST" action="/stopovers/{{ stopover.id }}/chaine" class="mouillage-chaine">
+                <label for="mouillage-chaine">Chaîne mouillée</label>
+                <input type="text" inputmode="decimal" name="value" id="mouillage-chaine" placeholder="—"
+                       value="{{ ('%g' | format(mouillage.chaine)).replace('.', ',') if mouillage.chaine else '' }}"
+                       onchange="this.form.submit()">
+                <span>m</span>
             </form>
         </div>
     </div>
@@ -375,14 +405,22 @@
         const dernier = pts[pts.length - 1];
         const max = Math.max(...pts.map(p => p.dist));
 
-        // Chiffres : maintenant, au plus loin, depuis quand.
+        // Chiffres en deux blocs : « Maintenant » (le dernier point, son
+        // heure — on voit si elle date —, le rond bleu du bateau sur le plan)
+        // et « Depuis l'arrivée » (le bilan) ; quatre cases égales ne
+        // disaient pas lesquelles étaient la mesure actuelle.
+        const fondActuel = d.points[d.points.length - 1][4];
         const chiffres = document.createElement('div');
         chiffres.className = 'mouillage-chiffres';
-        chiffres.innerHTML = '<div><b>' + metres(dernier.dist) + '</b><span>de l\'ancre</span></div>'
-            + '<div><b>' + metres(max) + '</b><span>au plus loin</span></div>'
-            + (d.points[d.points.length - 1][4] != null
-               ? '<div><b>' + decimal(d.points[d.points.length - 1][4]) + '</b><span>de fond</span></div>' : '')
-            + '<div><b>' + heure(pts[0].t).replace(/ \d\d:\d\d$/, '') + '</b><span>depuis ' + pts[0].t.slice(11, 16) + '</span></div>';
+        chiffres.innerHTML = '<div class="mouillage-bloc maintenant">'
+            + '<div class="mouillage-bloc-titre"><i class="mouillage-rond"></i>Maintenant · ' + dernier.t.slice(11, 16) + '</div>'
+            + '<div class="mouillage-ligne"><b>' + metres(dernier.dist) + '</b> de l\'ancre'
+            + (fondActuel != null ? ' · <b>' + decimal(fondActuel) + '</b> de fond' : '')
+            + '</div></div>'
+            + '<div class="mouillage-bloc">'
+            + '<div class="mouillage-bloc-titre">Depuis l\'arrivée · ' + heure(pts[0].t) + '</div>'
+            + '<div class="mouillage-ligne"><b>' + metres(max) + '</b> au plus loin</div>'
+            + '</div>';
         contenu.appendChild(chiffres);
 
         // Couleur de la trace : l'heure, en bleu (clair = ancien, foncé =
@@ -394,8 +432,7 @@
         const parFond = couleur === 'fond' && fonds.length > 0;
         const barre = document.createElement('div');
         barre.className = 'mouillage-couleur';
-        barre.innerHTML = '<span>Couleur :</span>'
-            + '<button type="button" data-couleur="heure">heure</button>'
+        barre.innerHTML = '<button type="button" data-couleur="heure">heure</button>'
             + (fonds.length ? '<button type="button" data-couleur="fond">fond</button>' : '')
             + '<span class="mouillage-legende"></span>';
         barre.querySelectorAll('button').forEach(b => {
@@ -459,13 +496,32 @@
         el('use', { href: '#icone-ancre', x: C - 11, y: C - 11, width: 22, height: 22, class: 'ancre' }, svg);
         el('circle', { cx: X(dernier), cy: Y(dernier), r: 6, class: 'bateau' }, svg);
 
-        // Survol (ou toucher) : le point le plus proche, son heure, sa
-        // distance à l'ancre et son fond, comme les courbes du Baromètre.
-        const visee = el('circle', { r: 5, class: 'visee', visibility: 'hidden' }, svg);
-        const bulle = document.createElement('div');
-        bulle.className = 'mouillage-bulle';
-        bulle.hidden = true;
-        cadre.appendChild(bulle);
+        // Un point choisi — au survol ou au toucher du plan, ou sur la bande
+        // du temps dessous : cerclé et relié à l'ancre sur le plan ; son
+        // heure, sa distance à l'ancre et son fond sur une ligne fixe entre
+        // le plan et la bande — une bulle sur le plan cachait la trace, et
+        // passait sous le doigt qui parcourt la bande.
+        const rayonVise = el('line', { x1: C, y1: C, class: 'rayon', visibility: 'hidden' }, svg);
+        const visee = el('circle', { r: 6, class: 'visee', visibility: 'hidden' }, svg);
+        const CONSIGNE = 'Touchez la trace ou glissez sur la bande du temps';
+        const lecture = document.createElement('div');
+        lecture.className = 'mouillage-lecture vide';
+        lecture.textContent = CONSIGNE;
+        cadre.appendChild(lecture);
+        const plusieursJours = pts[0].t.slice(0, 10) !== dernier.t.slice(0, 10);
+        function montrer(p) {
+            rayonVise.setAttribute('x2', X(p)); rayonVise.setAttribute('y2', Y(p));
+            visee.setAttribute('cx', X(p)); visee.setAttribute('cy', Y(p));
+            rayonVise.setAttribute('visibility', 'visible'); visee.setAttribute('visibility', 'visible');
+            lecture.innerHTML = '<b>' + (plusieursJours ? heure(p.t) : p.t.slice(11, 16)) + '</b> · '
+                + metres(p.dist) + ' de l\'ancre' + (p.fond != null ? ' · ' + decimal(p.fond) + ' de fond' : '');
+            lecture.classList.remove('vide');
+        }
+        function cacher() {
+            rayonVise.setAttribute('visibility', 'hidden'); visee.setAttribute('visibility', 'hidden');
+            lecture.textContent = CONSIGNE; lecture.classList.add('vide');
+            curseur.setAttribute('visibility', 'hidden');
+        }
         function viser(e) {
             const r = svg.getBoundingClientRect(), k = T / r.width;
             const sx = (e.clientX - r.left) * k, sy = (e.clientY - r.top) * k;
@@ -475,18 +531,63 @@
                 if (dd < best) { best = dd; p = q; }
             }
             if (!p || best > 30 * 30) { cacher(); return; }
-            visee.setAttribute('cx', X(p)); visee.setAttribute('cy', Y(p)); visee.setAttribute('visibility', 'visible');
-            bulle.innerHTML = '<b>' + p.t.slice(11, 16) + '</b> · ' + metres(p.dist) + ' de l\'ancre'
-                + (p.fond != null ? ' · ' + decimal(p.fond) + ' de fond' : '');
-            bulle.hidden = false;
-            const lb = bulle.offsetWidth;
-            bulle.style.left = Math.min(Math.max(X(p) / k, lb / 2), r.width - lb / 2) + 'px';
-            bulle.style.top = Math.max(0, Y(p) / k - 38) + 'px';
+            montrer(p);
+            placerCurseur(p);
         }
-        function cacher() { visee.setAttribute('visibility', 'hidden'); bulle.hidden = true; }
         svg.addEventListener('pointermove', viser);
         svg.addEventListener('pointerdown', viser);
         svg.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') cacher(); });
+
+        // Bande du temps, sous le plan : la trace déroulée de l'arrivée à
+        // maintenant, dans les couleurs du plan (heure ou fond). Le doigt la
+        // parcourt avec une ligne verticale, comme les courbes du Baromètre,
+        // et le plan montre le point de cette heure-là — plus sûr au doigt
+        // que de viser un point dans l'enchevêtrement de la trace.
+        const ms = p => new Date(p.t.replace(' ', 'T')).getTime();
+        const t0 = ms(pts[0]), t1 = Math.max(ms(dernier), t0 + 60e3);
+        const L = cadre.clientWidth || T, HB = 28, H = 50;
+        const TX = t => (t - t0) / (t1 - t0) * L;
+        const bande = el('svg', { viewBox: `0 0 ${L} ${H}`, class: 'mouillage-temps', role: 'img',
+                                  'aria-label': 'Choisir une heure' }, null);
+        cadre.appendChild(bande);
+        el('rect', { x: 0, y: 0, width: L, height: HB, rx: 4, class: 'temps-fond' }, bande);
+        debut = 0;
+        for (let i = 1; i <= pts.length; i++) {
+            if (i < pts.length && pts[i].niveau === pts[debut].niveau) continue;
+            const x1 = TX(ms(pts[debut])), x2 = i < pts.length ? TX(ms(pts[i])) : L;
+            el('rect', { x: x1, y: 0, width: Math.max(1, x2 - x1), height: HB,
+                         class: 'temps-morceau' + (parFond ? ' trace-fond' : ''),
+                         'fill-opacity': (0.15 + 0.85 * (pts[debut].niveau + 1) / N).toFixed(2) }, bande);
+            debut = i;
+        }
+        // Graduations : toutes les 1, 2, 3, 6, 12 ou 24 heures, une
+        // étiquette pour 60 px au plus.
+        const HEURE = 3600e3;
+        const pasH = [1, 2, 3, 6, 12, 24].find(h => (t1 - t0) / (h * HEURE) <= L / 60) || 48;
+        const g = new Date(t0); g.setMinutes(0, 0, 0);
+        for (let i = 0; i < 400 && +g <= t1; i++, g.setHours(g.getHours() + 1)) {
+            if (+g < t0 || g.getHours() % pasH) continue;
+            const x = TX(+g), minuit = g.getHours() === 0;
+            el('line', { x1: x, x2: x, y1: HB, y2: HB + 4, class: 'temps-trait' }, bande);
+            el('text', { x: Math.min(Math.max(x, 14), L - 14), y: H - 4, 'text-anchor': 'middle', class: 'temps-texte' }, bande)
+                .textContent = minuit ? JOURS[g.getDay()] + ' ' + deux(g.getDate()) : g.getHours() + ' h';
+        }
+        const curseur = el('line', { y1: -2, y2: HB + 2, class: 'temps-curseur', visibility: 'hidden' }, bande);
+        function placerCurseur(p) {
+            const x = TX(ms(p));
+            curseur.setAttribute('x1', x); curseur.setAttribute('x2', x); curseur.setAttribute('visibility', 'visible');
+        }
+        function parcourir(e) {
+            const r = bande.getBoundingClientRect();
+            const t = t0 + Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1) * (t1 - t0);
+            let p = pts[0];
+            for (const q of pts) if (Math.abs(ms(q) - t) < Math.abs(ms(p) - t)) p = q;
+            placerCurseur(p);
+            montrer(p);
+        }
+        bande.addEventListener('pointerdown', e => { bande.setPointerCapture(e.pointerId); parcourir(e); });
+        bande.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'mouse') parcourir(e); });
+        bande.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') cacher(); });
 
         const note = document.createElement('div');
         note.className = 'mouillage-note';
