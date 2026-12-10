@@ -1516,7 +1516,7 @@ def _metres(lat1, lon1, lat2, lon2) -> float:
     return math.hypot((lon2 - lon1) * k * math.cos(math.radians((lat1 + lat2) / 2)), (lat2 - lat1) * k)
 
 
-async def _route_a_tracer(db) -> Optional[int]:
+async def _route_a_tracer(db, avec_heure: bool = False):
     """La route dont on enregistre la trace : sur chaque navire, la dernière
     route non arrivée (sans heure d'arrivée) de sa croisière en cours, déjà
     partie ; parmi les navires, la plus récemment partie. None s'il n'y en a
@@ -1538,8 +1538,12 @@ async def _route_a_tracer(db) -> Optional[int]:
             (cruise_id, maintenant),
         )
         row = await cursor.fetchone()
-        if row and (meilleure is None or (row[1] or '') > (meilleure[1] or '')):
-            meilleure = (row[0], row[1])
+        if row:
+            debut = (row[1] or '')[:16].replace(' ', 'T')
+            if meilleure is None or debut > meilleure[1]:
+                meilleure = (row[0], debut)
+    if avec_heure:
+        return meilleure
     return meilleure[0] if meilleure else None
 
 
@@ -1554,7 +1558,7 @@ MOUILLAGE_TYPES = ("Mouillage", "Bouée")
 _MOUILLAGE_SQL = ", ".join(f"'{t}'" for t in MOUILLAGE_TYPES)
 
 
-async def _route_au_mouillage(db) -> Optional[int]:
+async def _route_au_mouillage(db, avec_heure: bool = False):
     """La route arrivée au bout de laquelle le bateau attend : sur chaque
     navire, la dernière route déjà partie de sa croisière en cours, si elle
     est arrivée et que son escale n'est pas d'un autre type (port, marina) ;
@@ -1584,7 +1588,26 @@ async def _route_au_mouillage(db) -> Optional[int]:
             continue
         if meilleure is None or row[1] > meilleure[1]:
             meilleure = (row[0], row[1])
+    if avec_heure:
+        return meilleure
     return meilleure[0] if meilleure else None
+
+
+async def _a_enregistrer(db) -> tuple:
+    """(route en navigation, route au mouillage) : l'une des deux au plus,
+    ou aucune. Il n'y a qu'un GPS, celui du bateau qui porte le Pi, mais la
+    base peut contenir d'autres navires, chacun avec sa croisière en cours :
+    l'événement le plus récent l'emporte — un départ (_route_a_tracer) ou
+    une arrivée (_route_au_mouillage). Le 10/12/2026, une route d'essai
+    restée ouverte sur un autre navire empêchait d'enregistrer un mouillage."""
+    route = await _route_a_tracer(db, avec_heure=True)
+    mouillage = await _route_au_mouillage(db, avec_heure=True)
+    if route and mouillage:
+        if mouillage[1] >= route[1]:
+            route = None
+        else:
+            mouillage = None
+    return (route[0] if route else None), (mouillage[0] if mouillage else None)
 
 
 async def _purger_mouillages(db, route_id: Optional[int]) -> None:
@@ -1627,8 +1650,7 @@ async def track_recorder_loop():
         await asyncio.sleep(TRACK_INTERVAL)
         try:
             async with connect() as db:
-                route_id = await _route_a_tracer(db)
-                mouillage_id = None if route_id else await _route_au_mouillage(db)
+                route_id, mouillage_id = await _a_enregistrer(db)
                 await _purger_mouillages(db, mouillage_id)
                 await db.commit()
             if route_id is None and mouillage_id is None:
@@ -8197,7 +8219,7 @@ async def _mouillage(db, stopover_id: int) -> Optional[dict]:
         ancre = {"lat": sum(p[1] for p in debut) / len(debut),
                  "lon": sum(p[2] for p in debut) / len(debut), "source": "centre"}
     return {"points": points, "ancre": ancre, "chaine": chaine, "intervalle": TRACK_INTERVAL,
-            "en_cours": route_id is not None and await _route_au_mouillage(db) == route_id}
+            "en_cours": route_id is not None and (await _a_enregistrer(db))[1] == route_id}
 
 
 @app.get("/stopovers/{stopover_id}/mouillage")
