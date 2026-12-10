@@ -617,12 +617,33 @@
                     {# Plus « capteurs lus à l'enregistrement » (10/12/2026). #}
                     <span class="btn-geant-rappel">
                     {%- if last_line_min is not none %}dernière ligne il y a
-                        {% if last_line_min < 60 %}{{ last_line_min }} min
+                        <span id="depuis-derniere" data-minutes="{{ last_line_min }}">
+                        {%- if last_line_min < 60 %}{{ last_line_min }} min
                         {%- elif last_line_min < 1440 %}{{ last_line_min // 60 }} h {{ '%02d' | format(last_line_min % 60) }}
-                        {%- else %}{{ last_line_min // 1440 }} j{% endif %}
+                        {%- else %}{{ last_line_min // 1440 }} j{% endif %}</span>
                     {%- elif not lines %}première ligne de la route{% endif %}</span>
                 </span>
             </a>
+            {# « il y a X min » avance sans recharger la page (10/12/2026). Pas
+               d'heure de l'appareil comparée à celle de la ligne : le Pi, sans
+               pile d'horloge, peut être à une autre heure. On part de la durée
+               qu'il a calculée et on ajoute le temps écoulé ici depuis. #}
+            <script>
+            (() => {
+                const el = document.getElementById('depuis-derniere');
+                if (!el) return;
+                const base = Number(el.dataset.minutes), t0 = Date.now();
+                const maj = () => {
+                    const m = base + Math.floor((Date.now() - t0) / 60000);
+                    el.textContent = m < 60 ? m + ' min'
+                        : m < 1440 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0')
+                        : Math.floor(m / 1440) + ' j';
+                };
+                setInterval(maj, 20000);
+                document.addEventListener('visibilitychange', () => { if (!document.hidden) maj(); });
+                window.addEventListener('pageshow', maj);
+            })();
+            </script>
             {% endif %}
             {# Un seul bouton à côté, qui suit l'avancement de la route : en
                mer, l'arrivée ; arrivée, l'escale à créer ; escale créée, sa
