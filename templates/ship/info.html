@@ -130,11 +130,17 @@
     .dim-cote .dim-libelle { font-size: 12px; line-height: 1.25; color: var(--texte-moyen); padding: 0 6px; }
     .dim-cote.principale .dim-libelle { font-weight: 700; color: var(--texte); }
     .dim-cote .valeur { min-width: 0; justify-content: flex-start; }
-    /* Case à la largeur de sa valeur (style posé par la macro cote, refait à
-       la frappe) : l'unité suit la valeur, « 14,15 m ». */
-    .dim-cote .valeur input { flex: none; text-align: left; font-weight: 500; font-variant-numeric: tabular-nums; }
+    /* Case à la largeur exacte de sa valeur : une copie invisible du texte
+       (data-v, refaite à la frappe) occupe la même cellule de grille que la
+       case et lui donne sa largeur, dans la police réellement affichée —
+       l'unité suit ainsi la valeur, « 14,15 m », dans tous les navigateurs. */
+    .dim-taille { display: inline-grid; }
+    .dim-taille::after, .dim-taille input { grid-area: 1 / 1; font: inherit; padding: 4px 6px; }
+    .dim-taille::after { content: attr(data-v); visibility: hidden; white-space: pre; font-weight: 500; }
+    .dim-cote.principale .dim-taille::after { font-weight: 700; }
+    .dim-cote .valeur input { width: 100%; min-width: 0; text-align: left; font-weight: 500; }
     .dim-cote.principale .valeur input { font-weight: 700; }
-    .dim-cote .valeur .unite { width: auto; flex: none; padding: 0 6px 0 0; font-weight: 500; }
+    .dim-cote .valeur .unite { width: auto; flex: none; padding: 0 6px 0 2px; font-weight: 500; }
     .dim-ecart { font-size: 12px; color: var(--orange-alerte); padding: 4px 6px 0; }
     .dim-carte .ligne:first-of-type { border-top: 0; }
     /* Carte Propriétaire(s) : un nom par ligne, la part et le ✕ à droite. */
@@ -212,10 +218,8 @@
     <span class="dim-libelle">{{ label }}</span>
     <span class="valeur">
         {% set texte = ('%g' | format(nombre)).replace('.', ',') if nombre is not none else (val or '') | string %}
-        <input type="text" inputmode="decimal" name="value" placeholder="—" aria-label="{{ label }}" onchange="this.form.submit()"
-               style="width: calc({{ [texte | length, 1] | max }}ch + 10px)"
-               oninput="this.style.width = 'calc(' + Math.max(this.value.length, 1) + 'ch + 10px)'"
-               value="{{ texte }}">
+        <span class="dim-taille" data-v="{{ texte or '—' }}"><input type="text" size="1" inputmode="decimal" name="value" placeholder="—" aria-label="{{ label }}" onchange="this.form.submit()"
+               oninput="this.parentNode.dataset.v = this.value || '—'" value="{{ texte }}"></span>
         <span class="unite">m</span>
     </span>
 </form>
