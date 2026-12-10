@@ -430,10 +430,10 @@
 <a href="/routes/new?cruise_id={{ cruise.id }}" class="btn-geant btn-geant-bleu" style="margin-top:14px">
     <svg aria-hidden="true"><use href="#icone-plus"></use></svg>
     <span class="btn-geant-texte">
-        <span class="btn-geant-nom">Nouvelle route</span>
+        <span class="btn-geant-nom">{% if routes %}Nouvelle route{% else %}Créer la première route{% endif %}</span>
         {% set rappel = [] %}
         {% if next_start and next_start.place %}{% set _ = rappel.append('Départ de ' ~ next_start.place) %}{% endif %}
-        {% if next_start and next_start.hours is not none %}{% set _ = rappel.append('moteur ' ~ (next_start.hours | dec(1)) ~ ' h') %}{% endif %}
+        {% if next_start and next_start.hours is not none %}{% set _ = rappel.append('horamètre moteur au départ : ' ~ (next_start.hours | dec(1)) ~ ' h') %}{% endif %}
         {% if rappel %}<span class="btn-geant-rappel">{{ rappel | join(' · ') }}</span>{% endif %}
     </span>
 </a>
@@ -455,14 +455,18 @@
     <div class="carte-tete" id="cruise-map-tete" onclick="toggleCruiseMap()" role="button"
          aria-expanded="false" aria-controls="cruise-map-wrap">
         <span class="carte-titre">Carte de la croisière <svg class="carte-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
-        <span class="carte-actions">
-            {# Temporaire, en attendant l'enregistrement automatique de la trace. #}
-            <a href="/cruises/{{ cruise.id }}/gpx/new" onclick="event.stopPropagation()"
-               style="font-size:12px;color:var(--accent)">Importer des traces GPX</a>
-        </span>
+        <span class="carte-actions"></span>
     </div>
     <div id="cruise-map-wrap" style="display:none">
         <div id="cruise-map" style="height:460px"></div>
+        {# Sous la carte, visible seulement carte dépliée, et pas sur la
+           croisière en cours, qui enregistre sa trace elle-même (choix de
+           l'utilisateur, 10/12/2026 ; avant, dans l'en-tête de la carte). #}
+        {% if not is_current %}
+        <div style="text-align:right;padding:6px 12px">
+            <a href="/cruises/{{ cruise.id }}/gpx/new" style="font-size:12px;color:var(--accent)">Importer des traces GPX</a>
+        </div>
+        {% endif %}
     </div>
 </div>
 
