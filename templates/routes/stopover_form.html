@@ -9,6 +9,10 @@
 
 {% block head %}
 <style>
+    /* ⓘ de « Position de l'ancre », comme sur la fiche du navire. */
+    .aide-position { border: 0; background: none; padding: 0 4px; font-size: 15px; line-height: 0;
+                     color: var(--accent); cursor: pointer; vertical-align: -1px; }
+    .aide-position-texte { font-size: 13px; color: var(--muted); margin: -2px 0 8px; }
     /* Une carte centrée : la ligne de contexte (croisière, route), puis le
        lieu, le séjour, le coût et les notes, et les boutons. */
     .escale-carte { max-width: 640px; margin: 0 auto; display: grid; gap: 18px;
@@ -184,7 +188,20 @@
            sinon dernière position du journal). Remplie, ou l'ancre glissée sur
            une carte, elle reste là. Même découpage que le journal : latdmm /
            londmm, _dmm_to_dd, l'hémisphère porte le signe. #}
-        <label>Position <span class="meta" style="font-weight:400">— vide : fin de la route</span></label>
+        {# Libellé selon le type choisi (script plus bas) : pour un mouillage
+           ou une bouée, ces cases sont aussi l'ancre de la carte Mouillage. #}
+        {% set au_mouillage = stopover.type in ['Mouillage', 'Bouée'] %}
+        <label id="position-libelle">
+            <span data-position="escale" {{ 'hidden' if au_mouillage else '' }}>Position <span class="meta" style="font-weight:400">— si vide : dernier point de la trace ou du journal</span></span>
+            <span data-position="ancre" {{ '' if au_mouillage else 'hidden' }}>Position de l'ancre
+                <button type="button" class="aide-position" aria-label="Aide" aria-expanded="false"
+                        onclick="const t = document.getElementById('aide-position'); t.hidden = !t.hidden; this.setAttribute('aria-expanded', !t.hidden)">ⓘ</button></span>
+        </label>
+        {# Un ⓘ qui déplie le texte, pas un title= : pas de survol au doigt. #}
+        <div class="aide-position-texte" id="aide-position" hidden>
+            Utiliser le bouton « Ancre ici » quand on mouille l'ancre, ou saisir les coordonnées Lat/Long.<br>
+            À défaut, estimation faite d'après la position GPS, le cap et la longueur de chaîne mouillée.
+        </div>
         <div class="escale-deux empile">
             {% set p = stopover.position_lat | latdmm %}
             <div class="dmm-row">
@@ -279,6 +296,8 @@
                        display: inline-flex; align-items: center; gap: 8px;
                        /* Grand : on le presse au mouillage, souvent debout, d'une main. */
                        font-size: 16px; padding: 0 20px; height: 44px; border-radius: 10px; }
+    .mouillage-ancre-bloc { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .mouillage-coche { font-size: 13px; font-weight: 600; color: var(--accent); }
     /* L'ancre du logo (symbole icone-ancre de base.html). */
     .mouillage-ancre-icone { width: 20px; height: 20px; }
     /* La flèche : l'ancre qu'on laisse tomber, collée à elle. */
@@ -342,6 +361,7 @@
     .mouillage-plan .nord { font-weight: 700; fill: var(--texte-gris); }
     .mouillage-note { font-size: 13px; color: var(--muted); margin-top: 6px; }
     .mouillage-effacer { margin: 8px 0 0; text-align: right; }
+    .mouillage-effacer[hidden] { display: none; }
     .mouillage-effacer button { border: 1px solid var(--rouge-filet); background: none; color: var(--rouge-texte);
                                 border-radius: 8px; padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
     .mouillage-effacer button:hover { background: var(--rouge-fond); }
@@ -352,9 +372,16 @@
         <div class="mouillage-actions">
             {# Facultatif : place l'ancre exactement, si quelqu'un est libre
                quand elle tombe ; prime sur le calcul. #}
-            <form method="POST" action="/stopovers/{{ stopover.id }}/ancre"
-                  onsubmit="return confirm('Placer l\'ancre à la position actuelle du bateau ?')">
+            {# « ✓ Ancre mouillée à 14:32 » : « Ancre ici » a été pressé et la
+               position n'a pas changé depuis (main.py efface ancre_ici_at quand
+               elle change autrement : cases Position, ancre déplacée sur une
+               carte, « Position automatique »). #}
+            {% set ici = mouillage.ancre.ancre_ici if mouillage.ancre else none %}
+            {% if ici %}{% set ici_quand = ('à ' if ici[:10] == aujourdhui else 'le ' ~ ici[8:10] ~ '/' ~ ici[5:7] ~ ' à ') ~ ici[11:16] %}{% endif %}
+            <form method="POST" action="/stopovers/{{ stopover.id }}/ancre" class="mouillage-ancre-bloc"
+                  onsubmit="return confirm({{ (('Remplacer la position de l\'ancre mouillée ' ~ ici_quand ~ ' ?') if ici else 'Placer l\'ancre à la position actuelle du bateau ?') | tojson | forceescape }})">
                 <button type="submit" class="btn mouillage-ancre" title="À presser quand l'ancre tombe : la position du GPS devient celle de l'escale"><span class="mouillage-ancre-fleche" aria-hidden="true">↓</span><svg class="mouillage-ancre-icone" aria-hidden="true"><use href="#icone-ancre"/></svg>Ancre ici</button>
+                {% if ici %}<span class="mouillage-coche" id="mouillage-coche">✓ Ancre mouillée {{ ici_quand }}</span>{% endif %}
             </form>
             {# La chaîne mouillée, à taper quand on veut, la manœuvre finie :
                l'ancre se calcule d'après elle, le cap et le fond (main.py,
@@ -372,12 +399,13 @@
     <div id="mouillage-contenu"></div>
     {# Au mouillage depuis longtemps, la trace devient illisible : on repart
        de zéro, l'ancre restant où elle est (main.py, stopover_mouillage_effacer). #}
-    {% if mouillage.points %}
-    <form method="POST" action="/stopovers/{{ stopover.id }}/mouillage/remove" class="mouillage-effacer"
+    {# Toujours dans la page, montré par le script dès qu'il y a des points :
+       ouverte juste après un effacement, la page n'en a pas encore, et ceux
+       qui arrivent par la relecture automatique doivent le faire revenir. #}
+    <form method="POST" action="/stopovers/{{ stopover.id }}/mouillage/remove" class="mouillage-effacer" id="mouillage-effacer" hidden
           onsubmit="return confirm('Effacer la trace enregistrée jusqu\'ici ? L\'enregistrement repart de zéro ; l\'ancre ne bouge pas.')">
         <button type="submit">Effacer la trace</button>
     </form>
-    {% endif %}
 </section>
 <script>
 (function () {
@@ -409,6 +437,7 @@
     function dessiner(d) {
         dernieres = d;
         contenu.innerHTML = '';
+        document.getElementById('mouillage-effacer').hidden = !d.points.length;
         if (!d.points.length || !d.ancre) {
             contenu.innerHTML = '<div class="mouillage-note">Aucun point enregistré. La trace commence à l\'arrivée de la route, '
                 + 'quand le Pi reçoit la position du GPS, et elle s\'arrête au départ suivant.</div>';
@@ -433,7 +462,7 @@
             + '</div></div>'
             + '<div class="mouillage-bloc">'
             + '<div class="mouillage-bloc-titre">' + (d.efface && pts[0].t >= d.efface ? 'Depuis l\'effacement · ' : 'Depuis l\'arrivée · ')
-            + heure(pts[0].t) + '</div>'
+            + (pts[0].t.slice(0, 10) === dernier.t.slice(0, 10) ? pts[0].t.slice(11, 16) : heure(pts[0].t)) + '</div>'
             + '<div class="mouillage-ligne"><b>' + metres(max) + '</b> au plus loin</div>'
             + '</div>';
         contenu.appendChild(chiffres);
@@ -729,6 +758,14 @@
         }
     }
     [arr, dep, cpn].forEach(e => e.addEventListener('input', maj));
+    // Libellé de la position selon le type : « Position de l'ancre » pour
+    // un mouillage ou une bouée.
+    document.querySelectorAll('input[name="type"]').forEach(r => r.addEventListener('change', function () {
+        const ancre = ['Mouillage', 'Bouée'].includes(this.value);
+        document.querySelector('[data-position="escale"]').hidden = ancre;
+        document.querySelector('[data-position="ancre"]').hidden = !ancre;
+        if (!ancre) document.getElementById('aide-position').hidden = true;
+    }));
     const n0 = nuits(), p0 = parseFloat(cpn.value);
     if (n0 && !isNaN(p0)) calcule = (p0 * n0).toFixed(2);   // le total actuel compte comme calculé s'il l'était
     maj();
@@ -766,6 +803,12 @@
             .finally(() => { enCours = null; if (encore) { encore = false; enregistrer(); } });
     }
     form.addEventListener('change', enregistrer);
+    // Une position tapée remplace celle d'« Ancre ici » : la coche s'en va
+    // (le serveur l'efface aussi, sauf si la position reste à moins de 3 m).
+    form.addEventListener('change', e => {
+        const coche = document.getElementById('mouillage-coche');
+        if (coche && /^(lat|lon)_/.test(e.target.name || '')) coche.remove();
+    });
     form.addEventListener('submit', e => { e.preventDefault(); enregistrer(); });
 })();
 {% endif %}

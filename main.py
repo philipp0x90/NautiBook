@@ -1011,6 +1011,7 @@ async def init_db():
                 parking INTEGER NOT NULL DEFAULT 0,
                 chain_length REAL,
                 mouillage_efface_at TEXT,
+                ancre_ici_at TEXT,
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (route_id) REFERENCES routes(id) ON DELETE CASCADE
             )
@@ -1356,6 +1357,9 @@ async def _migrate(db):
     if "mouillage_efface_at" not in stopover_cols:
         await db.execute("ALTER TABLE stopovers ADD COLUMN mouillage_efface_at TEXT")
         print("Migration: stopovers.mouillage_efface_at added")
+    if "ancre_ici_at" not in stopover_cols:
+        await db.execute("ALTER TABLE stopovers ADD COLUMN ancre_ici_at TEXT")
+        print("Migration: stopovers.ancre_ici_at added")
     cursor = await db.execute("PRAGMA table_info(mouillage_points)")
     mouillage_cols = {row[1] for row in await cursor.fetchall()}
     for col in ("heading", "depth"):
@@ -8044,6 +8048,7 @@ async def edit_stopover_form(request: Request, stopover_id: int, escales: Option
         "routes/stopover_form.html",
         {"request": request, "active_section": "cruises", "stopover": stopover, "nouveau": False,
          "escales_tout": escales == "tout", "mouillage": mouillage, "ancre_sans_gps": ancre == "sans-gps",
+         "aujourdhui": date.today().isoformat(),
          "suppliers": suppliers, "prev_id": prev_id, "next_id": next_id, "documents": documents, "doc_max_bytes": DOC_MAX_BYTES, "doc_accept": ",".join(sorted(DOC_SUFFIXES))},
     )
 
@@ -8078,18 +8083,29 @@ async def update_stopover(
             pass
     async with connect() as db:
         cursor = await db.execute(
-            "SELECT route_id, substr(COALESCE(departure_date, arrival_date, ''), 1, 10) FROM stopovers WHERE id = ?",
+            "SELECT route_id, substr(COALESCE(departure_date, arrival_date, ''), 1, 10),"
+            " position_lat, position_lon, ancre_ici_at FROM stopovers WHERE id = ?",
             (stopover_id,))
         row = await cursor.fetchone()
         route_id = row[0] if row else None
         old_date = (row[1] or None) if row else None
+        # Les cases de position (degrés, minutes à 3 décimales) arrondissent
+        # la position enregistrée : à moins de 3 m de l'ancienne, c'est la
+        # même — on la garde, et avec elle la coche « Ancre mouillée à … »
+        # de « Ancre ici ». Une autre position efface la coche.
+        position = _stopover_position(lat_deg, lat_min, lat_hem, lon_deg, lon_min, lon_hem)
+        ancre_ici_at = None
+        if row and None not in (row[2], row[3]) and None not in position and \
+                _metres(row[2], row[3], position[0], position[1]) < 3:
+            position, ancre_ici_at = (row[2], row[3]), row[4]
         await db.execute(
             """UPDATE stopovers SET locality=?, name=?, type=?, arrival_date=?, departure_date=?,
-               cost_per_night=?, cost=?, notes=?, position_lat=?, position_lon=?, parking=? WHERE id=?""",
+               cost_per_night=?, cost=?, notes=?, position_lat=?, position_lon=?, ancre_ici_at=?,
+               parking=? WHERE id=?""",
             (locality or None, name or None, type or None,
              arrival_date or None, departure_date or None,
              cost_per_night, cost if cost is not None else 0, notes or None,
-             *_stopover_position(lat_deg, lat_min, lat_hem, lon_deg, lon_min, lon_hem),
+             *position, ancre_ici_at,
              _stopover_parking(parking, arrival_date, departure_date), stopover_id),
         )
         await _sync_stopover_expense(db, stopover_id, old_date)
@@ -8141,7 +8157,7 @@ async def set_stopover_position(
         lat = lon = None
     async with connect() as db:
         await db.execute(
-            "UPDATE stopovers SET position_lat = ?, position_lon = ? WHERE id = ?",
+            "UPDATE stopovers SET position_lat = ?, position_lon = ?, ancre_ici_at = NULL WHERE id = ?",
             (round(lat, 6) if lat is not None else None, round(lon, 6) if lon is not None else None, stopover_id),
         )
         await db.commit()
@@ -8189,7 +8205,8 @@ async def _mouillage(db, stopover_id: int) -> Optional[dict]:
     si l'enregistrement continue. None pour une escale d'un autre type."""
     cursor = await db.execute(
         """SELECT s.route_id, s.type, s.position_lat, s.position_lon, s.chain_length,
-                  sh.gps_bow_distance, sh.freeboard, sh.bow_roller_height, s.mouillage_efface_at
+                  sh.gps_bow_distance, sh.freeboard, sh.bow_roller_height, s.mouillage_efface_at,
+                  s.ancre_ici_at
            FROM stopovers s LEFT JOIN routes r ON r.id = s.route_id
            LEFT JOIN cruises c ON c.id = r.cruise_id LEFT JOIN ship_info sh ON sh.id = c.ship_id
            WHERE s.id = ?""", (stopover_id,))
@@ -8203,7 +8220,8 @@ async def _mouillage(db, stopover_id: int) -> Optional[dict]:
     points = [list(p) for p in await cursor.fetchall()]
     ancre = None
     if escale[2] is not None and escale[3] is not None:
-        ancre = {"lat": escale[2], "lon": escale[3], "source": "escale"}
+        ancre = {"lat": escale[2], "lon": escale[3], "source": "escale",
+                 "ancre_ici": escale[9]}
     elif points and chaine:
         # Hauteur du davier au-dessus de l'eau (carte Dimensions) ; à
         # défaut le franc-bord, qui en tenait lieu avant le 10/12/2026.
@@ -8284,8 +8302,9 @@ async def stopover_ancre_ici(stopover_id: int):
         return RedirectResponse(url=f"/stopovers/{stopover_id}/edit?ancre=sans-gps#mouillage", status_code=303)
     async with connect() as db:
         await db.execute(
-            "UPDATE stopovers SET position_lat = ?, position_lon = ? WHERE id = ?",
-            (round(position[0], 6), round(position[1], 6), stopover_id))
+            "UPDATE stopovers SET position_lat = ?, position_lon = ?, ancre_ici_at = ? WHERE id = ?",
+            (round(position[0], 6), round(position[1], 6),
+             datetime.now().strftime("%Y-%m-%d %H:%M:%S"), stopover_id))
         await db.commit()
     return RedirectResponse(url=f"/stopovers/{stopover_id}/edit#mouillage", status_code=303)
 
