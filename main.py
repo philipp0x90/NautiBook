@@ -1508,6 +1508,11 @@ async def _stopover_expenses(db):
 
 TRACK_INTERVAL = 30   # secondes entre deux lectures de la position
 TRACK_MIN_METERS = 25  # un point n'est ajouté que si le bateau a bougé d'autant
+# Au-delà, un point est un saut du GPS (ou de la source SignalK), pas une
+# navigation : le 10/12/2026, la position est passée d'Ancône à Rimini en une
+# minute (≈ 3 000 nœuds) et la carte a tiré un trait de 95 km. Voir
+# _saut_gps. Large exprès : le simulateur SignalK du Mac avance à ~50 nœuds.
+TRACK_MAX_NOEUDS = 100
 
 # Enregistrement automatique de la trace (remis en marche le 30/11/2026).
 # Coupé un temps parce qu'il remplissait track_points (un point toutes les
@@ -1523,6 +1528,42 @@ def _metres(lat1, lon1, lat2, lon2) -> float:
     """Distance en mètres, à plat — assez juste pour quelques dizaines de mètres."""
     k = 111320.0
     return math.hypot((lon2 - lon1) * k * math.cos(math.radians((lat1 + lat2) / 2)), (lat2 - lat1) * k)
+
+
+# Le point refusé comme saut, par (table, route) : si la lecture suivante est
+# plausible depuis lui, la nouvelle position est confirmée (vraie source
+# changée, GPS revenu juste) et l'enregistrement reprend de là.
+_sauts_en_attente: dict = {}
+
+
+async def _saut_gps(db, table: str, route_id: int, lat: float, lon: float, now: datetime) -> bool:
+    """Vrai si la position lue est à écarter : depuis le dernier point de la
+    route dans `table` (track_points ou mouillage_points), elle supposerait
+    plus de TRACK_MAX_NOEUDS. Un saut confirmé par la lecture suivante est
+    accepté — sinon un vrai changement de position bloquerait la trace."""
+    cle = (table, route_id)
+    cursor = await db.execute(
+        f"SELECT lat, lon, timestamp FROM {table} WHERE route_id = ? ORDER BY id DESC LIMIT 1", (route_id,))
+    dernier = await cursor.fetchone()
+
+    def vitesse(lat0, lon0, quand):
+        secondes = max((now - quand).total_seconds(), TRACK_INTERVAL)
+        return _metres(lat0, lon0, lat, lon) / secondes * 3600 / 1852
+
+    try:
+        quand = datetime.fromisoformat(str(dernier[2]).replace(" ", "T")) if dernier else None
+    except ValueError:
+        quand = None
+    if quand is None or vitesse(dernier[0], dernier[1], quand) <= TRACK_MAX_NOEUDS:
+        _sauts_en_attente.pop(cle, None)
+        return False
+    attente = _sauts_en_attente.get(cle)
+    if attente and vitesse(*attente) <= TRACK_MAX_NOEUDS:
+        _sauts_en_attente.pop(cle, None)
+        print(f"Trace : nouvelle position confirmée après un saut (route {route_id})")
+        return False
+    _sauts_en_attente[cle] = (lat, lon, now)
+    return True
 
 
 async def _route_a_tracer(db, avec_heure: bool = False):
@@ -1671,6 +1712,9 @@ async def track_recorder_loop():
                 if point is None:
                     continue
                 async with connect() as db:
+                    if await _saut_gps(db, "mouillage_points", mouillage_id,
+                                       point["lat"], point["lon"], datetime.now()):
+                        continue
                     await db.execute(
                         "INSERT INTO mouillage_points (route_id, timestamp, lat, lon, heading, depth) "
                         "VALUES (?, ?, ?, ?, ?, ?)",
@@ -1690,6 +1734,8 @@ async def track_recorder_loop():
                 )
                 dernier = await cursor.fetchone()
                 if dernier and _metres(dernier[0], dernier[1], lat, lon) < TRACK_MIN_METERS:
+                    continue
+                if await _saut_gps(db, "track_points", route_id, lat, lon, datetime.now()):
                     continue
                 now = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
                 await db.execute(
