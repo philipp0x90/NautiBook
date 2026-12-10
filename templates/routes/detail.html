@@ -614,12 +614,13 @@
                onclick="event.preventDefault();ouvrirNouvelleLigne()">
                 <span class="btn-geant-texte">
                     <span class="btn-geant-nom"><svg aria-hidden="true"><use href="#icone-plus"></use></svg>Nouvelle ligne</span>
-                    <span class="btn-geant-rappel">capteurs lus à l'enregistrement
-                    {%- if last_line_min is not none %} · dernière il y a
+                    {# Plus « capteurs lus à l'enregistrement » (10/12/2026). #}
+                    <span class="btn-geant-rappel">
+                    {%- if last_line_min is not none %}dernière ligne il y a
                         {% if last_line_min < 60 %}{{ last_line_min }} min
                         {%- elif last_line_min < 1440 %}{{ last_line_min // 60 }} h {{ '%02d' | format(last_line_min % 60) }}
                         {%- else %}{{ last_line_min // 1440 }} j{% endif %}
-                    {%- elif not lines %} · première ligne de la route{% endif %}</span>
+                    {%- elif not lines %}première ligne de la route{% endif %}</span>
                 </span>
             </a>
             {% endif %}
@@ -1116,8 +1117,9 @@ document.querySelectorAll('.journal textarea, .log-table textarea').forEach(func
    d'automatique à enregistrer, la fenêtre renvoie au formulaire complet. #}
 <div id="ligne-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-box" style="max-width:440px">
-        <h3 style="margin:0;font-size:18px;text-align:center">Nouvelle ligne
-            <span style="display:block;font-size:13px;font-weight:400;color:var(--muted)">(Saisies manuelles)</span></h3>
+        {# « Observations » : ce que l'œil voit, les capteurs font le reste
+           (10/12/2026 ; avant « Nouvelle ligne (Saisies manuelles) »). #}
+        <h3 style="margin:0;font-size:18px;text-align:center">Observations</h3>
         <div id="ligne-etat" style="font-size:13px;color:var(--muted)">Lecture des capteurs…</div>
         <form id="ligne-rapide" method="POST" action="/routes/{{ route.id }}/quick-line" style="display:grid;gap:12px" hidden>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
@@ -1157,7 +1159,7 @@ document.querySelectorAll('.journal textarea, .log-table textarea').forEach(func
                 <svg aria-hidden="true" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <span class="btn-geant-texte">
                     <span class="btn-geant-nom">Enregistrer la ligne</span>
-                    <span class="btn-geant-rappel">heure, position et vent lus maintenant</span>
+                    <span class="btn-geant-rappel">+ données fournies par les capteurs</span>
                 </span>
             </button>
             <div style="display:flex;align-items:center;justify-content:space-between">
