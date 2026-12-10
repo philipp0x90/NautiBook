@@ -272,12 +272,12 @@
                        display: inline-block; padding: 0; text-decoration: none; max-width: 100%;
                        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
     .route-croisiere:hover { color: var(--sur-couleur); text-decoration: underline; }
-    /* Écran étroit : le nom en tête, la croisière et la mention dessous. */
+    /* Écran étroit : le nom en tête, la croisière (et « en cours » sous elle) et la mention dessous. */
     @media (max-width: 820px) {
         .route-tete { grid-template-columns: 1fr auto; grid-template-areas: "nom nom" "croisiere droite"; }
-        .route-tete-croisiere { flex-direction: row; align-items: baseline; gap: 8px; }
         .route-croisiere { font-size: 16px; }
-        .route-en-cours { padding-left: 0; }
+        /* « en cours » sous le nom de la croisière ici aussi (10/12/2026),
+           plus à côté. */
     }
     @media (max-width: 600px) { .route-nom { font-size: 20px; } }
 </style>
