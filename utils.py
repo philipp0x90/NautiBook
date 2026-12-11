@@ -84,7 +84,7 @@ def _get_signalk_http_url() -> str | None:
         resp.raise_for_status()
         return resp.json()["endpoints"]["v1"]["signalk-http"]
     except Exception as e:
-        print(f"iKommunicate discovery failed: {e}")
+        print(f"SignalK discovery failed: {e}")
         return None
 
 
