@@ -19,6 +19,8 @@ def load_config() -> dict:
 def save_config(data: dict):
     existing = load_config()
     existing.update(data)
+    if "signalk_url" in data:
+        existing.pop(ANCIENNE_CLE_SIGNALK, None)
     with open(CONFIG_PATH, "w") as f:
         yaml.dump(existing, f, default_flow_style=False, allow_unicode=True)
 
@@ -34,15 +36,29 @@ def _normalize_host(raw: str) -> str:
     return raw.rstrip("/")
 
 
-def get_ikommunicate_host() -> str | None:
-    raw = load_config().get("ikommunicate_url") or None
+# L'adresse SignalK s'appelait `ikommunicate_url`, du nom de la passerelle pour
+# laquelle l'application a d'abord été écrite. Un config.yaml qui ne porte que
+# l'ancienne clé est encore lu, et migrer_config() la renomme au démarrage.
+ANCIENNE_CLE_SIGNALK = "ikommunicate_url"
+
+
+def migrer_config():
+    config = load_config()
+    if ANCIENNE_CLE_SIGNALK in config:
+        ancienne = config[ANCIENNE_CLE_SIGNALK]
+        save_config({"signalk_url": config.get("signalk_url") or ancienne})
+
+
+def get_signalk_host() -> str | None:
+    config = load_config()
+    raw = config.get("signalk_url") or config.get(ANCIENNE_CLE_SIGNALK) or None
     if not raw:
         return None
     return _normalize_host(raw) or None
 
 
-def get_ikommunicate_url() -> str | None:
-    host = get_ikommunicate_host()
+def get_signalk_url() -> str | None:
+    host = get_signalk_host()
     if not host:
         return None
     return f"http://{host}/signalk"
@@ -67,7 +83,7 @@ def get_keel_offset() -> float:
 
 
 def is_configured() -> bool:
-    return bool(get_ikommunicate_host())
+    return bool(get_signalk_host())
 
 
 # ── Adresses SignalK récentes ──

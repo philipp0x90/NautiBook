@@ -1,6 +1,6 @@
 import math
 import requests
-from config import get_ikommunicate_url, get_keel_offset
+from config import get_signalk_url, get_keel_offset
 
 DATABASE_URL = "logbook.db"
 VESSEL = "self"
@@ -76,7 +76,7 @@ def _bearing_deg(value):
 
 
 def _get_signalk_http_url() -> str | None:
-    base = get_ikommunicate_url()
+    base = get_signalk_url()
     if not base:
         return None
     try:

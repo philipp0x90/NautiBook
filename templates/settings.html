@@ -292,11 +292,11 @@
                     <input
                         type="text"
                         id="ik_url"
-                        name="ikommunicate_url"
-                        value="{{ ikommunicate_host }}"
+                        name="signalk_url"
+                        value="{{ signalk_host }}"
                         placeholder="192.168.1.102:3000"
                     >
-                    {% if ikommunicate_host %}
+                    {% if signalk_host %}
                     <span class="badge-ok">✓ configuré</span>
                     {% else %}
                     <span class="badge-missing">non configuré</span>
@@ -305,8 +305,8 @@
                 {# Adresses récentes (config.yaml, propres à cette machine) : un
                    toucher met l'adresse dans la case et lance le test, qui
                    l'enregistre ; ✕ l'oublie. L'adresse en cours n'y figure pas. #}
-                {% set recentes = signalk_recent | rejectattr('address', 'equalto', ikommunicate_host)
-                                                 | rejectattr('ip', 'equalto', ikommunicate_host) | list %}
+                {% set recentes = signalk_recent | rejectattr('address', 'equalto', signalk_host)
+                                                 | rejectattr('ip', 'equalto', signalk_host) | list %}
                 {% if recentes %}
                 <div class="adresses-recentes">
                     <span class="adresses-titre">Adresses récentes&nbsp;:</span>

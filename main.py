@@ -41,7 +41,7 @@ import backup
 import passwords
 import pdf_journal
 import invitation
-from config import get_ikommunicate_url, get_ikommunicate_host, save_config, is_configured, get_recent_hosts, remember_host, forget_host, get_wifi, detect_wifi, wifi_du_bord, get_keel_offset
+from config import migrer_config, get_signalk_url, get_signalk_host, save_config, is_configured, get_recent_hosts, remember_host, forget_host, get_wifi, detect_wifi, wifi_du_bord, get_keel_offset
 
 # NAUTIBOOK_DB : une autre base que logbook.db, pour regarder une copie dans
 # l'app sans toucher la vraie (essai d'un import, par exemple) :
@@ -1778,6 +1778,7 @@ async def meteo_recorder_loop():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    migrer_config()
     await init_db()
     print("Database initialized")
     _start_place_lookup()
@@ -10947,8 +10948,8 @@ async def setup_form(request: Request):
 
 
 @app.post("/setup")
-async def setup_save(ikommunicate_url: str = Form(...)):
-    save_config({"ikommunicate_url": ikommunicate_url.strip()})
+async def setup_save(signalk_url: str = Form(...)):
+    save_config({"signalk_url": signalk_url.strip()})
     return RedirectResponse(url="/", status_code=303)
 
 
@@ -10992,7 +10993,7 @@ async def settings_form(
             "request": request,
             "active_section": "settings",
             "current_ship": dict(ship) if ship else None,
-            "ikommunicate_host": (get_ikommunicate_host() or "") if voit_config else "",
+            "signalk_host": (get_signalk_host() or "") if voit_config else "",
             "signalk_recent": get_recent_hosts() if voit_config else [],
             # Toute autre valeur que 'ok' ou 'erreur' n'affiche rien.
             "sauvegarde": sauvegarde if sauvegarde in ("ok", "erreur") else "",
@@ -11010,9 +11011,9 @@ async def settings_form(
 @app.post("/settings/signalk")
 async def settings_save(
     request: Request,
-    ikommunicate_url: Optional[str] = Form(None),
+    signalk_url: Optional[str] = Form(None),
 ):
-    save_config({"ikommunicate_url": (ikommunicate_url or "").strip()})
+    save_config({"signalk_url": (signalk_url or "").strip()})
     await _remember_signalk()
     return RedirectResponse(url="/settings", status_code=303)
 
@@ -11039,7 +11040,7 @@ def _signalk_entry(host: str) -> dict:
 
 async def _remember_signalk():
     """Retient l'adresse enregistrée parmi les récentes (Réglages)."""
-    host = get_ikommunicate_host()
+    host = get_signalk_host()
     if host:
         remember_host(await asyncio.to_thread(_signalk_entry, host))
 
@@ -11146,7 +11147,7 @@ SIGNALK_LABELS = {
 
 
 @app.post("/settings/test-signalk")
-async def settings_test_signalk(request: Request, ikommunicate_url: Optional[str] = Form(None)):
+async def settings_test_signalk(request: Request, signalk_url: Optional[str] = Form(None)):
     """Interroge SignalK et rapporte le résultat dans la page.
 
     Le bouton partage le formulaire du champ d'adresse via `formaction`, donc
@@ -11161,9 +11162,9 @@ async def settings_test_signalk(request: Request, ikommunicate_url: Optional[str
     # Enregistré tel quel, comme settings_save : une case vidée et un champ
     # absent arrivent tous deux à None avec Form(None), donc impossible de les
     # distinguer — et « Tester » sur une case effacée doit bien effacer.
-    save_config({"ikommunicate_url": (ikommunicate_url or "").strip()})
+    save_config({"signalk_url": (signalk_url or "").strip()})
 
-    host = get_ikommunicate_host()
+    host = get_signalk_host()
     if not host:
         return _retour_settings("signalk", "erreur", "Aucune adresse enregistrée.")
     await _remember_signalk()
