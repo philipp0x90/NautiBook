@@ -1,6 +1,7 @@
 {% extends "help/_page.html" %}
 {# Texte validé par l'utilisateur (Guide Gasoil.rtf, 22/10/2026), mis en page
-   sans rien y changer ; seuls les liens ont été ajoutés. #}
+   sans rien y changer ; seuls les liens ont été ajoutés. La description de la
+   jauge a été réécrite le 19/12/2026 (une seule couleur depuis le 04/12/2026). #}
 {% block aide_titre %}Gasoil · {% endblock %}
 {% block aide_contenu %}
 <h1>Page Gasoil — mode d'emploi</h1>
@@ -63,7 +64,8 @@
 <p class="formule">(réservoir plein au dernier plein <b>+</b> les appoints faits depuis) <b>−</b> (les heures moteur depuis ce plein × la consommation moyenne)</p>
 <p>Il affiche :</p>
 <ul>
-    <li>une <b>jauge</b>, verte au-dessus de 50 %, orange entre 25 et 50 %, rouge en dessous de 25 % ;</li>
+    <li>une <b>jauge</b> bleue, qui montre le pourcentage du réservoir. En dessous de 25 %,
+        elle devient <b>hachurée</b> et « <b>⚠ Réserve basse</b> » s'écrit à côté des chiffres ;</li>
     <li>le <b>gasoil estimé restant</b>, en litres ;</li>
     <li>l'<b>autonomie estimée</b> en heures moteur ;</li>
     <li>l'<b>autonomie en milles</b>, à la vitesse de croisière renseignée dans la <a href="/ship/info">fiche navire</a> (6 nœuds si elle n'est pas renseignée). Vous pouvez la changer pour faire un calcul : elle n'est pas enregistrée et revient à la vitesse de la fiche au prochain affichage.</li>
