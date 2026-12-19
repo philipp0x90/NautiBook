@@ -1,0 +1,101 @@
+{% extends "help/_page.html" %}
+{# Rédigé le 19/12/2026, brouillon à faire relire par l'utilisateur. Décrit
+   track_recorder_loop et ses conditions (_route_a_tracer, _route_au_mouillage,
+   _a_enregistrer) : à tenir à jour si elles changent. #}
+{% block aide_titre %}Enregistrement de la trace · {% endblock %}
+{% block aide_contenu %}
+<h1>Enregistrement de la trace — mode d'emploi</h1>
+
+<p>NautiBook enregistre <b>tout seul</b> la trace du bateau : il n'y a ni bouton « Démarrer » ni bouton « Arrêter ».
+L'enregistrement suit le journal de bord : il <b>commence au départ d'une route</b> et <b>s'arrête à son arrivée</b>.
+La trace s'affiche sur la <b>carte de la route</b> et sur celle de la <b>croisière</b>.</p>
+
+<p>C'est le Raspberry Pi du bord qui enregistre, pas l'iPad ni le téléphone :
+<b>il n'est pas nécessaire de garder NautiBook ouvert</b> sur un écran.</p>
+
+<h2>1. Ce qu'il faut pour que la trace s'enregistre</h2>
+<p>Les trois conditions suivantes doivent être réunies :</p>
+<ol>
+    <li><b>Une croisière en cours</b> : une croisière sans date de fin, avec au moins un équipier
+        à bord (pas encore débarqué).</li>
+    <li><b>Une route partie et pas encore arrivée</b> : l'heure de départ de la route est passée,
+        et la route n'a pas encore d'heure d'arrivée.</li>
+    <li><b>Le GPS</b> : NautiBook reçoit la position du bateau par SignalK
+        (voir <a href="/help/signalk">Connexion SignalK</a>).</li>
+</ol>
+
+<h2>2. Démarrer l'enregistrement</h2>
+<p>Il suffit de <b>créer la route</b> au moment de partir (menu <a href="/routes/current"><b>Route</b></a>, ou
+« Nouvelle route » sur la page de la croisière). L'heure de départ proposée est celle du moment :
+l'enregistrement commence dans les 30 secondes qui suivent.</p>
+<ul>
+    <li>Si l'heure de départ saisie est <b>plus tard</b>, l'enregistrement attend cette heure-là.</li>
+    <li>Si l'heure de départ saisie est <b>plus tôt</b>, rien n'est enregistré pour le temps déjà passé :
+        la trace commence au moment où la route est créée.</li>
+</ul>
+
+<h2>3. Pendant la navigation</h2>
+<ul>
+    <li>NautiBook lit la position <b>toutes les 30 secondes</b>.</li>
+    <li>Un point n'est ajouté que si le bateau a bougé d'<b>au moins 25 mètres</b> depuis le point précédent :
+        à l'arrêt, rien ne s'accumule.</li>
+    <li>Une position qui supposerait une vitesse de <b>plus de 100 nœuds</b> est un saut du GPS : elle est écartée,
+        sauf si la lecture suivante la confirme.</li>
+    <li>Si le GPS ne répond plus, aucun point n'est ajouté ; l'enregistrement reprend de lui-même quand la position revient.
+        La carte trace alors un trait droit entre les deux.</li>
+</ul>
+
+<h2>4. Arrêter l'enregistrement</h2>
+<p>L'enregistrement s'arrête dès que la route a une <b>heure d'arrivée</b> :</p>
+<ul>
+    <li>avec le bouton <b>« Arrivée »</b> de la route ;</li>
+    <li>ou en tapant l'heure d'arrivée dans l'en-tête de la route.</li>
+</ul>
+<p>À l'arrivée, la trace est <b>allégée</b> : les points qui n'apportent rien (sur une ligne droite, par exemple)
+sont retirés, à 5 mètres près. La carte reste la même, mais s'affiche plus vite.</p>
+<p>L'enregistrement s'arrête aussi quand la croisière n'est plus en cours : date de fin passée, ou tout l'équipage débarqué.</p>
+
+<div class="attention">
+    <p><b>Route oubliée ?</b> Tant que la route n'a pas d'heure d'arrivée, NautiBook continue d'enregistrer,
+    même au port. Pensez au bouton « Arrivée ».</p>
+</div>
+
+<h2>5. Repartir</h2>
+<ul>
+    <li><b>Nouvelle étape</b> : créez la route suivante, l'enregistrement reprend sur cette nouvelle route.</li>
+    <li><b>Arrivée enregistrée par erreur</b> : « Rouvrir la route » (sur la dernière route de la croisière en cours),
+        ou effacez l'heure d'arrivée avec son ✕. L'enregistrement reprend sur la même route.
+        Attention : « Rouvrir la route » supprime aussi l'escale de la route.</li>
+</ul>
+
+<h2>6. Au mouillage</h2>
+<p>Après l'arrivée, si l'escale de la route est un <b>Mouillage</b> ou une <b>Bouée</b>, NautiBook enregistre
+une autre trace, pour voir si l'ancre chasse. Elle s'affiche dans la carte « Mouillage » de la fiche de l'escale.</p>
+<ul>
+    <li>Elle <b>démarre à l'arrivée</b> de la route, sans rien faire. Tant que le type de l'escale n'est pas choisi,
+        les points sont gardés en attente.</li>
+    <li>Un point toutes les <b>30 secondes</b>, même si le bateau n'a pas bougé.</li>
+    <li>Elle <b>s'arrête</b> au départ de la route suivante, et ne démarre pas si l'escale est un port ou une marina.</li>
+    <li>Elle <b>reste visible</b> jusqu'au mouillage suivant, puis elle est effacée.</li>
+    <li>« Effacer la trace », au pied de la carte « Mouillage », la remet à zéro ; l'enregistrement continue.</li>
+</ul>
+<p>Il n'y a pas d'alarme : pour être réveillé si l'ancre chasse, utilisez une application de mouillage sur le téléphone.</p>
+
+<h2>7. Effacer ou remplacer une trace</h2>
+<ul>
+    <li><b>« Effacer la trace »</b>, dans l'en-tête de la carte de la route, efface la trace de cette route.
+        Les lignes du journal restent.</li>
+    <li><b>« Importer des traces GPX »</b>, sous la carte d'une croisière terminée, remplace la trace d'une route
+        par celle d'un fichier (Navionics, par exemple).</li>
+</ul>
+<p>Ces deux actions demandent le droit de modifier les croisières (voir <a href="/help/droits">Rangs et droits</a>).</p>
+
+<h2>8. Plusieurs navires</h2>
+<p>NautiBook n'a qu'un GPS, celui du bateau qui porte le Pi. Si la base contient d'autres navires avec une
+croisière en cours, la trace va au navire dont la route est <b>partie ou arrivée le plus récemment</b>.
+Une route d'essai laissée ouverte sur un autre navire peut donc détourner l'enregistrement : donnez-lui une arrivée.</p>
+
+<h2>9. L'heure des points</h2>
+<p>Chaque point porte l'heure du Raspberry Pi. Sans pile d'horloge, le Pi peut démarrer avec une heure fausse
+quand il n'a pas Internet : la trace s'enregistre quand même, mais ses heures sont fausses.</p>
+{% endblock %}

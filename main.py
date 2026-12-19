@@ -4808,6 +4808,8 @@ HELP_PAGES = [
      "summary": "adresse du serveur, paramétrage"},
     {"slug": "gasoil", "title": "Gasoil",
      "summary": "pleins, consommation, réservoir et autonomie"},
+    {"slug": "trace", "title": "Enregistrement de la trace",
+     "summary": "quand la trace démarre et s'arrête, au mouillage, effacer une trace"},
     {"slug": "barometre", "title": "Alerte baromètre",
      "summary": "hausse et chute rapides de la pression, bandeaux d'alerte"},
     {"slug": "mot-de-passe", "title": "Mot de passe oublié",
