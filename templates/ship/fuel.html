@@ -52,6 +52,25 @@
     .pleins td.type { padding-left: 0; vertical-align: middle; }
     .pleins td.type form { margin: 0; display: block; }
     .pleins .incoherent { color: var(--rouge-fonce); font-size: 12px; font-weight: 600; }
+    /* Le plein le plus récent : fond bleu pâle et un liseré du bleu des barres
+       en haut et en bas, sur toute la largeur — pas la couleur seule (choix de
+       l'utilisateur, 19/12/2026). De vraies bordures (le tableau est en
+       border-collapse), continues d'une cellule à l'autre : des ombres
+       internes par cellule se coupaient autour de la glissière. Le survol
+       garde le même fond. En fiches (760 px et moins), plus bas. */
+    /* « dernier » à droite de la date, en petites capitales grises, hors du
+       flux : la date reste centrée comme celles des autres lignes (choix de
+       l'utilisateur, 19/12/2026). La boîte inline-block prend la largeur de
+       la date ; la mention se place juste après son bord droit. */
+    .pleins .date-dernier { position: relative; display: inline-block; vertical-align: middle; }
+    .pleins .mention-dernier { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 6px;
+                               font-size: 9.5px; font-weight: 700; letter-spacing: .6px; line-height: 1;
+                               text-transform: uppercase; color: var(--discret); white-space: nowrap; }
+    @media (min-width: 761px) {
+        .pleins tr.dernier td, .pleins tr.dernier:hover td {
+            background: var(--bleu-pale);
+            border-top: 2px solid var(--bandeau); border-bottom: 2px solid var(--bandeau); }
+    }
     /* Cases modifiables : du texte au repos, un cadre au survol. */
     .pleins .champ { display: flex; align-items: center; justify-content: center; gap: 2px; margin: 0; }
     .pleins td.qte .champ { justify-content: flex-end; }
@@ -130,6 +149,14 @@
         .pleins td.suppr .btn { width: 30px; height: 30px; padding: 0 !important; border-radius: 50%;
                                 background: var(--rouge-fond); color: var(--rouge-texte); }
         .pleins .glissiere { top: 0; }
+        /* Fiche du plein le plus récent : son fond, un cadre bleu plus épais
+           en haut et en bas. */
+        .pleins tr.dernier { background: var(--bleu-pale); border-color: var(--bandeau); border-width: 2px 1px; }
+        .pleins tr.dernier:hover td { background: none; }
+        /* En fiche, rien à aligner dessous : la mention reprend sa place à
+           côté de la date. */
+        .pleins .date-dernier { display: flex; align-items: center; gap: 8px; }
+        .pleins .mention-dernier { position: static; transform: none; margin: 0; font-size: 11px; }
         /* Ligne de saisie : ses boutons à la place des chiffres calculés. */
         .pleins tr.nouveau { background: var(--fond-encart); }
         /* tbody : un cran de plus que la règle générale de la ligne de saisie,
@@ -387,8 +414,11 @@ function autonomieMilles() {
             </tr>
             {% endif %}
             {% for f in fills %}
-            <tr>
-                <td>{{ case(f, 'date') }}</td>
+            {# Le plus récent (le premier, la liste allant du plus récent au
+               plus ancien) ressort : fond bleu pâle et liserés. #}
+            <tr{% if loop.first %} class="dernier"{% endif %}>
+                <td>{% if loop.first %}<span class="date-dernier">{{ case(f, 'date') }}<span class="mention-dernier">dernier</span></span>
+                    {%- else %}{{ case(f, 'date') }}{% endif %}</td>
                 <td>{{ case(f, 'engine_hours', 'h', 1) }}</td>
                 <td class="qte">{{ case(f, 'liters', 'L', 1, 2) }}</td>
                 <td class="type">
