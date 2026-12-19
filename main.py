@@ -9492,15 +9492,24 @@ async def tools_chart(request: Request):
 
 # Outils › Ressources (08/12/2026) : des documents de référence, consultés à
 # bord sans internet. Une page par document, templates/tools/ressources/<slug>.html
-# (étendant _page.html) ; en ajouter un = son gabarit + une entrée ici (l'ordre
-# est celui de la liste).
+# (étendant _page.html) ; en ajouter un = son gabarit + une entrée ici. La page
+# Ressources les montre en tuiles, par rubrique (19/12/2026) : `rubrique` doit
+# figurer dans RUBRIQUES_RESSOURCES (leur ordre à l'écran ; dans une rubrique,
+# l'ordre de cette liste-ci, choisi par l'utilisateur), `icone` nommer un
+# dessin de la macro icone_ressource (templates/tools/ressources/_icones.html),
+# `urgence` teinte la tuile en rouge (l'Appel VHF, à trouver d'un coup d'œil).
+# L'APPEL VHF RESTE TOUJOURS EN PREMIÈRE POSITION (règle de l'utilisateur,
+# 19/12/2026) : c'est le document d'urgence. Une rubrique ou une ressource
+# ajoutée se place après lui — Radio reste la première rubrique, la VHF la
+# première ressource de RESSOURCES.
+RUBRIQUES_RESSOURCES = ["Radio", "Météo"]
 RESSOURCES = [
-    {"slug": "beaufort", "title": "Échelle de Beaufort",
-     "summary": "force du vent, vitesse en nœuds, état de la mer, effets à terre"},
-    {"slug": "alphabet", "title": "Alphabet phonétique international",
-     "summary": "épeler à la radio : lettres et chiffres, avec leur prononciation"},
-    {"slug": "vhf", "title": "Appel VHF",
+    {"slug": "vhf", "title": "Appel VHF", "rubrique": "Radio", "icone": "vhf", "urgence": True,
      "summary": "canaux, MAYDAY, PAN PAN, SÉCURITÉ, appel ASN — avec le nom, l'indicatif et la position du navire"},
+    {"slug": "alphabet", "title": "Alphabet radio", "rubrique": "Radio", "icone": "alphabet",
+     "summary": "épeler à la radio : lettres et chiffres, avec leur prononciation"},
+    {"slug": "beaufort", "title": "Échelle de Beaufort", "rubrique": "Météo", "icone": "vent",
+     "summary": "force du vent, vitesse en nœuds, état de la mer, effets à terre"},
 ]
 
 
@@ -9541,10 +9550,27 @@ async def _ressource_vhf(request: Request) -> dict:
     return {"navire": dict(ship) if ship else None, "position": position, "a_bord": a_bord}
 
 
-def _ressources_alpha() -> list:
-    """Les ressources par ordre alphabétique, accents ignorés (« Échelle »
-    avec les E) : l'ordre du menu de la barre de titre."""
-    return sorted(RESSOURCES, key=lambda r: _fold(r["title"]))
+def _ressources_ordre() -> list:
+    """Les ressources dans l'ordre des tuiles : par rubrique
+    (RUBRIQUES_RESSOURCES ; une rubrique absente de la liste à la fin), puis
+    dans l'ordre de RESSOURCES (l'Appel VHF d'abord, choix de l'utilisateur,
+    19/12/2026)."""
+    def cle(r):
+        rub = r.get("rubrique") or ""
+        rang = RUBRIQUES_RESSOURCES.index(rub) if rub in RUBRIQUES_RESSOURCES else len(RUBRIQUES_RESSOURCES)
+        return (rang, _fold(rub))
+    return sorted(RESSOURCES, key=cle)   # sorted est stable : l'ordre de la liste reste
+
+
+def _ressources_rubriques() -> list:
+    """Les tuiles de la page Ressources : [(rubrique, [ressources…]), …]."""
+    groupes = []
+    for r in _ressources_ordre():
+        rub = r.get("rubrique") or "Divers"
+        if not groupes or groupes[-1][0] != rub:
+            groupes.append((rub, []))
+        groupes[-1][1].append(r)
+    return groupes
 
 
 @app.get("/tools/resources/vhf/position")
@@ -9561,7 +9587,7 @@ async def tools_resource_vhf_position():
 async def tools_resources(request: Request):
     return templates.TemplateResponse(
         "tools/ressources/index.html",
-        {"request": request, "active_section": "tools", "ressources": _ressources_alpha()},
+        {"request": request, "active_section": "tools", "rubriques": _ressources_rubriques()},
     )
 
 
@@ -9573,7 +9599,8 @@ async def tools_resource(request: Request, slug: str):
     extra = await _ressource_vhf(request) if slug == "vhf" else {}
     return templates.TemplateResponse(
         f"tools/ressources/{slug}.html",
-        {"request": request, "active_section": "tools", "ressources": _ressources_alpha(), "ressource": ressource, **extra},
+        {"request": request, "active_section": "tools", "ressource": ressource,
+         "rubriques": _ressources_rubriques(), **extra},
     )
 
 

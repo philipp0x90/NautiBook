@@ -1,0 +1,16 @@
+{# Les dessins des tuiles de la page Ressources, nommés par le champ `icone`
+   de RESSOURCES (main.py). Traits en currentColor, sur une grille de 24 ; une
+   ressource ajoutée sans dessin ici prend le livre. #}
+{% macro icone_ressource(nom) -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if nom == 'vent' %}
+    <path d="M3 8h10a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h7"/>
+{%- elif nom == 'alphabet' %}
+    <path d="M3 18l4-12 4 12"/><path d="M4.4 14h5.2"/><path d="M14 6h4a3 3 0 0 1 0 6h-4z"/><path d="M14 12h4.5a3 3 0 0 1 0 6H14z"/>
+{%- elif nom == 'vhf' %}
+    <rect x="7" y="8" width="10" height="14" rx="2"/><path d="M9 8V2"/><path d="M10 12h4"/><path d="M10 15h4"/><circle cx="12" cy="19" r=".6" fill="currentColor"/>
+{%- else %}
+    <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21a2 2 0 0 1 2-2h13v2"/>
+{%- endif %}
+</svg>
+{%- endmacro %}
