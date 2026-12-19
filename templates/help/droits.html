@@ -78,7 +78,7 @@
         <td><span class="rubrique">{{ l.nom }}</span>{% if l.detail %}<span class="detail">{{ l.detail }}</span>{% endif %}</td>
         {% for c in l.cases %}
         {% set s = signes[c] %}
-        <td class="niveau {{ s[2] }}{{ ' moi' if grille.rangs[loop.index0] == mon_rang }} title="{{ s[1] }}" aria-label="{{ s[1] }}">{{ s[0] }}</td>
+        <td class="niveau {{ s[2] }}{{ ' moi' if grille.rangs[loop.index0] == mon_rang }}" title="{{ s[1] }}" aria-label="{{ s[1] }}">{{ s[0] }}</td>
         {% endfor %}
     </tr>
     {% endfor %}
@@ -96,7 +96,7 @@
     <tr>
         <td><span class="rubrique">{{ l.nom }}</span>{% if l.detail %}<span class="detail">{{ l.detail }}</span>{% endif %}</td>
         {% for c in l.cases %}
-        <td class="niveau {{ 'niv-oui' if c else 'niv-non' }}{{ ' moi' if grille.rangs[loop.index0] == mon_rang }} title="{{ 'Oui' if c else 'Non' }}" aria-label="{{ 'Oui' if c else 'Non' }}">{{ '✓' if c else '—' }}</td>
+        <td class="niveau {{ 'niv-oui' if c else 'niv-non' }}{{ ' moi' if grille.rangs[loop.index0] == mon_rang }}" title="{{ 'Oui' if c else 'Non' }}" aria-label="{{ 'Oui' if c else 'Non' }}">{{ '✓' if c else '—' }}</td>
         {% endfor %}
     </tr>
     {% endfor %}
