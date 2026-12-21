@@ -3312,7 +3312,10 @@ async def create_ship(name: str = Form(...)):
         cursor = await db.execute("INSERT INTO ship_info (name) VALUES (?)", (name,))
         ship_id = cursor.lastrowid
         await db.commit()
-    response = RedirectResponse(url="/ship/info/edit", status_code=303)
+    # Le nouveau navire s'ouvre sur sa fiche Infos, où chaque case se remplit
+    # sur place. Le formulaire complet (/ship/info/edit) qui suivait la création
+    # a été retiré le 21/12/2026 : il doublait la fiche et en ignorait la moitié.
+    response = RedirectResponse(url="/ship/info", status_code=303)
     response.set_cookie(key="ship_id", value=str(ship_id), max_age=365 * 24 * 3600, httponly=True)
     return response
 
@@ -3544,16 +3547,10 @@ async def delete_cruise_document(cruise_id: int, doc_id: int):
     return _vers_documents_croisiere(cruise_id)
 
 
-@app.get("/ship/info/edit", response_class=HTMLResponse)
-async def edit_ship_info_form(request: Request):
-    async with connect() as db:
-        db.row_factory = aiosqlite.Row
-        ship = await _fetch_ship(db, get_current_ship_id(request))
-        ship = dict(ship) if ship else None
-    return templates.TemplateResponse(
-        "ship/info_edit.html",
-        {"request": request, "active_section": "ship", "ship": ship, "current_ship": ship},
-    )
+@app.get("/ship/info/edit")
+async def old_ship_info_form():
+    """L'ancien formulaire complet de la fiche navire, retiré : vers la fiche."""
+    return RedirectResponse(url="/ship/info", status_code=301)
 
 
 # Champs de la fiche navire modifiables sur place, et leur type. Le nom est
@@ -3688,106 +3685,6 @@ async def update_ship_field(request: Request, field: str, value: Optional[str] =
         if ship is None:
             raise HTTPException(status_code=404, detail="Aucun navire")
         await db.execute(f"UPDATE ship_info SET {field} = ? WHERE id = ?", (value, ship[0]))
-        await db.commit()
-    return RedirectResponse(url="/ship/info", status_code=303)
-
-
-@app.post("/ship/info/edit")
-async def save_ship_info(
-    request: Request,
-    name: Optional[str] = Form(None),
-    home_port: Optional[str] = Form(None),
-    flag: Optional[str] = Form(None),
-    mmsi: Optional[str] = Form(None),
-    call_sign: Optional[str] = Form(None),
-    registration: Optional[str] = Form(None),
-    registry: Optional[str] = Form(None),
-    issued_date: Optional[str] = Form(None),
-    valid_until: Optional[str] = Form(None),
-    loa: Optional[float] = Form(None),
-    hull_length: Optional[float] = Form(None),
-    waterline_length: Optional[float] = Form(None),
-    beam: Optional[float] = Form(None),
-    draft: Optional[float] = Form(None),
-    air_draft: Optional[float] = Form(None),
-    mast_height: Optional[float] = Form(None),
-    clearance_no_mast: Optional[float] = Form(None),
-    freeboard: Optional[float] = Form(None),
-    displacement: Optional[float] = Form(None),
-    ballast: Optional[float] = Form(None),
-    sail_main: Optional[float] = Form(None),
-    sail_genoa: Optional[float] = Form(None),
-    sail_spinnaker: Optional[float] = Form(None),
-    sail_trinquette: Optional[float] = Form(None),
-    sail_portant: Optional[float] = Form(None),
-    tank_fuel: Optional[float] = Form(None),
-    tank_water: Optional[float] = Form(None),
-    engine_brand: Optional[str] = Form(None),
-    engine_model: Optional[str] = Form(None),
-    engine_serial: Optional[str] = Form(None),
-    engine_power: Optional[float] = Form(None),
-    engine_consumption: Optional[float] = Form(None),
-    engine_hours_initial: Optional[float] = Form(None),
-    engine_hours_date: Optional[str] = Form(None),
-    insurance_company: Optional[str] = Form(None),
-    insurance_policy: Optional[str] = Form(None),
-    insurance_start: Optional[str] = Form(None),
-    insurance_end: Optional[str] = Form(None),
-    misc_notes: Optional[str] = Form(None),
-):
-    ship_id = get_current_ship_id(request)
-    vals = (
-        name or None, home_port or None, flag or None, mmsi or None, call_sign or None,
-        registration or None, registry or None, issued_date or None, valid_until or None,
-        loa, hull_length, waterline_length, beam, draft, air_draft,
-        mast_height, clearance_no_mast, freeboard, displacement, ballast,
-        sail_main, sail_genoa, sail_spinnaker, sail_trinquette, sail_portant,
-        tank_fuel, tank_water,
-        engine_brand or None, engine_model or None, engine_serial or None,
-        engine_power, engine_consumption, engine_hours_initial,
-        engine_hours_date or None,
-        insurance_company or None, insurance_policy or None,
-        insurance_start or None, insurance_end or None,
-        misc_notes or None,
-    )
-    async with connect() as db:
-        cursor = await db.execute("SELECT id FROM ship_info WHERE id = ?", (ship_id,))
-        existing = await cursor.fetchone()
-        if existing:
-            await db.execute(
-                """UPDATE ship_info SET
-                   name=?, home_port=?, flag=?, mmsi=?, call_sign=?, registration=?, registry=?,
-                   issued_date=?, valid_until=?, loa=?, hull_length=?, waterline_length=?,
-                   beam=?, draft=?, air_draft=?, mast_height=?, clearance_no_mast=?,
-                   freeboard=?, displacement=?, ballast=?, sail_main=?, sail_genoa=?,
-                   sail_spinnaker=?, sail_trinquette=?, sail_portant=?, tank_fuel=?, tank_water=?,
-                   engine_brand=?, engine_model=?, engine_serial=?, engine_power=?,
-                   engine_consumption=?, engine_hours_initial=?, engine_hours_date=?,
-                   insurance_company=?, insurance_policy=?, insurance_start=?, insurance_end=?,
-                   misc_notes=?
-                   WHERE id=?""",
-                (*vals, ship_id),
-            )
-        else:
-            cursor = await db.execute(
-                """INSERT INTO ship_info (
-                   name, home_port, flag, mmsi, call_sign, registration, registry,
-                   issued_date, valid_until, loa, hull_length, waterline_length,
-                   beam, draft, air_draft, mast_height, clearance_no_mast,
-                   freeboard, displacement, ballast, sail_main, sail_genoa,
-                   sail_spinnaker, sail_trinquette, sail_portant, tank_fuel, tank_water,
-                   engine_brand, engine_model, engine_serial, engine_power,
-                   engine_consumption, engine_hours_initial, engine_hours_date,
-                   insurance_company, insurance_policy, insurance_start, insurance_end,
-                   misc_notes)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                vals,
-            )
-            new_id = cursor.lastrowid
-            await db.commit()
-            response = RedirectResponse(url="/ship/info", status_code=303)
-            response.set_cookie(key="ship_id", value=str(new_id), max_age=365 * 24 * 3600, httponly=True)
-            return response
         await db.commit()
     return RedirectResponse(url="/ship/info", status_code=303)
 
