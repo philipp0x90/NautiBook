@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {# Mode d'emploi : un petit wiki. Chaque page étend ce gabarit ; le sommaire,
-   à gauche, vient de HELP_PAGES (main.py), où une nouvelle page s'ajoute. #}
+   à gauche, vient de HELP_SOMMAIRE (main.py), par chapitre, tiré de HELP_PAGES, où une nouvelle page s'ajoute. #}
 {% block title %}{% block aide_titre %}{% endblock %}Mode d'emploi — NautiBook{% endblock %}
 {% block head %}
 <style>
@@ -12,6 +12,11 @@
     .aide-sommaire a:hover { background: var(--bleu-tres-pale); }
     .aide-sommaire a.actif { border-left-color: var(--bandeau); background: var(--bleu-tres-pale); font-weight: 700; color: var(--encre); }
     .aide-sommaire .accueil { font-weight: 700; color: var(--encre); }
+    /* Les chapitres du sommaire : un par onglet du menu (HELP_CHAPITRES). */
+    .aide-sommaire .aide-chapitre { padding: 10px 14px 2px; font-size: 11px; font-weight: 700; color: var(--muted);
+                                    text-transform: uppercase; letter-spacing: .5px; }
+    .aide-sommaire a:not(.accueil) { padding-left: 22px; }
+    .aide h2.aide-chapitre-titre { font-size: 16px; margin: 20px 0 6px; color: var(--titre); font-variant: small-caps; letter-spacing: .5px; }
     .aide-sommaire hr { border: none; border-top: 1px solid var(--filet-pale); margin: 6px 10px; }
     .aide-fil { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
     .aide-fil a { color: var(--accent); text-decoration: none; }
@@ -51,8 +56,11 @@
     <nav class="aide-sommaire" aria-label="Sommaire du mode d'emploi">
         <a href="/help" class="accueil{{ ' actif' if not help_page }}">Sommaire</a>
         <hr>
-        {% for page in help_pages %}
+        {% for chapitre in help_sommaire %}
+        <div class="aide-chapitre">{{ chapitre.titre }}</div>
+        {% for page in chapitre.pages %}
         <a href="/help/{{ page.slug }}"{% if help_page and help_page.slug == page.slug %} class="actif"{% endif %}>{{ page.title }}</a>
+        {% endfor %}
         {% endfor %}
     </nav>
     <article class="card aide">

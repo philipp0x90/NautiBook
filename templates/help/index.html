@@ -1,12 +1,15 @@
 {% extends "help/_page.html" %}
 {% block aide_contenu %}
 <h1>Aide &amp; Mode d’emploi</h1>
-<p>NautiBook, page par page. Choisissez un sujet dans le sommaire, ou
+<p>NautiBook, page par page. Choisissez un sujet dans le sommaire ou
    ci-dessous ; les pages renvoient les unes aux autres et vers les écrans
    qu'elles décrivent.</p>
+{% for chapitre in help_sommaire %}
+<h2 class="aide-chapitre-titre">{{ chapitre.titre }}</h2>
 <ul>
-    {% for page in help_pages %}
+    {% for page in chapitre.pages %}
     <li><a href="/help/{{ page.slug }}"><b>{{ page.title }}</b></a> — {{ page.summary }}</li>
     {% endfor %}
 </ul>
+{% endfor %}
 {% endblock %}

@@ -4799,25 +4799,38 @@ async def about(request: Request):
 # ── Mode d'emploi ──
 # Un petit wiki : /help, le sommaire, et une page par sujet, /help/<slug>,
 # gabarit templates/help/<slug>.html (qui étend help/_page.html). Ajouter une
-# page : son gabarit, et une entrée ici, dans l'ordre du sommaire. Aucune règle
+# page : son gabarit, et une entrée ici, avec son chapitre. Aucune règle
 # d'accès (SECTION_RULES) : l'aide est ouverte à tous, Mousse compris. On y
 # arrive par le menu de l'ancre (accueil), avec « À propos ».
+#
+# Le sommaire suit le plan du document Word « Mode d'emploi NautiBook.docx »
+# (21/12/2026) : un chapitre par onglet du menu, dans l'ordre de la barre,
+# puis Mon compte et Réglages. Un chapitre sans page n'est pas affiché ; dans
+# un chapitre, les pages gardent l'ordre de cette liste.
+
+HELP_CHAPITRES = ["Généralités", "Navire", "Équipages", "Croisières", "Route",
+                  "Outils", "Carnets", "Mon compte", "Réglages"]
 
 HELP_PAGES = [
-    {"slug": "signalk", "title": "Connexion SignalK",
-     "summary": "adresse du serveur, paramétrage"},
-    {"slug": "gasoil", "title": "Gasoil",
-     "summary": "pleins, consommation, réservoir et autonomie"},
-    {"slug": "trace", "title": "Enregistrement de la trace",
-     "summary": "quand la trace démarre et s'arrête, au mouillage, effacer une trace"},
-    {"slug": "barometre", "title": "Alerte baromètre",
-     "summary": "hausse et chute rapides de la pression, bandeaux d'alerte"},
-    {"slug": "mot-de-passe", "title": "Mot de passe oublié",
-     "summary": "équipier, amiral avec ou sans code de secours"},
-    {"slug": "modifications", "title": "Journal des modifications",
-     "summary": "ce que les autres écrivent, la pastille du compte, les champs surlignés"},
-    {"slug": "droits", "title": "Rangs et droits",
+    {"slug": "droits", "title": "Rangs et droits", "chapitre": "Généralités",
      "summary": "ce que les mousse, matelot, capitaine et amiral peuvent voir et faire dans NautiBook"},
+    {"slug": "gasoil", "title": "Gasoil", "chapitre": "Navire",
+     "summary": "pleins, consommation, réservoir et autonomie"},
+    {"slug": "trace", "title": "Enregistrement de la trace", "chapitre": "Route",
+     "summary": "quand la trace démarre et s'arrête, au mouillage, effacer une trace"},
+    {"slug": "barometre", "title": "Alerte baromètre", "chapitre": "Outils",
+     "summary": "hausse et chute rapides de la pression, bandeaux d'alerte"},
+    {"slug": "mot-de-passe", "title": "Mot de passe oublié", "chapitre": "Mon compte",
+     "summary": "équipier, amiral avec ou sans code de secours"},
+    {"slug": "modifications", "title": "Journal des modifications", "chapitre": "Mon compte",
+     "summary": "ce que les autres écrivent, la pastille du compte, les champs surlignés"},
+    {"slug": "signalk", "title": "Connexion SignalK", "chapitre": "Réglages",
+     "summary": "adresse du serveur, paramétrage"},
+]
+
+HELP_SOMMAIRE = [
+    {"titre": c, "pages": [p for p in HELP_PAGES if p["chapitre"] == c]}
+    for c in HELP_CHAPITRES if any(p["chapitre"] == c for p in HELP_PAGES)
 ]
 
 # « Rangs et droits » (/help/droits, 08/12/2026) : la grille telle que l'app
@@ -4861,7 +4874,7 @@ def _grille_droits() -> dict:
 async def help_index(request: Request):
     return templates.TemplateResponse(
         "help/index.html",
-        {"request": request, "active_section": None, "help_pages": HELP_PAGES, "help_page": None},
+        {"request": request, "active_section": None, "help_sommaire": HELP_SOMMAIRE, "help_page": None},
     )
 
 
@@ -4872,7 +4885,7 @@ async def help_page(request: Request, slug: str):
         raise HTTPException(status_code=404, detail="Page d'aide inconnue")
     return templates.TemplateResponse(
         f"help/{slug}.html",
-        {"request": request, "active_section": None, "help_pages": HELP_PAGES, "help_page": page,
+        {"request": request, "active_section": None, "help_sommaire": HELP_SOMMAIRE, "help_page": page,
          "grille": _grille_droits() if slug == "droits" else None},
     )
 
