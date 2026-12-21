@@ -3143,6 +3143,15 @@ def _voit(request, href: str, method: str = "GET") -> bool:
 
 templates.env.globals["voit"] = _voit
 templates.env.globals["fichier_visible"] = lambda request, url: can_see_file(_template_user(request), url)
+# Rubrique → « l'Amiral » (ou « les Capitaines et l'Amiral ») : les rangs qui
+# ont le droit de supprimer, pour la croix grisée montrée aux autres.
+_RANGS_PLURIEL = {None: "les Mousses", "matelot": "les Matelots",
+                  "capitaine": "les Capitaines", "amiral": "l’Amiral"}
+_SUPPRIMEURS = {
+    section: " et ".join(_RANGS_PLURIEL[rank] for rank, col in _RANK_COLUMN.items()
+                         if "supprimer" in LEVELS[cells[col]])
+    for section, cells in ACCESS_GRID.items()
+}
 # Pour base.html, qui masque à l'écran ce que l'utilisateur ne peut pas faire :
 # les règles, et la liste de ses droits.
 templates.env.globals["regles_acces"] = lambda request: json.dumps({
@@ -3150,6 +3159,8 @@ templates.env.globals["regles_acces"] = lambda request: json.dumps({
     "yesNo": list(YES_NO_GRID),
     "readOnlyPosts": list(READ_ONLY_POSTS),
     "perms": sorted(PERMISSIONS.get((_template_user(request) or {}).get("rank"), set())),
+    # Qui peut supprimer, par rubrique : le message de la croix grisée.
+    "supprimeurs": _SUPPRIMEURS,
 })
 templates.env.globals["rank_labels"] = RANK_LABELS
 

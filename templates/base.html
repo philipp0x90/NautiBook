@@ -644,6 +644,10 @@
         .btn { display: inline-block; padding: 5px 12px; border-radius: 8px; border: 0; cursor: pointer; font-size: 12px; font-weight: 600; text-decoration: none; }
         .btn-blue { background: var(--bouton-cyan); color: var(--sur-couleur); }
         .btn-orange { background: #f47c3c; color: var(--sur-couleur); }
+        /* Croix de suppression réservée à un rang supérieur (script des
+           droits) : pâle et grise ; la toucher dit à qui elle est réservée. */
+        .suppr-reservee [aria-disabled="true"], [aria-disabled="true"][form] {
+            opacity: .35 !important; filter: grayscale(1) !important; cursor: not-allowed !important; }
         .btn-yellow { background: var(--jaune); color: var(--sur-jaune); }
         .btn-primary { background: var(--accent); color: var(--sur-couleur); }
         .btn:hover { opacity: 0.88; }
@@ -2364,11 +2368,39 @@ function legendeCarte(map, items, titre) {
         return r === null || perms.has(r);
     }
     window.nbPermis = permis;
+    // Croix grisée (suppr-reservee) : le toucher explique, rien n'est envoyé.
+    // En capture, avant le confirm() du onsubmit du formulaire.
+    function reservee(f) { return f && f.classList && f.classList.contains('suppr-reservee'); }
+    document.addEventListener('click', function (e) {
+        const b = e.target.closest && e.target.closest('button, input[type=submit]');
+        if (!b || !reservee(b.form)) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        alert(b.form.dataset.reserve);
+    }, true);
+    document.addEventListener('submit', function (e) {
+        if (!reservee(e.target)) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+    }, true);
     document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('form').forEach(function (f) {
             if ((f.getAttribute('method') || 'GET').toUpperCase() !== 'POST') return;
             const action = f.getAttribute('action') || location.pathname;
             if (permis('POST', action)) return;
+            // Suppression interdite à qui peut pourtant modifier (un
+            // Capitaine) : la croix reste, grisée ; la toucher dit qui peut
+            // supprimer, sans confirmation ni envoi (21/12/2026 — cachée, on
+            // la croyait disparue). Pour les autres, elle disparaît.
+            if (/\/delete$/.test(action)) {
+                const section = requis('POST', new URL(action, location.href).pathname).split('.')[0];
+                if (perms.has(section + '.modifier')) {
+                    const qui = R.supprimeurs[section] || 'l’Amiral';
+                    f.classList.add('suppr-reservee');
+                    f.dataset.reserve = 'Suppression réservée à ' + qui + '.';
+                    f.querySelectorAll('button, [type=submit]').forEach(function (b) {
+                        b.setAttribute('aria-disabled', 'true'); b.title = f.dataset.reserve; });
+                    return;
+                }
+            }
             // Suppression ou création interdite : le formulaire disparaît.
             if (/\/(delete|new)$/.test(action)) { f.style.display = 'none'; f.classList.add('interdit'); return; }
             // Modification interdite : les champs restent lisibles, figés.
@@ -2387,6 +2419,8 @@ function legendeCarte(map, items, titre) {
             // Bouton d'un formulaire interdit placé hors de lui (« Supprimer
             // la tâche », « Supprimer la ligne ») : retiré comme lui.
             if (f && f.classList.contains('interdit')) { el.style.display = 'none'; return; }
+            if (f && f.classList.contains('suppr-reservee')) {
+                el.setAttribute('aria-disabled', 'true'); el.title = f.dataset.reserve; return; }
             if (f && f.classList.contains('lecture-seule')) {
                 el.disabled = true;
                 const zone = el.closest('aside, .card');

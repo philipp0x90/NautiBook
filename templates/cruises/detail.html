@@ -783,7 +783,7 @@ function buildCruiseMap() {
 
 {# Supprimer la croisière : en bas, en large bouton (28/11/2026) — la croix
    de la liste est cachée sur téléphone. Seulement pour qui a le droit (le
-   script des droits masque ce formulaire …/delete aux autres). La
+   script des droits grise ce formulaire …/delete pour un Capitaine, le masque aux autres). La
    confirmation dit tout ce que la cascade emporte. #}
 <form method="POST" action="/cruises/{{ cruise.id }}/delete" style="margin:16px 0 0"
       onsubmit='return confirm({{ ("Supprimer la croisière « " ~ (cruise.name or "sans nom") ~ " » ?\n\nSes routes, leurs lignes de journal et leurs escales (avec les dépenses d’escale), l’équipage embarqué et les entrées du carnet de voyage de cette croisière seront supprimés aussi.") | tojson }})'>

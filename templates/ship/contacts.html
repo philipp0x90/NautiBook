@@ -161,7 +161,7 @@
                     </form>
                 </td>
                 {# Supprimer : seulement pour qui a le droit (le script des droits
-                   masque ce formulaire …/delete aux autres). #}
+                   grise ce formulaire …/delete pour un Capitaine, le masque aux autres). #}
                 <td class="c-suppr" style="width:1%;white-space:nowrap">
                     <form method="POST" action="/ship/contacts/{{ c.id }}/delete" style="display:inline"
                           onsubmit="return confirm('Supprimer le contact « {{ (c.company or c.contact_name or 'sans nom') | replace("'", "’") }} » ?')">
