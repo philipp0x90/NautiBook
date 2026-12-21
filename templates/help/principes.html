@@ -1,0 +1,75 @@
+{% extends "help/_page.html" %}
+{# Texte de l'utilisateur (document Word « Mode d'emploi NautiBook.docx », 21/12/2026). #}
+{% block aide_titre %}Principes de NautiBook · {% endblock %}
+{% block aide_contenu %}
+<h1>Principes de NautiBook</h1>
+
+<p>NautiBook est un <b>livre de bord</b> numérique où l’on peut consigner tout ce qui concerne la vie du bateau :
+le journal de bord des navigations bien sûr, mais aussi les documents (assurance, immatriculation, …),
+les caractéristiques techniques, les factures, les contacts, etc., ainsi qu’un carnet de voyage pour y noter
+ses souvenirs.</p>
+
+<p>L’architecture du <b>journal de bord</b> découle de la réalité de la navigation : un <b>équipage</b>, à bord
+d’un <b>navire</b>, effectue des <b>croisières</b>. Chaque croisière a un lieu et une date de début et de fin, et se
+décline en plus petites étapes appelées <b>routes</b>. En cours de route, comme on le ferait dans un journal de
+bord papier, on écrit régulièrement dans NautiBook une nouvelle <b>ligne</b>, qui reprend les conditions de vent,
+de mer, la position, un événement, etc.<br>
+L’un des grands intérêts de NautiBook est que cette tâche, souvent rébarbative, est largement automatisée :
+un clic sur « + Nouvelle ligne » (depuis un téléphone, une tablette ou un ordinateur) va enregistrer dans
+NautiBook toutes les données reçues des capteurs à ce moment-là. Des données telles que l’état de la mer,
+la visibilité, ou le jeu de voiles gréées n’étant pas automatisables à ce stade, elles devront faire l’objet
+d’une saisie manuelle.</p>
+
+<h2>1. Le navire</h2>
+<p>Tout part du navire : sa fiche (caractéristiques, moteur, dimensions, documents, propriétaires), sa To-Do List,
+son gasoil, ses comptes, son carnet d’adresses et toutes ses croisières.</p>
+<ul>
+    <li>NautiBook peut gérer <b>plusieurs navires</b> mais ne travaille que sur un seul navire à la fois, le
+        <b>navire courant</b>, dont le nom figure en bas de chaque page.</li>
+    <li>Pour passer à un autre : menu <a href="/ship/select"><b>Navire › Changer de navire</b></a>. Les croisières,
+        routes et comptes affichés sont alors ceux de ce navire.</li>
+</ul>
+
+<h2>2. L’équipage</h2>
+<p>Les fiches des équipier·ères (nom, photo, coordonnées, pièce d’identité) sont <b>communes à tous les navires</b> :
+la liste du menu <a href="/crew"><b>Équipages</b></a> est la seule qui ne dépend pas du navire courant.</p>
+<ul>
+    <li>Pour chaque croisière, une personne est nommée <b>skipper</b> et assume la fonction de chef de bord. Ce rôle
+        est indépendant des rangs (Mousse, Matelot, Capitaine, Amiral), qui déterminent ce que chacun peut voir et
+        faire dans l’app (voir <a href="/help/droits"><b>Rangs et droits</b></a>).</li>
+    <li>L’<b>équipage</b> est indépendant du navire : une même personne peut naviguer successivement sur plusieurs
+        navires.</li>
+</ul>
+
+<h2>3. La croisière</h2>
+<p>Une croisière est un <b>voyage</b> fait de plusieurs étapes (les routes). Chaque croisière a un nom, des dates et
+lieux de départ et d’arrivée, un équipage, des documents (vignette, taxe de séjour…), sa propre carte et son
+journal de bord, exportable en PDF.</p>
+<ul>
+    <li>Celle ou celui qui crée une croisière y est embarqué·e automatiquement comme skipper, à la date de départ.
+        La personne qui prend le rôle de skipper peut être remplacée à tout moment de la croisière.</li>
+    <li>Une croisière est dite « <b>en cours</b> » tant qu’elle n’a pas de date de fin et qu’au moins un·e
+        équipier·ère est encore à bord. C’est dans la croisière en cours que s’enregistre la trace du bateau.</li>
+    <li>Le bouton <b>Arrivée</b> de la croisière débarque tout l’équipage à la date d’arrivée : la croisière n’a
+        plus le statut « en cours ».</li>
+</ul>
+
+<h2>4. La route</h2>
+<p>Une route est <b>une étape</b>, d’un port ou d’un mouillage à un autre, avec une heure de départ et une heure
+d’arrivée. Le menu <a href="/routes/current"><b>Route</b></a> ouvre la dernière route de la croisière en cours
+(ou la dernière route enregistrée s’il n’y a pas de croisière en cours).</p>
+<p>Une route contient :</p>
+<ul>
+    <li><b>les lignes du journal de bord</b> : à chaque « + Nouvelle ligne », NautiBook note l’heure et lit les
+        instruments (position, vent, cap, vitesse, profondeur, pression…). Il ne reste à saisir que ce qu’aucun
+        capteur ne mesure : état de la mer, visibilité, voilure, notes ;</li>
+    <li><b>la trace</b> du bateau, enregistrée automatiquement pendant la navigation (voir
+        <a href="/help/trace"><b>Enregistrement de la trace</b></a>) ;</li>
+    <li><b>une escale</b> à l’arrivée (port, mouillage ou bouée), avec son nom, sa position, son prix (qui s’ajoute
+        aux comptes du navire).</li>
+</ul>
+<p>Une route est terminée dès qu’elle a une heure d’arrivée (saisie automatiquement sur clic du bouton
+<b>Arrivée</b>).<br>
+À la création de la route suivante, le lieu d’arrivée et l’horamètre de la route précédente sont repris comme
+horamètre et lieu de départ de la nouvelle route.</p>
+{% endblock %}

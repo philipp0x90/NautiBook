@@ -1,0 +1,15 @@
+{% extends "help/_page.html" %}
+{# Texte de l'utilisateur (document Word « Mode d'emploi NautiBook.docx », 21/12/2026). #}
+{% block aide_titre %}Conventions · {% endblock %}
+{% block aide_contenu %}
+<h1>Conventions</h1>
+
+<p><b>NautiBook</b> désigne la solution à la fois matérielle et logicielle décrite dans ces pages.<br>
+NautiBook se compose de :</p>
+<ul>
+    <li>un ordinateur Raspberry Pi 5 hébergeant l’app NautiBook et sa — ou ses — bases de données
+        (Navires, Équipages, Croisières, images, etc.)</li>
+    <li>un serveur <a href="https://signalk.org" target="_blank" rel="noopener">SignalK</a></li>
+    <li>éventuellement, un disque de sauvegarde.</li>
+</ul>
+{% endblock %}

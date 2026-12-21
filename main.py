@@ -4823,6 +4823,10 @@ HELP_CHAPITRES = ["Généralités", "Navire", "Équipages", "Croisières", "Rout
                   "Outils", "Carnets", "Mon compte", "Réglages"]
 
 HELP_PAGES = [
+    {"slug": "principes", "title": "Principes de NautiBook", "chapitre": "Généralités",
+     "summary": "navire, équipage, croisière, route : comment NautiBook range le journal de bord"},
+    {"slug": "conventions", "title": "Conventions", "chapitre": "Généralités",
+     "summary": "ce que désigne NautiBook : le Raspberry Pi, l'app, le serveur SignalK, le disque de sauvegarde"},
     {"slug": "droits", "title": "Rangs et droits", "chapitre": "Généralités",
      "summary": "ce que les mousse, matelot, capitaine et amiral peuvent voir et faire dans NautiBook"},
     {"slug": "gasoil", "title": "Gasoil", "chapitre": "Navire",
