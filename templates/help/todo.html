@@ -1,0 +1,63 @@
+{% extends "help/_page.html" %}
+{# Texte validé par l'utilisateur (Mode d'emploi NautiBook.docx, 22/12/2026),
+   mis en page sans rien y changer ; seuls les liens ont été ajoutés. #}
+{% block aide_titre %}To-Do List · {% endblock %}
+{% block aide_contenu %}
+<h1>To-Do List</h1>
+
+<p>La <b>liste des tâches</b> (menu <a href="/ship/todo"><b>Navire › To-Do List</b></a>) rassemble les tâches, travaux et achats à prévoir sur le navire courant : une réparation, une pièce à commander, un contrôle avant la saison… Chaque navire a sa propre liste.</p>
+<p>Le Capitaine et l'Amiral créent et modifient les tâches ; le Mousse et le Matelot les lisent.</p>
+<p>Le grand bouton bleu « + Nouvelle tâche » crée une tâche.</p>
+
+<h2>1. La liste</h2>
+<ul>
+    <li><b>À faire</b> : les tâches urgentes d'abord (liseré rouge et mention <b>URGENT</b>), puis les plus récentes. Chaque tâche montre son titre, sa description, sa photo, son échéance, son prestataire, et la mention « En cours » s'il y a lieu.
+        <ul>
+            <li>Toucher une tâche l'ouvre, pour la lire en entier ou la modifier.</li>
+            <li>Toucher une photo l'agrandit. Les photos ne sont visibles qu'une fois connecté.</li>
+            <li>Le nom d'un prestataire (le cas échéant) ouvre sa fiche dans le <a href="/ship/contacts">Carnet d'adresses</a>.</li>
+            <li>Pour marquer une tâche comme « terminée », touchez le <b>rond</b> à gauche de la tâche : elle est terminée à la date du jour et passe dans « Terminées ».</li>
+        </ul>
+    </li>
+    <li><b>Terminées</b>, en bas de la page, est replié : touchez-le pour l'ouvrir. Chaque tâche y montre sa date de fin.
+        <ul>
+            <li>Toucher le rond vert coché replace la tâche dans « À faire ».</li>
+        </ul>
+    </li>
+</ul>
+
+<h2>2. Créer une tâche</h2>
+<ul>
+    <li><b>Titre</b> (obligatoire) : l'objet, en quelques mots.</li>
+    <li><b>Description</b> : les détails, les références, les étapes.</li>
+    <li><b>Prestataire</b> : un contact du <a href="/ship/contacts">Carnet d'adresses</a> (chantier, voilier, mécanicien…). Nota : il doit y être enregistré d'abord.</li>
+    <li><b>Urgent</b> : la tâche passe en tête de liste, en rouge.</li>
+    <li><b>Échéance</b> : la date pour laquelle la tâche doit être réalisée.</li>
+    <li><b>Photo</b> : une photo de la pièce ou du problème.</li>
+    <li><b>Documents</b> : devis, notices, schémas…, en PDF ou en image, autant qu'il en faut.</li>
+    <li>Touchez <b>Enregistrer</b>.</li>
+</ul>
+
+<h2>3. Modifier une tâche</h2>
+<ul>
+    <li>Sous le titre de la page : qui a créé la tâche, et qui l'a modifiée en dernier.</li>
+    <li>Chaque case s'enregistre dès qu'on la quitte, et « Enregistré ✓ » s'affiche en bas de la fiche.</li>
+    <li>Deux cases s'ajoutent à celles de la création :
+        <ul>
+            <li><b>Statut</b> : À faire, En cours ou Terminé ;</li>
+            <li><b>Terminé le</b> : une date du jour ou passée marque la tâche comme terminée. Passer le statut à « À faire » ou « En cours » efface cette date.</li>
+        </ul>
+    </li>
+    <li><b>Annuler</b> remet la tâche telle qu'elle était à l'ouverture, puis revient à la liste.</li>
+    <li><b>To-Do List</b> revient à la liste en gardant les modifications.</li>
+</ul>
+
+<h2>4. Supprimer une tâche</h2>
+<ul>
+    <li>Le ✕ à droite d'une tâche dans la liste, ou <b>Supprimer la tâche</b> en bas de sa fiche. Ses documents sont supprimés avec elle.</li>
+    <li>La suppression d'une tâche est réservée à l'Amiral (voir <a href="/help/droits">Rangs et droits</a>) : pour un Capitaine, le ✕ est grisé, et le toucher le rappelle. Pour garder la trace d'un travail fait, terminez la tâche plutôt que de la supprimer.</li>
+</ul>
+
+<h2>5. Sur la page d'une route</h2>
+<p>Le panneau <b>To-Do List</b>, à côté du Récapitulatif de chaque route, montre les tâches restant à faire. Toucher le ✓ d'une tâche la marque comme terminée, <b>+ Nouvelle tâche</b> en crée une nouvelle puis revient à la route quand on l'enregistre, et <b>Voir tout</b> ouvre la liste complète.</p>
+{% endblock %}

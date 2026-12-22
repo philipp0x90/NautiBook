@@ -1,0 +1,57 @@
+{% extends "help/_page.html" %}
+{# Texte validé par l'utilisateur (Mode d'emploi NautiBook.docx, 22/12/2026),
+   mis en page sans rien y changer ; seuls les liens ont été ajoutés. Le
+   paragraphe « Sondeur > bas de la quille » est encadré en rouge dans le Word :
+   l'utilisateur doit vérifier à bord le réglage du sondeur avant de le revoir. #}
+{% block aide_titre %}Infos · {% endblock %}
+{% block aide_contenu %}
+<h1>Infos</h1>
+
+<p>La page <b>Infos</b> (menu <a href="/ship/info"><b>Navire › Infos</b></a>) est la fiche d'identité du navire courant : tout ce qui le décrit, de son nom à ses documents de bord. Plusieurs autres pages s'en servent, notamment le journal de bord en PDF, la fiche Appel VHF des <a href="/tools/resources">Ressources</a>, les pages <a href="/help/gasoil">Gasoil</a> et <a href="/cruises/itinerary">Itinéraire</a>.</p>
+
+<h2>1. Modifier une valeur</h2>
+<ul>
+    <li>Touchez la case, tapez la valeur, puis quittez la case : elle est <b>enregistrée aussitôt</b>. Il n'y a pas de bouton « Enregistrer ».</li>
+    <li>Les nombres s'écrivent avec une virgule (12,5). L'unité est affichée à droite de la case.</li>
+    <li>Seuls le <b>Capitaine</b> et l'<b>Amiral</b> peuvent modifier la fiche ; le Mousse et le Matelot la lisent.</li>
+</ul>
+
+<h2>2. La photo</h2>
+<ul>
+    <li>Touchez le bandeau pour ajouter ou changer la photo. Sur un ordinateur, vous pouvez aussi y faire glisser une image.</li>
+    <li><b>Recadrer</b> : faites glisser la photo pour choisir ce qui reste visible, réglez le zoom, puis touchez « Enregistrer ». La photo n'est pas coupée : seul le cadrage change.</li>
+    <li><b>Retirer la photo</b> enlève la photo du bandeau.</li>
+</ul>
+
+<h2>3. Les cartes de la fiche</h2>
+<ul>
+    <li><b>Identification</b> : nom, port d'attache, pavillon, MMSI, indicatif. Le nom, l'indicatif et le MMSI sont repris dans la fiche <a href="/tools/resources/vhf"><b>Appel VHF</b></a> et dans le journal de bord PDF.</li>
+    <li><b>Administratif</b> : immatriculation, numéro de registre (Belgique), dates de délivrance et de validité. Un mois avant la fin de validité, la date passe en orange avec « Expire bientôt » ; une fois dépassée, en rouge avec « Expiré ».</li>
+    <li><b>Caractéristiques</b> : la marque, le modèle et le numéro de série (HIN) sont ceux <b>du navire</b>, pas du moteur. On y trouve aussi le déplacement, le lest, la catégorie CE (à choisir de A à D), le nombre maximal de personnes autorisées en navigation, et la <b>vitesse de croisière</b>. Cette vitesse sert à calculer l'autonomie en milles (page <a href="/help/gasoil">Gasoil</a>) et les durées lors de la planification d'<a href="/cruises/itinerary">itinéraire</a> ; par défaut la vitesse de croisière est de 6 nœuds.</li>
+    <li><b>Dimensions</b> : rangées par famille (longueurs, largeur, sous l'eau, hauteurs), la mesure principale de chacune en gras.
+        <ul>
+            <li><b>Sondeur &gt; bas de la quille</b> : certains instruments donnent la profondeur sous le sondeur, et non sous la quille. NautiBook retire alors cette valeur pour indiquer l'eau qui reste sous la quille. Sans elle, la profondeur affichée est faussée.</li>
+            <li>Si les valeurs « surface &gt; sondeur » et « sondeur &gt; bas de la quille », additionnées, s'écartent du tirant d'eau de plus de 5 cm, un message le signale : c'est souvent une faute de frappe.</li>
+            <li>(Hauteur du) <b>Davier</b> et <b>Antenne GPS – davier</b> servent à placer l'ancre sur le plan du mouillage. Le ⓘ à côté du libellé explique comment.</li>
+        </ul>
+    </li>
+    <li><b>Voilure</b> : les surfaces de voiles.</li>
+    <li><b>Réservoirs</b> : la contenance du réservoir de gasoil sert à estimer le gasoil restant (page <a href="/help/gasoil">Gasoil</a>).</li>
+    <li><a href="/ship/info#moteur"><b>Moteur</b></a> : la puissance en cv, et la <b>consommation moyenne</b>, mesurée sur les trois derniers pleins. La <b>consommation réputée</b> n'est utile que tant qu'aucun plein n'est enregistré. L'horamètre initial et sa date complètent la carte.</li>
+    <li><b>Assurance</b> : compagnie, n° de police, dates. La date de fin change de couleur comme la validité administrative. Ces informations figurent dans le journal de bord PDF.</li>
+    <li><a href="/ship/info#proprietaires"><b>Propriétaire(s)</b></a> : un clic sur un nom ouvre la fiche correspondante. Seul l'Amiral ajoute un propriétaire (« + Ajouter… », parmi les fiches d'équipier·ères), indique sa part en %, ou le retire avec ✕. Les parts ne sont visibles que par lui.</li>
+    <li><b>Divers, notes, …</b> : texte libre.</li>
+</ul>
+
+<h2>4. Les documents</h2>
+<p>Les documents du navire (acte de francisation en France ou lettre d'enregistrement en Belgique, certificat d'assurance, licence radio…).</p>
+<ul>
+    <li><b>Ajouter un document</b> : un titre (sinon, le nom du fichier sert de titre), le fichier (PDF ou image), et si besoin les dates « Valable du » et « au ». Touchez ensuite « Ajouter document ». Sur un ordinateur, vous pouvez faire glisser le fichier sur la fiche. Une photo est réduite avant l'envoi : elle reste lisible et prend peu de place.</li>
+    <li><b>Ouvrir un document</b> : touchez sa ligne. Il faut être connecté pour ouvrir un document.</li>
+    <li><b>Les dates de validité</b> se modifient sur place ; le ✕ à côté d'une date l'efface. Comme pour l'Administratif, une date qui approche passe en orange, une date dépassée en rouge.</li>
+    <li><b>Retirer un document</b> : le ✕ rouge en bout de ligne, réservé à l'Amiral.</li>
+</ul>
+
+<h2>5. Plusieurs navires</h2>
+<p>La fiche affichée est celle du <b>navire courant</b>. Pour voir celle d'un autre navire : menu <a href="/ship/select">Navire › Changer de navire</a>.</p>
+{% endblock %}
