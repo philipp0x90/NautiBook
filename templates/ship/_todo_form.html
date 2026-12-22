@@ -164,9 +164,7 @@
 </div>
 
 <script>
-// « Terminé le » à aujourd'hui ou avant : la tâche passe à « Terminé ». Revenir
-// à « À faire » efface cette date (le serveur le fait aussi), sans quoi la
-// date resterait et referait passer la tâche à « Terminé ».
+// « Terminé le » à aujourd'hui ou avant : la tâche passe à « Terminé ».
 function aujourdhui() {
     const d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -182,8 +180,11 @@ function apercuPhoto(champ) {
     img.src = URL.createObjectURL(f);
     document.getElementById('todo-cadre').replaceChildren(img);
 }
+// Seule une tâche terminée a une date de réalisation : « À faire » et
+// « En cours » la vident (le serveur aussi), sans quoi elle referait passer
+// la tâche à « Terminé ».
 function statutChange(select) {
-    if (select.value === 'A faire') select.form.elements.completed_at.value = '';
+    if (select.value !== 'Terminé') select.form.elements.completed_at.value = '';
 }
 {% if item %}
 // Modification : un champ quitté (« change » : à la sortie d'un texte, tout de

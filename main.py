@@ -1320,6 +1320,13 @@ async def _migrate(db):
             await db.execute("UPDATE contacts SET street = address WHERE address IS NOT NULL")
         print("Migration: contacts street / postal_code / city / country added")
 
+    # Une tâche « En cours » n'a pas de date de réalisation : jusqu'au
+    # 22/12/2026, ce statut la mettait à la date du jour (update_todo_item).
+    cursor = await db.execute(
+        "UPDATE todo_items SET completed_at = NULL WHERE status = 'En cours' AND completed_at IS NOT NULL")
+    if cursor.rowcount:
+        print(f"Migration: date de réalisation retirée de {cursor.rowcount} tâche(s) en cours")
+
     # Les tags de la To Do ont été retirés de l'interface : la colonne suit.
     cursor = await db.execute("PRAGMA table_info(todo_items)")
     if "tags" in {row[1] for row in await cursor.fetchall()}:
@@ -4523,18 +4530,17 @@ async def update_todo_item(
     # A newly chosen file wins over the text field, which still holds the old path.
     photo = await _save_todo_photo(photo_file) or photo_path or None
     status = status or 'A faire'
-    # Une date de réalisation passée ou du jour termine une tâche restée « À
-    # faire » (le formulaire le fait déjà à l'écran, voir _todo_form.html).
-    if status == 'A faire' and completed_at and completed_at <= datetime.now().strftime("%Y-%m-%d"):
+    # Une date de réalisation passée ou du jour termine une tâche qui ne l'était
+    # pas (le formulaire le fait déjà à l'écran, voir _todo_form.html).
+    if status != 'Terminé' and completed_at and completed_at <= datetime.now().strftime("%Y-%m-%d"):
         status = 'Terminé'
     # Le statut commande la date de réalisation, et l'emporte sur la case du
-    # formulaire : « À faire » l'efface — une tâche rouverte n'a pas de date de
-    # réalisation — et « En cours » la met toujours à aujourd'hui. Seul
-    # « Terminé » laisse la date saisie à la main.
-    if status == 'A faire':
+    # formulaire : seul « Terminé » en a une. « À faire » et « En cours »
+    # l'effacent — une tâche rouverte ou commencée n'est pas réalisée (« En
+    # cours » la mettait à aujourd'hui jusqu'au 22/12/2026 : la fiche montrait
+    # une date de fin pour une tâche pas finie).
+    if status != 'Terminé':
         completed_at = None
-    elif status == 'En cours':
-        completed_at = datetime.now().strftime("%Y-%m-%d")
     async with connect() as db:
         await db.execute(
             """UPDATE todo_items SET title=?, task=?, urgent=?, status=?, due_date=?, completed_at=?, photo_path=?,
