@@ -374,6 +374,8 @@ def _liens(match):
 def _en_ligne(ligne: str) -> str:
     html = _LIEN_RE.sub(_liens, str(escape(ligne)))
     html = re.sub(r"\*\*(?=\S)(.+?)(?<=\S)\*\*", r"<strong>\1</strong>", html)
+    # ~~barré~~ (27/12/2026) : rayer sans effacer, une course faite par exemple.
+    html = re.sub(r"~~(?=\S)([^<>]+?)(?<=\S)~~(?![^<]*>)", r"<s>\1</s>", html)
     return re.sub(r"(?<!\*)\*(?=\S)(.+?)(?<=\S)\*(?!\*)", r"<em>\1</em>", html)
 
 

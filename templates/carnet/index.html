@@ -109,10 +109,6 @@
     .pub-texte > .separateur-heure:first-child { margin-top: 0; }
     .pub-texte a { color: var(--accent); }
     /* Barre de mise en forme, au-dessus du texte : gras, italique, liste. */
-    .barre-forme { display: flex; gap: 6px; margin-bottom: -4px; }
-    .barre-forme button { width: 34px; height: 30px; padding: 0; border: 1px solid var(--filet); border-radius: 6px;
-                          background: var(--fond-encart); color: var(--encre); font: inherit; font-size: 15px; cursor: pointer; }
-    .barre-forme button:hover { background: var(--bleu-pale); }
     .pub-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
     .pub-photos.une { grid-template-columns: 1fr; }
     .pub-photo { position: relative; border-radius: 8px; overflow: hidden; background: var(--gris-photo); }
@@ -161,6 +157,7 @@
 {% endblock %}
 
 {% from "carnet/_icone.html" import icone_carnet, icone_photo %}
+{% from "_barre_forme.html" import barre_forme %}
 {% block content %}
 
 {# Une publication en cours d'écriture : la même zone sert à publier (en tête
@@ -182,19 +179,8 @@
     <input type="hidden" name="back" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query else '' }}">
     {% if jour %}<input type="hidden" name="jour" value="{{ jour }}">{% endif %}
     {# Mise en forme : les boutons posent les marques que le filtre
-       mise_en_forme (main.py) interprète à l'affichage. #}
-    <div class="barre-forme">
-        <button type="button" data-marque="**" title="Gras (sélectionner le texte d'abord)" aria-label="Gras"><b>G</b></button>
-        <button type="button" data-marque="*" title="Italique (sélectionner le texte d'abord)" aria-label="Italique"><i>I</i></button>
-        <button type="button" data-puce title="Liste à puces" aria-label="Liste à puces">•</button>
-        {# Séparateur temporel, comme dans Diarly : un trait avec l'heure du
-           moment, pour compléter la publication au fil de la journée. #}
-        <button type="button" data-heure title="Séparateur avec l'heure" aria-label="Séparateur avec l'heure">
-            {# Horloge au trait, redessinée d'après l'icône fournie par l'utilisateur. #}
-            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor"
-                 stroke-width="1.5" style="display:block;margin:auto"><circle cx="12" cy="12" r="10.9"/><path d="M12 4.5V12l4.5 4.5"/></svg>
-        </button>
-    </div>
+       mise_en_forme (main.py) interprète à l'affichage (_barre_forme.html). #}
+    {{ barre_forme(heure=True) }}
     <textarea name="text" placeholder="Quoi de neuf à bord ?" maxlength="20000" data-grandit>{{ texte }}</textarea>
     <div class="deja">{% for ph in existantes or [] %}<div class="apercu"{% if ph.position is not none %} data-numero="{{ ph.position + 1 }}"{% endif %}>
             {% if fichier_visible(request, ph.photo_path) %}<img src="{{ ph.photo_path }}" alt="" title="Placer dans le texte, au curseur">{% endif %}

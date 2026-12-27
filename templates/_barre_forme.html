@@ -1,0 +1,29 @@
+{# Barre de mise en forme d'un texte (27/12/2026) : le carnet et le
+   bloc-notes de l'itinéraire. Ses boutons posent les marques que le filtre
+   mise_en_forme (main.py) interprète à l'affichage — data-marque entoure la
+   sélection, data-puce met un tiret en tête de ligne, data-heure (carnet)
+   insère « --- 14:32 » ; chaque page les relie à sa boîte de texte. Style :
+   .barre-forme, base.html. #}
+{% macro barre_forme(heure=False) %}
+<div class="barre-forme">
+    {# Icônes au trait (27/12/2026, à la place des lettres G, I, B, •),
+       dans le style de l'horloge. #}
+    <button type="button" data-marque="**" title="Gras (sélectionner le texte d'abord)" aria-label="Gras">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M7 4h5.5a4 4 0 0 1 0 8H7zM7 12h6.5a4 4 0 0 1 0 8H7z"/></svg></button>
+    <button type="button" data-marque="*" title="Italique (sélectionner le texte d'abord)" aria-label="Italique">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M10 4h9M5 20h9M15 4L9 20"/></svg></button>
+    <button type="button" data-marque="~~" title="Barré (sélectionner le texte d'abord)" aria-label="Barré">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M16.5 6.2C15.6 4.8 14 4 12 4 9.5 4 7.5 5.4 7.5 7.6c0 1.6 1 2.6 2.8 3.4M4 12h16M14.3 13.5c1.5.7 2.2 1.7 2.2 3 0 2.1-2 3.5-4.5 3.5-2.1 0-3.8-.9-4.7-2.4"/></svg></button>
+    <button type="button" data-puce title="Liste à puces" aria-label="Liste à puces">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M10 6h10M10 12h10M10 18h10"/><circle cx="5" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="5" cy="18" r="1.2" fill="currentColor" stroke="none"/></svg></button>
+    {% if heure %}
+    {# Séparateur temporel, comme dans Diarly : un trait avec l'heure du
+       moment, pour compléter la publication au fil de la journée. #}
+    <button type="button" data-heure title="Séparateur avec l'heure" aria-label="Séparateur avec l'heure">
+        {# Horloge au trait, redessinée d'après l'icône fournie par l'utilisateur. #}
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor"
+             stroke-width="1.5" style="display:block;margin:auto"><circle cx="12" cy="12" r="10.9"/><path d="M12 4.5V12l4.5 4.5"/></svg>
+    </button>
+{% endif %}
+</div>
+{% endmacro %}

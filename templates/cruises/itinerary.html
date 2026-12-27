@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_barre_forme.html" import barre_forme %}
 {% block title %}Itinéraire{% if itinerary %} — {{ itinerary.name or 'sans nom' }}{% endif %} — NautiBook{% endblock %}
 {% block head %}
 <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
@@ -137,6 +138,7 @@
     .itin-notes-apercu a { color: var(--accent); }
     .itin-notes-apercu.vide { color: var(--muted); font-style: italic; }
     .itin-notes-corps textarea { width: 100%; box-sizing: border-box; min-height: 8em; font: inherit; font-size: 15px; line-height: 1.5; }
+    .itin-notes-corps .barre-forme { margin: 0 0 6px; }
     .itin-notes-aide { font-size: 12px; color: var(--muted); margin-top: 4px; }
     /* Repliable (27/12/2026) : bande .carte-tete de base.html, comme la carte
        de la croisière ; ouverte par défaut, l'état retenu par appareil. */
@@ -398,9 +400,10 @@
         </div>
         {% if peut_modifier %}
         <form method="POST" action="/cruises/itinerary/{{ itinerary.id }}/field/notes" id="itin-notes-form" hidden>
+            {{ barre_forme() }}
             <textarea name="value" data-grandit rows="6"
                       placeholder="Courses, formalités, avitaillement, mouillages repérés, contacts de marinas…">{{ itinerary.notes or '' }}</textarea>
-            <div class="itin-notes-aide">**gras**, *italique*, « - » en début de ligne pour une liste · enregistré en quittant le champ, Échap pour annuler</div>
+            <div class="itin-notes-aide">Enregistré en quittant le champ · Échap pour annuler</div>
         </form>
         {% endif %}
     </div>
@@ -435,9 +438,42 @@
         texte.dispatchEvent(new Event('input'));    // data-grandit : hauteur du texte
     });
     texte.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') { annule = true; texte.value = original; texte.blur(); }
+        if (e.key === 'Escape') { annule = true; texte.value = original; texte.blur(); return; }
+        // Dans une liste, Entrée ouvre la puce suivante ; sur une puce vide,
+        // elle termine la liste — comme le carnet.
+        if (e.key !== 'Enter' || e.shiftKey || e.isComposing || texte.selectionStart !== texte.selectionEnd) return;
+        const pos = texte.selectionStart, debut = texte.value.lastIndexOf('\n', pos - 1) + 1;
+        const ligne = texte.value.slice(debut, pos), puce = ligne.match(/^\s*[-•]\s+/);
+        if (!puce) return;
+        e.preventDefault();
+        if (ligne.trim() === puce[0].trim()) texte.setRangeText('', debut, pos, 'end');
+        else texte.setRangeText('\n' + puce[0], pos, pos, 'end');
+        texte.dispatchEvent(new Event('input'));
     });
-    texte.addEventListener('blur', function () {
+    // Barre de mise en forme : toucher un bouton ne doit pas faire quitter
+    // la boîte (ce qui enregistrerait et refermerait) — mousedown sans effet
+    // par défaut garde le focus dans le texte.
+    form.querySelectorAll('.barre-forme button').forEach(function (b) {
+        b.addEventListener('mousedown', e => e.preventDefault());
+    });
+    form.querySelectorAll('[data-marque]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            const m = b.dataset.marque, d = texte.selectionStart, f = texte.selectionEnd;
+            const choisi = texte.value.slice(d, f) || 'texte';
+            texte.focus();
+            texte.setRangeText(m + choisi + m, d, f, 'end');
+            texte.setSelectionRange(d + m.length, d + m.length + choisi.length);
+            texte.dispatchEvent(new Event('input'));
+        });
+    });
+    form.querySelector('[data-puce]').addEventListener('click', function () {
+        const debut = texte.value.lastIndexOf('\n', texte.selectionStart - 1) + 1;
+        texte.focus();
+        if (!/^[-•]\s/.test(texte.value.slice(debut))) texte.setRangeText('- ', debut, debut, 'end');
+        texte.dispatchEvent(new Event('input'));
+    });
+    texte.addEventListener('blur', function (e) {
+        if (e.relatedTarget && form.contains(e.relatedTarget)) return;   // un bouton de la barre
         if (!annule && texte.value !== original) { form.submit(); return; }
         annule = false;
         form.hidden = true;

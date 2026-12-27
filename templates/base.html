@@ -546,6 +546,11 @@
         /* Texte qui grandit avec ce qu'on écrit (script plus bas), jusqu'aux
            deux tiers de l'écran : au-delà il défile. */
         textarea[data-grandit] { max-height: 66vh; overflow-y: auto; resize: vertical; }
+        /* Barre de mise en forme (_barre_forme.html) : le carnet, le bloc-notes de l'itinéraire. */
+        .barre-forme { display: flex; gap: 6px; margin-bottom: -4px; }
+        .barre-forme button { width: 34px; height: 30px; padding: 0; border: 1px solid var(--filet); border-radius: 6px;
+                              background: var(--fond-encart); color: var(--encre); font: inherit; font-size: 15px; cursor: pointer; }
+        .barre-forme button:hover { background: var(--bleu-pale); }
         /* Texte à liens (data-liens, script plus bas) : au repos, le texte avec
            ses adresses web, courriels et téléphones cliquables, dans l'allure
            d'une zone de texte ; un clic hors lien la rouvre en saisie. */
