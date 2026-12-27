@@ -123,8 +123,25 @@
     .itin-reglages #vitesse { width: 52px; padding: 2px 4px; font: inherit; font-weight: 700; text-align: center;
                            color: var(--encre); border: 1px solid var(--filet-survol); border-radius: 5px; }
     /* Carte de l'itinéraire, sous le tableau. */
-    .itin-carte-bloc { margin-top: 16px; }
-    .itin-carte-bloc h3 { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--titre); font-variant: small-caps; text-transform: none; letter-spacing: .5px; }
+    /* Bloc-notes de préparation (27/12/2026), au-dessus de la carte : même
+       bande repliable ; au repos, le texte mis en forme comme le carnet
+       (mise_en_forme), un clic hors des liens ouvre la saisie. */
+    .itin-notes-bloc { margin-top: 16px; padding: 0; overflow: hidden; }
+    .itin-notes-corps { padding: 12px 16px 16px; }
+    .itin-notes-apercu { font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; min-height: 1.5em; border-radius: 6px; padding: 4px 6px; margin: -4px -6px; }
+    .itin-notes-apercu.modifiable { cursor: text; }
+    .itin-notes-apercu.modifiable:hover { background: var(--bleu-survol); }
+    .itin-notes-apercu p, .itin-notes-apercu ul { margin: 0 0 .6em; }
+    .itin-notes-apercu ul { padding-left: 1.3em; }
+    .itin-notes-apercu > :last-child { margin-bottom: 0; }
+    .itin-notes-apercu a { color: var(--accent); }
+    .itin-notes-apercu.vide { color: var(--muted); font-style: italic; }
+    .itin-notes-corps textarea { width: 100%; box-sizing: border-box; min-height: 8em; font: inherit; font-size: 15px; line-height: 1.5; }
+    .itin-notes-aide { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    /* Repliable (27/12/2026) : bande .carte-tete de base.html, comme la carte
+       de la croisière ; ouverte par défaut, l'état retenu par appareil. */
+    .itin-carte-bloc { margin-top: 16px; padding: 0; overflow: hidden; }
+    .itin-carte-corps { padding: 12px 16px 16px; }
     #itin-carte { height: 420px; border-radius: 8px; border: 1px solid var(--filet); }
     .itin-carte-etat { font-size: 13px; color: var(--muted); margin-top: 6px; }
     .itin-manquants { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-size: 13px; }
@@ -361,6 +378,74 @@
     </div>
 </div>
 
+{# ── Bloc-notes de préparation (27/12/2026) ── un texte libre de
+   l'itinéraire (itineraries.notes) : courses, formalités, contacts de
+   marinas… Au repos mis en forme (gras, italique, listes, liens) ; un clic
+   ouvre la saisie, la quitter enregistre si le texte a changé, Échap remet
+   l'original. Repliable comme la carte, état retenu par appareil ; replié
+   d'office quand il est vide. Copié par « Dupliquer » ; absent de la page de
+   la croisière et du journal de bord PDF. #}
+<section class="card itin-notes-bloc" id="bloc-notes">
+    <div class="carte-tete" id="itin-notes-tete" role="button" tabindex="0"
+         aria-expanded="false" aria-controls="itin-notes-corps">
+        <span class="carte-titre">Bloc-notes <svg class="carte-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+    </div>
+    <div class="itin-notes-corps" id="itin-notes-corps" hidden>
+        <div class="itin-notes-apercu{{ ' vide' if not itinerary.notes }}{{ ' modifiable' if peut_modifier }}" id="itin-notes-apercu">
+            {%- if itinerary.notes %}{{ itinerary.notes | mise_en_forme }}
+            {%- elif peut_modifier %}Préparation de la croisière : courses, formalités, contacts… — cliquer pour écrire
+            {%- else %}Aucune note.{% endif -%}
+        </div>
+        {% if peut_modifier %}
+        <form method="POST" action="/cruises/itinerary/{{ itinerary.id }}/field/notes" id="itin-notes-form" hidden>
+            <textarea name="value" data-grandit rows="6"
+                      placeholder="Courses, formalités, avitaillement, mouillages repérés, contacts de marinas…">{{ itinerary.notes or '' }}</textarea>
+            <div class="itin-notes-aide">**gras**, *italique*, « - » en début de ligne pour une liste · enregistré en quittant le champ, Échap pour annuler</div>
+        </form>
+        {% endif %}
+    </div>
+</section>
+<script>
+(function () {
+    const tete = document.getElementById('itin-notes-tete');
+    const corps = document.getElementById('itin-notes-corps');
+    const apercu = document.getElementById('itin-notes-apercu');
+    const form = document.getElementById('itin-notes-form');
+    function montrer(ouvert, retenir) {
+        corps.hidden = !ouvert;
+        tete.classList.toggle('ouverte', ouvert);
+        tete.setAttribute('aria-expanded', ouvert);
+        if (retenir) try { localStorage.setItem('nb-itin-notes-plie', ouvert ? '0' : '1'); } catch (e) {}
+    }
+    tete.addEventListener('click', () => montrer(corps.hidden, true));
+    tete.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); montrer(corps.hidden, true); } });
+    let plie = null;
+    try { plie = localStorage.getItem('nb-itin-notes-plie'); } catch (e) {}
+    const vide = {{ 'true' if not itinerary.notes else 'false' }};
+    montrer(vide ? false : plie !== '1', false);
+    if (!form) return;
+    const texte = form.elements.value;
+    const original = texte.value;
+    let annule = false;
+    apercu.addEventListener('click', function (e) {
+        if (e.target.closest('a')) return;          // un lien reste un lien
+        apercu.hidden = true;
+        form.hidden = false;
+        texte.focus();
+        texte.dispatchEvent(new Event('input'));    // data-grandit : hauteur du texte
+    });
+    texte.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { annule = true; texte.value = original; texte.blur(); }
+    });
+    texte.addEventListener('blur', function () {
+        if (!annule && texte.value !== original) { form.submit(); return; }
+        annule = false;
+        form.hidden = true;
+        apercu.hidden = false;
+    });
+})();
+</script>
+
 {# Carte : les lieux de l'itinéraire, numérotés dans l'ordre, reliés en
    pointillés (une vue d'ensemble, pas une route : les traits passent sur la
    terre au besoin, et aucune distance n'en est tirée). Positions : journal
@@ -369,16 +454,40 @@
    d'un clic sur la carte. #}
 {% if stages %}
 <section class="card itin-carte-bloc" id="carte">
-    <h3>Carte</h3>
+    <div class="carte-tete ouverte" id="itin-carte-tete" role="button" tabindex="0"
+         aria-expanded="true" aria-controls="itin-carte-corps">
+        <span class="carte-titre">Carte <svg class="carte-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+    </div>
+    <div class="itin-carte-corps" id="itin-carte-corps">
     <div id="itin-carte"></div>
     <div class="itin-carte-etat" id="itin-carte-etat">Recherche des positions…</div>
     <div class="itin-manquants" id="itin-manquants" hidden></div>
+    </div>
     <form method="POST" action="/cruises/itinerary/{{ itinerary.id }}/place" id="placer-lieu" hidden>
         <input type="hidden" name="name"><input type="hidden" name="lat"><input type="hidden" name="lon">
     </form>
 </section>
 <script>
 (function () {
+    // Repli de la carte : construite à la première ouverture seulement (Leaflet
+    // mesure mal une carte cachée), l'état gardé dans nb-itin-carte-pliee.
+    const tete = document.getElementById('itin-carte-tete');
+    const corps = document.getElementById('itin-carte-corps');
+    let construite = false;
+    function montrer(ouverte) {
+        corps.hidden = !ouverte;
+        tete.classList.toggle('ouverte', ouverte);
+        tete.setAttribute('aria-expanded', ouverte);
+        try { localStorage.setItem('nb-itin-carte-pliee', ouverte ? '0' : '1'); } catch (e) {}
+        if (ouverte && !construite) { construite = true; construire(); }
+    }
+    tete.addEventListener('click', () => montrer(corps.hidden));
+    tete.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); montrer(corps.hidden); } });
+    let pliee = false;
+    try { pliee = localStorage.getItem('nb-itin-carte-pliee') === '1'; } catch (e) {}
+    montrer(!pliee);
+
+    function construire() {
     const peutModifier = {{ 'true' if peut_modifier else 'false' }};
     const carte = carteTactile(L.map('itin-carte'));   // zoom à la molette ou au pincement, comme Outils › Carte
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -434,6 +543,7 @@
             carte.on('click', e => { if (choisi) placer(choisi, e.latlng); });
         }
     }).catch(function () { etat.textContent = 'Carte indisponible (pas de réseau ?).'; });
+    }
 })();
 </script>
 {% endif %}

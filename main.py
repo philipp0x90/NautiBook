@@ -974,7 +974,10 @@ async def init_db():
                 -- équipier) : la ligne « Créé par … · Dernière modification par … ».
                 created_by INTEGER REFERENCES crew_members(id) ON DELETE SET NULL,
                 updated_at DATETIME,
-                updated_by INTEGER REFERENCES crew_members(id) ON DELETE SET NULL
+                updated_by INTEGER REFERENCES crew_members(id) ON DELETE SET NULL,
+                -- Bloc-notes de préparation (au-dessus de la carte), texte libre
+                -- mis en forme à l'affichage (mise_en_forme).
+                notes TEXT
             )
         """)
 
@@ -1254,7 +1257,8 @@ async def _migrate(db):
     columns = {row[1] for row in await cursor.fetchall()}
     for column, kind in (("created_by", "INTEGER REFERENCES crew_members(id) ON DELETE SET NULL"),
                          ("updated_at", "DATETIME"),
-                         ("updated_by", "INTEGER REFERENCES crew_members(id) ON DELETE SET NULL")):
+                         ("updated_by", "INTEGER REFERENCES crew_members(id) ON DELETE SET NULL"),
+                         ("notes", "TEXT")):
         if column not in columns:
             await db.execute(f"ALTER TABLE itineraries ADD COLUMN {column} {kind}")
             print(f"Migration: itineraries.{column} added")
@@ -6497,7 +6501,7 @@ async def _default_cruise_id(db, ship_id: int) -> Optional[int]:
 # navigation (distance ÷ vitesse) se calcule dans la page, à une vitesse
 # saisie là et jamais enregistrée.
 
-ITINERARY_FIELDS = {"name": "text", "start_date": "date"}
+ITINERARY_FIELDS = {"name": "text", "start_date": "date", "notes": "textarea"}
 STAGE_FIELDS = {"departure": "text", "distance": "number", "arrival": "text",
                 "nights": "int", "type": "text", "remarks": "text", "status": "text"}
 ITINERARY_TYPES = ["Port", "Marina", "Bouée", "Mouillage"]      # ceux des escales
@@ -6826,6 +6830,7 @@ async def update_itinerary_field(request: Request, itinerary_id: int, field: str
                                  value: Optional[str] = Form(None)):
     if field not in ITINERARY_FIELDS:
         raise HTTPException(status_code=404, detail="Field not editable")
+    # Le bloc-notes garde ses retours à la ligne ; seuls les blancs des bords partent.
     async with connect() as db:
         await db.execute(f"UPDATE itineraries SET {field} = ? WHERE id = ?",
                          ((value or "").strip() or None, itinerary_id))
@@ -6861,9 +6866,9 @@ async def duplicate_itinerary(request: Request, itinerary_id: int):
         if itinerary is None:
             raise HTTPException(status_code=404, detail="Itinéraire introuvable")
         cursor = await db.execute(
-            "INSERT INTO itineraries (ship_id, name, start_date, created_at, created_by) VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO itineraries (ship_id, name, start_date, notes, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?)",
             (itinerary["ship_id"], f"{itinerary['name'] or 'Itinéraire sans nom'} - copie",
-             itinerary["start"], datetime.now(), _who(request)),
+             itinerary["start"], itinerary["notes"], datetime.now(), _who(request)),
         )
         copy_id = cursor.lastrowid
         # Étape par étape, pour reporter aussi les remarques des nuits
